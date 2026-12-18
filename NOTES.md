@@ -392,4 +392,12 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     GRAW 2's patcher can't be copied as is. In the package only the title "Pause Menu" is text (read 3788,
     position 12789, deserializer 8235DA54): the row labels come from a text table by id, through another
     function than sub_821037B0.
+33. **Internal resolution x2 / x3 (2026-12-18, runs res1-res3, Training walk `train1.txt`; graw2_campaign,
+    knightscontract and topspin3 running).** `draw_resolution_scale_x/y` 2 = 2560x1440, 3 = 3840x2160 (snaps
+    come out at that size). Detail is real (wall grille, res_detail.png); no edge garbage or stray lines
+    (column/row profiles of w040/w052/w060 match 1x). But the picture darkens with the scale: mean of the
+    same snaps 100.1 / 86.5 / 84.4 (w036), 100.1 / 94.4 / 85.2 (w044), 87.3 / 81.7 / 73.4 (w060), the sky
+    stays white, walls, road and soldier lose 5-15%: likely the HDR exposure or glow pass reads a scaled
+    texture as if it were 1x. Frame rate: x2 60 fps (1 frame > 33 ms in 2 s twice), x3 50-60 fps with
+    long frames. 1080p (x1.5) is not a scale the SDK has (whole numbers only). Not offered yet.
     Research commands kept (test only): `graw_find_wide <text>`, `graw_peek <addr>,<len>`.
