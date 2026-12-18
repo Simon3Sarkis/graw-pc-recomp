@@ -1,0 +1,12 @@
+# Front end: to the main menu, find the rows' texts, peek around the row objects (research).
+0      log boot
+18000  log pressing START until the main menu (Campaign highlight at 450,175)
++0     pressuntil START 2500 450 175 59 41 10 24 40000
++3000  set graw_find_wide Instant_Action
++500   set graw_find_wide Campaign
++500   set graw_find_wide Launch_a_game
++500   set graw_peek 40536980,100
++500   set graw_peek 40687980,600
++500   set graw_peek 4043F500,80
++500   snap menu
++1000  quit

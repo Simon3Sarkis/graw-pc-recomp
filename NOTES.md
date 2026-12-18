@@ -342,3 +342,24 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     them; worst frame 21 ms).
     Long frames in idle front-end runs (68-107 ms, all in vkQueueSubmit) come and go with the other games
     on the GPU: in idle_iso2 and idle_dir3, not in idle_dir2 or idle_iso3. Not the ISO.
+31. **Main menu: PC Settings and Exit Game (2026-12-18, owner's item 3).** The front end's menus are MAGMA
+    packages in data/magma_launcher.glb (.mgb, compressed; the same MAGMA code as GRAW 2's campaign: header
+    check `sub_822D7348`, reader at loader+52, reads through the stream's method 4 `sub_822E5068`; opened by
+    name by `sub_822D9288`; logger `graw_log_magma_page`). The main menu's rows are not in the package: the
+    list L_MainMenu (page "P_Main Menu" of Menus_Global.mgb, kept at menu+44) is filled by code,
+    `sub_82170C50`: per row `sub_822D2110(list, "", 0)` then `sub_822D1758(list, row, 0, text)` with strings
+    954-956 (string ids 0x05700000 + n; the .res index is n - 3). Description: `sub_82172178`, string
+    1219 + row into the info window (`sub_821718A0`). Accept: `sub_821722F0` (row 1 = Multiplayer, else
+    `sub_82171DA0(menu, 0)`). Popups: dialog manager `sub_8218C4F8`, `sub_8218CE10` (string ids) /
+    `sub_8218CD30` (string objects {1, characters}): style 2 ACCEPT/CANCEL, 3 OK, 5-9 own buttons; the
+    answer calls listener->method[button](listener, dialog id).
+    Added (`src/graw_pc_menu.cpp`, switch `graw_pc_menu_rows`, on): rows PC Settings and Exit Game after
+    Instant Action, with descriptions. Exit Game: the game's popup "Exit Game?" with ACCEPT / CANCEL;
+    ACCEPT closes the window (0.2 s, as the window's close). PC Settings: an OK popup saying the pages are
+    not ready yet. Our popup's listener lives in guest memory; its ACCEPT method is `sub_822C8800` (a
+    shared "return 0", hooked for this listener only). Accept on an added row runs the stock handler with
+    the row set to Multiplayer and its action held back, so only the list's own accept counts.
+    Checked (`tests/input/fe_pc_rows.txt`, run pcrow1): rows, focus, descriptions, both popups, CANCEL
+    keeps the menu, ACCEPT closes; Multiplayer still hands over to graw_mp (pcrow_mp1). Texts are English.
+    Still to do: the same in the multiplayer program's menus and both pause menus; the PC settings pages.
+    Research commands kept (test only): `graw_find_wide <text>`, `graw_peek <addr>,<len>`.

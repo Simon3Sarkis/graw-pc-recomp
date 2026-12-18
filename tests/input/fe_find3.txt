@@ -1,0 +1,7 @@
+# Front end: to the main menu, peek at the main menu object and its list (research).
+0      log boot
+18000  log pressing START until the main menu (Campaign highlight at 450,175)
++0     pressuntil START 2500 450 175 59 41 10 24 40000
++3000  set graw_peek 4090FA80,80
++500   set graw_peek 4068C930,100
++1000  quit

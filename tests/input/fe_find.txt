@@ -1,0 +1,8 @@
+# Front end: to the main menu, then find the rows' texts in guest memory (graw_find_wide).
+0      log boot
+18000  log pressing START until the main menu (Campaign highlight at 450,175)
++0     pressuntil START 2500 450 175 59 41 10 24 40000
++3000  set graw_find_wide Instant_Action
++2000  set graw_find_wide Multiplayer
++2000  snap menu
++1000  quit

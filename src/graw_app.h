@@ -36,6 +36,7 @@
 
 #include "graw_icon.h"
 #include "graw_launcher.h"
+#include "graw_pc_menu.h"
 #include "graw_shader_prep.h"
 
 #if defined(_WIN32)
@@ -169,6 +170,12 @@ class GrawApp : public rex::ReXApp {
     // Shaders and pipelines from the recipe, before the shader cache loads (graw_shader_prep.cpp).
     graw::PrepareShaders(runtime(), cache_root());
 #if defined(GRAW_HAS_LAUNCHER)
+    // Main menu > Exit Game > ACCEPT (graw_pc_menu.cpp): close the game the way the window's close does.
+    graw::SetExitHandler([this]() {
+      app_context().CallInUIThreadDeferred([this]() {
+        if (auto* w = window()) w->RequestClose();
+      });
+    });
     // The game's icon from the player's default.xex (title image), once.
     if (graw::SaveGameIcon(runtime()->virtual_membase(), user_data_root())) {
       graw::ApplyGameIcon(window(), user_data_root());  // no window when building shaders

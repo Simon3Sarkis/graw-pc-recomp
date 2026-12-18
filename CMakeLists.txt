@@ -39,6 +39,7 @@ set(GRAW_SOURCES
     src/graw_shader_prep.cpp
     src/graw_launcher.cpp
     src/graw_icon.cpp
+    src/graw_pc_menu.cpp
 )
 if(WIN32)
     add_executable(graw WIN32 ${GRAW_SOURCES})
