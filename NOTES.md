@@ -382,4 +382,14 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     programs and searching both byte orders) the row texts are heap strings (0x5E1ECxxx) pointed at from
     0x5E1DDxxx; heap addresses differ from run to run. Next: find the code that reads the package (file
     read of Yeti.big at 0x73A10D6, then its parser) and add the two rows there, as GRAW 2 does.
+    Found since (runs creads2, cmagma1-2, cmg1): the copy the game reads is at Yeti.big 0x3CE28304 (file
+    reads of 0x28000-byte chunks by sub_82125E54 through ReadFile sub_82406508; `graw_log_read_find`). The
+    package header check is `sub_8235CFC0(loader)`: stream at loader+52, typed readers in its method
+    table (+4 string, +28 u32 ...: sub_821CA1D0 u32, sub_821CA168 u16, sub_821CA0D8, sub_8236CF18,
+    sub_8236CF60, sub_821CA228), all ending in `sub_8236CCB0(inner = stream+4, dst, n)` (`graw_log_magma`,
+    `graw_log_magma_page=MenuInGame` logs the read map: 8914 reads). The layout is older than GRAW 2's
+    (no 58 pool sizes first; a list of resources {u32 key, u32 8, 8-char hex name, 4 x u16} opens it), so
+    GRAW 2's patcher can't be copied as is. In the package only the title "Pause Menu" is text (read 3788,
+    position 12789, deserializer 8235DA54): the row labels come from a text table by id, through another
+    function than sub_821037B0.
     Research commands kept (test only): `graw_find_wide <text>`, `graw_peek <addr>,<len>`.

@@ -1,0 +1,5 @@
+# Campaign: where the program keeps the text "MAGMA" (the package header check), at the Campaign menu.
+0      log campaign start
+9000   set graw_find_wide a:MAGMA
++500   set graw_find_wide a:MenuInGame
++500   quit

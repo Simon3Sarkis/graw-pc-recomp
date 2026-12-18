@@ -18,7 +18,8 @@
 #include <rex/runtime.h>
 
 // graw_find_wide <text>: finds the text (UTF-16, big-endian) in guest memory and the words that point at
-// it or up to 64 bytes before it (research: from a menu row's text to its objects). Test only.
+// it or up to 64 bytes before it (research: from a menu row's text to its objects). "a:<text>" looks for
+// 8-bit text instead. Test only.
 namespace {
 void FindWide(std::string_view args) {
   auto* runtime = rex::Runtime::instance();
@@ -26,7 +27,13 @@ void FindWide(std::string_view args) {
   uint8_t* base = runtime->virtual_membase();
   // Big-endian UTF-16 (the PowerPC's order) and little-endian (data the game keeps as read from a PC-made
   // file); '_' for a space (one-token args).
+  const std::string label(args);
   std::string needle, needle_le;
+  if (args.substr(0, 2) == "a:") {  // "a:<text>": plain 8-bit text (e.g. a: MAGMA)
+    for (char c : args.substr(2)) needle += (c == '_' ? ' ' : c);
+    needle_le = needle;
+    args = {};
+  }
   for (char c : args) {
     const char ch = c == '_' ? ' ' : c;
     needle += '\0', needle += ch;
@@ -49,7 +56,9 @@ void FindWide(std::string_view args) {
       for (size_t at = mem.find(n2); at != std::string_view::npos && hits.size() < 32; at = mem.find(n2, at + 2))
         hits.push_back(uint32_t(s + at));
   }
-  REXLOG_INFO("[graw] find '{}': {} hits", args, hits.size());
+  std::sort(hits.begin(), hits.end());
+  hits.erase(std::unique(hits.begin(), hits.end()), hits.end());
+  REXLOG_INFO("[graw] find '{}': {} hits", label, hits.size());
   for (uint32_t h : hits) {
     std::string refs;
     int count = 0;

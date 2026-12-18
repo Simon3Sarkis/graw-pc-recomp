@@ -1,0 +1,4 @@
+# Campaign: MAGMA packages read at start and in the menus (research for the pause menu's rows).
+0      log campaign start
++0     set graw_log_magma true
+12000  quit
