@@ -323,3 +323,22 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
 - Expecting `REX_HOOK_RAW` hooks on the "production failed" checks to fire: they did not, because the message
   came from a fourth copy (0x8229EEC0) in the compiler's back end. Hook the error reporter first (0x8222D3A0),
   it names the caller.
+
+30. **Setup window (2026-12-18).** graw.exe opens the SDK's launcher (after Top Spin 3's) before the game:
+    pick the disc image (read in place) or a folder -> check against config/supported-discs.json (title
+    555307D5 and the size + SHA-1 of all three programs: default.xex, Yeti_Final_Xenon.exe,
+    GR3Xenon_Release.exe; any other disc is refused with the name of the file that differs) -> shaders
+    prepared right away (graw.exe again with `--build_shaders`, progress under the game) -> LAUNCH. The game
+    icon is the title image from the player's default.xex (XDBF 2/0x8000, 64x64 PNG), saved to user data
+    as graw_icon.png/.ico. LAUNCH saves `launcher=false` and `game_data_root` to graw.user.toml next to the
+    exe, which all three programs read; `--launcher=true` shows it again. Scripted runs skip it (run.ps1
+    now passes `--launcher=false`). `portable.txt` beside the exe keeps saves and caches there.
+    **Test** (`tools/setup_test.ps1 -Name setup1`: copy of the build, no game folder, the ISO through
+    `--game_data_root`, empty user data and cache, driver cache off, `launcher_autoplay_ms=4000`; Forza 3,
+    GRAW 2, Knights Contract, Top Spin 3 running): check passed; the build step added 155 shaders + 299
+    pipeline descriptions from the ISO in 19 ms, built 190 pipelines in 2.0 s (109 wait for shaders the game
+    compiles itself), saved the icon; LAUNCH started the game from the ISO, front end at 60 fps. 5 pipelines
+    were still built at their first draw (menu shaders the game compiles from HLSL right before drawing
+    them; worst frame 21 ms).
+    Long frames in idle front-end runs (68-107 ms, all in vkQueueSubmit) come and go with the other games
+    on the GPU: in idle_iso2 and idle_dir3, not in idle_dir2 or idle_iso3. Not the ISO.

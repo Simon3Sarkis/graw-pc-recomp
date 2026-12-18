@@ -28,7 +28,7 @@ $snapDir = Join-Path $root "work\snaps\$Name"
 
 $logDir = Join-Path $bin 'logs'
 $before = @(Get-ChildItem $logDir -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object FullName)
-$args = @("--user_data_root=`"$userData`"", "--cache_root=`"$cache`"", "--input_script_snap_dir=`"$snapDir`"") + $GameArgs
+$args = @("--launcher=false", "--user_data_root=`"$userData`"", "--cache_root=`"$cache`"", "--input_script_snap_dir=`"$snapDir`"") + $GameArgs
 if ($Script) { $args += "--input_script=`"$((Resolve-Path $Script).Path)`"" }
 $p = Start-Process (Join-Path $bin "$Exe.exe") -WorkingDirectory $bin -ArgumentList $args -PassThru
 "run $Name pid $($p.Id)"

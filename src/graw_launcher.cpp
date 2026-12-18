@@ -1,0 +1,193 @@
+// GRAW - setup: where the game is, the player's settings file, and the disc check.
+//
+// The player picks their GRAW disc image once; it is read in place (no extraction). The choice and the
+// settings go to graw.user.toml next to the exe, read by all three programs. Based on Top Spin 3's
+// launcher; the difference: GRAW has three recompiled programs on the disc, and all three must be the
+// ones this port was made from (config/supported-discs.json). Other discs are refused.
+
+#include "graw_launcher.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <span>
+#include <vector>
+
+#include <fmt/format.h>
+
+#include <rex/cvar.h>
+#include <rex/filesystem.h>
+#include <rex/filesystem/devices/disc_image_device.h>
+#include <rex/filesystem/entry.h>
+#include <rex/filesystem/file.h>
+#include <rex/logging.h>
+#include <rex/system/xtypes.h>
+
+#include "../third_party/rexglue-sdk/thirdparty/crypto/TinySHA1.hpp"
+
+REXCVAR_DEFINE_BOOL(launcher, true, "GRAW",
+                    "Show the setup window (game disc image, shader preparation, settings) before the game "
+                    "starts. Set to false after the first setup; scripted runs skip it.");
+
+namespace graw {
+
+namespace {
+
+// The supported disc (config/supported-discs.json): each program's size and SHA-1. Keep in step.
+struct Program {
+  const char* name;
+  uint64_t size;
+  const char* sha1;
+};
+constexpr Program kPrograms[] = {
+    {"default.xex", 8826880, "09619B6967B086F9EB7B0D48DFFDB14142AE4FAA"},
+    {"Yeti_Final_Xenon.exe", 6922240, "5243428702092FA5A99A9EE5E1542AD71B003245"},
+    {"GR3Xenon_Release.exe", 8826880, "C8007F5DA2D20E4CB141E762D7B962C722325B89"},
+};
+constexpr uint32_t kTitleId = 0x555307D5;
+
+std::string Sha1Hex(std::span<const uint8_t> data) {
+  sha1::SHA1 sha;
+  sha.processBytes(data.data(), data.size());
+  uint8_t digest[20];
+  sha.finalize(digest);
+  std::string hex;
+  for (uint8_t b : digest) {
+    hex += fmt::format("{:02X}", b);
+  }
+  return hex;
+}
+
+uint32_t ReadBe32(const std::vector<uint8_t>& d, size_t at) {
+  return at + 4 <= d.size() ? uint32_t(d[at]) << 24 | uint32_t(d[at + 1]) << 16 | uint32_t(d[at + 2]) << 8 |
+                                  uint32_t(d[at + 3])
+                            : 0;
+}
+
+// Title ID and version from the XEX2 execution info header (key 0x00040006); 0 if absent.
+void ReadExecutionInfo(const std::vector<uint8_t>& xex, uint32_t& title_id, uint32_t& version) {
+  title_id = version = 0;
+  const uint32_t count = ReadBe32(xex, 0x14);
+  for (uint32_t i = 0; i < count && i < 64; ++i) {
+    const size_t entry = 0x18 + size_t(i) * 8;
+    if (ReadBe32(xex, entry) == 0x00040006) {
+      const size_t info = ReadBe32(xex, entry + 4);
+      version = ReadBe32(xex, info + 4);
+      title_id = ReadBe32(xex, info + 12);
+      return;
+    }
+  }
+}
+
+// Checks the three programs read by `read` (name -> bytes; empty if missing).
+template <typename Read>
+rex::ui::LauncherDialog::GameCheck CheckPrograms(Read read) {
+  std::vector<uint8_t> xex = read(kPrograms[0].name);
+  if (xex.size() < 4 || std::memcmp(xex.data(), "XEX2", 4) != 0) {
+    return {false, "This has no Xbox 360 game executable (default.xex)."};
+  }
+  uint32_t title_id, version;
+  ReadExecutionInfo(xex, title_id, version);
+  if (title_id != kTitleId) {
+    REXLOG_WARN("Game check: not GRAW: title {:08X}", title_id);
+    return {false, fmt::format("This isn't Ghost Recon Advanced Warfighter (title {:08X}). Select your GRAW "
+                               "disc image.",
+                               title_id)};
+  }
+  for (const Program& p : kPrograms) {
+    std::vector<uint8_t> data = &p == &kPrograms[0] ? std::move(xex) : read(p.name);
+    const std::string sha1 = data.empty() ? std::string() : Sha1Hex(data);
+    if (data.size() != p.size || sha1 != p.sha1) {
+      // Logged so a report says which disc it was.
+      REXLOG_WARN("Game check: unsupported disc: {} {} bytes, SHA-1 {} (version {:08X})", p.name, data.size(),
+                  sha1, version);
+      return {false, fmt::format("This GRAW disc (version {:08X}) isn't supported yet: its {} differs from the "
+                                 "one this port was made from.",
+                                 version, p.name)};
+    }
+  }
+  return {true, "Ready: Ghost Recon Advanced Warfighter (Xbox 360), the disc this port was made and tested "
+                "with."};
+}
+
+std::vector<uint8_t> ReadHostFile(const std::filesystem::path& path) {
+  std::vector<uint8_t> data;
+  std::error_code ec;
+  if (FILE* f = rex::filesystem::OpenFile(path, "rb")) {
+    data.resize(size_t(std::filesystem::file_size(path, ec)));
+    data.resize(std::fread(data.data(), 1, data.size(), f));
+    std::fclose(f);
+  }
+  return data;
+}
+
+}  // namespace
+
+std::filesystem::path UserSettingsPath() {
+  return rex::filesystem::GetExecutableFolder() / "graw.user.toml";
+}
+
+bool IsScriptedRun() { return !rex::cvar::Query<std::string>("input_script").empty(); }
+
+std::filesystem::path FindGame(const std::filesystem::path& exe_dir) {
+  // 1. The command line or the player's settings file.
+  std::filesystem::path configured = rex::cvar::Query<std::string>("game_data_root");
+  if (!configured.empty()) {
+    return configured.is_relative() ? exe_dir / configured : configured;
+  }
+  std::error_code ec;
+  // 2. An extracted game folder next to the exe.
+  if (std::filesystem::is_regular_file(exe_dir / "game" / "default.xex", ec)) {
+    return exe_dir / "game";
+  }
+  // 3. A disc image next to the exe (the first one in name order).
+  std::vector<std::filesystem::path> isos;
+  for (const auto& entry : std::filesystem::directory_iterator(exe_dir, ec)) {
+    auto ext = entry.path().extension().string();
+    for (auto& c : ext) c = char(std::tolower(static_cast<unsigned char>(c)));
+    if (ext == ".iso" && entry.is_regular_file(ec)) {
+      isos.push_back(entry.path());
+    }
+  }
+  std::sort(isos.begin(), isos.end());
+  return isos.empty() ? std::filesystem::path() : isos.front();
+}
+
+rex::ui::LauncherDialog::GameCheck CheckGame(const std::filesystem::path& path) {
+  std::error_code ec;
+  if (path.empty() || !std::filesystem::exists(path, ec)) {
+    return {false, "The game can't be found. Select your GRAW disc image (.iso) or extracted game folder."};
+  }
+  if (std::filesystem::is_directory(path, ec)) {
+    if (!std::filesystem::is_regular_file(path / "default.xex", ec)) {
+      return {false,
+              "This folder has no default.xex. Select the folder the game was extracted to, or the disc "
+              "image."};
+    }
+    return CheckPrograms([&](const char* name) { return ReadHostFile(path / name); });
+  }
+  rex::filesystem::DiscImageDevice device("\\Device\\LauncherCheck", path);
+  if (!device.Initialize()) {
+    return {false, "This file isn't an Xbox 360 game disc image."};
+  }
+  return CheckPrograms([&](const char* name) {
+    std::vector<uint8_t> data;
+    rex::filesystem::Entry* entry = device.ResolvePath(name);
+    rex::filesystem::File* file = nullptr;
+    if (!entry || XFAILED(entry->Open(0x80000000 /* GENERIC_READ */, &file)) || !file) {
+      return data;
+    }
+    data.resize(entry->size());
+    size_t read = 0;
+    if (XFAILED(file->ReadSync(std::span<uint8_t>(data), 0, &read))) {
+      read = 0;
+    }
+    data.resize(read);
+    file->Destroy();
+    return data;
+  });
+}
+
+}  // namespace graw
