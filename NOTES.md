@@ -361,5 +361,12 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     the row set to Multiplayer and its action held back, so only the list's own accept counts.
     Checked (`tests/input/fe_pc_rows.txt`, run pcrow1): rows, focus, descriptions, both popups, CANCEL
     keeps the menu, ACCEPT closes; Multiplayer still hands over to graw_mp (pcrow_mp1). Texts are English.
-    Still to do: the same in the multiplayer program's menus and both pause menus; the PC settings pages.
+    **Multiplayer program** (graw_mp, same file with `GRAW_PC_MENU_MP`; functions matched exactly by
+    tools/match_funcs.py). Its first menu is MULTIPLAYER (B = "Leave Multiplayer?" back to the front end), so
+    its main-menu hooks never run. In-match pause ("Start Menu"): `sub_821840B8` rebuilds the list
+    (menu+52) after each action; rows carry an action tag (AddRow's third argument, row array list+116, 56
+    bytes a row, tag at +28) and the accept `sub_82185528` runs tags 0-4 only. PC Settings and Exit Game
+    are added last with tags 0x50/0x51 and handled after the stock accept. Checked in a Local Play co-op
+    mission (`tests/input/mp_pause_rows.txt`, run mppause2): rows, both popups, CANCEL, ACCEPT closes.
+    Still to do: the campaign's pause menu (YETI, an older MAGMA than GRAW 2's); the PC settings pages.
     Research commands kept (test only): `graw_find_wide <text>`, `graw_peek <addr>,<len>`.

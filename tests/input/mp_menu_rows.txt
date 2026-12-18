@@ -1,0 +1,15 @@
+# Multiplayer program (started by the front end): its first menu, then B to see where it goes; look for
+# the main menu with the added rows (research for graw_pc_menu_rows in graw_mp).
+0      log multiplayer start
+6000   snap mp_first
++500   press B 150
++3000  snap mp_after_b
++500   press B 150
++3000  snap mp_after_b2
++0     press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  snap mp_down3
++0     press DOWN 120
++1000  snap mp_down4
++2000  quit

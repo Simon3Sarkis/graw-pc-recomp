@@ -10,7 +10,7 @@ Every difference from the console, found or suspected, and every switch that cha
 | `guest_swap_limit_hz` (config/graw.runtime.toml) | 60 | 0 (no cap) | Front end presents with D3DPRESENT_INTERVAL_IMMEDIATE (NOTES boot 6); unheld it swaps ~2,600 times a second | Game code (0x82383E68), Xenia's `framerate_limit` rule. Console footage: 360 runs unlocked ~28 fps with tearing, One X 60 (see below) |
 | `vsync`, `vblank_from_display` | true | - | Real 60 Hz guest vblank (the SDK's vsync off fires vblank at 1000 Hz) | FIFA Street 3 / Skate 1 findings |
 | `async_shader_compilation` (config/graw.runtime.toml) | false | true | Async placeholder draws left the MP world black ~55 s on a cold cache; sync draws it right at once, same hitches | Runs mp8-mp10 (NOTES boot 23) |
-| `graw_pc_menu_rows` (src/graw_pc_menu.cpp) | on | off | Owner's item 3: PC Settings and Exit Game in the game's own main menu (rows 4 and 5, with descriptions); Exit Game asks with the game's own ACCEPT/CANCEL popup and closes the game | pcrow1 snaps; Multiplayer row unchanged (pcrow_mp1) |
+| `graw_pc_menu_rows` (src/graw_pc_menu.cpp) | on | off | Owner's item 3: PC Settings and Exit Game in the game's own main menu (rows 4 and 5, with descriptions) and the multiplayer pause menu (last rows); Exit Game asks with the game's own ACCEPT/CANCEL popup and closes the game | pcrow1, mppause2 snaps; Multiplayer row unchanged (pcrow_mp1) |
 
 ## Known or suspected differences
 

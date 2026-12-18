@@ -6,12 +6,15 @@
 // ones this port was made from (config/supported-discs.json). Other discs are refused.
 
 #include "graw_launcher.h"
+#include "graw_pc_menu.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <functional>
+#include <mutex>
 #include <span>
 #include <vector>
 
@@ -190,4 +193,23 @@ rex::ui::LauncherDialog::GameCheck CheckGame(const std::filesystem::path& path) 
   });
 }
 
+}  // namespace graw
+
+// Exit Game (graw_pc_menu.cpp): how the app closes the game, set by the app.
+namespace graw {
+namespace {
+std::function<void()> g_exit_handler;
+std::mutex g_exit_mutex;
+}  // namespace
+
+void SetExitHandler(std::function<void()> handler) {
+  std::lock_guard<std::mutex> lock(g_exit_mutex);
+  g_exit_handler = std::move(handler);
+}
+
+void RequestExit() {
+  std::lock_guard<std::mutex> lock(g_exit_mutex);
+  REXLOG_INFO("[graw] Exit Game: closing");
+  if (g_exit_handler) g_exit_handler();
+}
 }  // namespace graw

@@ -1,0 +1,34 @@
+# Multiplayer match pause menu: PC Settings and Exit Game rows (graw_pc_menu_rows). Local Play co-op ->
+# pause -> PC Settings (OK) -> Exit Game -> CANCEL -> Exit Game -> ACCEPT closes the game.
+0      log multiplayer start
+6000   press DOWN 120
++800   log pressing A on Local Play
++0     press A 150
++4000  press A 150
++2500  press A 150
++4000  log pressing START in the lobby
++0     press START 150
+40000  log pressing START to pause
++0     press START 150
++2500  snap pause
++0     press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1200  snap pause_pc
++0     press A 150
++2000  snap popup_pc
++0     press A 150
++2000  press DOWN 120
++1200  snap pause_exit
++0     press A 150
++2000  snap popup_exit
++0     press DOWN 120
++800   press A 150
++2000  snap after_cancel
++0     press A 150
++2000  snap popup_exit2
++0     log pressing ACCEPT: the game should close
++0     press A 150
++5000  log still running after ACCEPT
++0     snap still_running
++1000  quit

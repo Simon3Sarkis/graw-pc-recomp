@@ -107,10 +107,11 @@ if(EXISTS "${GRAWMP_GEN}/sources.cmake")
     add_custom_target(grawmp_codegen DEPENDS "${GRAWMP_GEN}/codegen.build.stamp")
 
     if(WIN32)
-        add_executable(graw_mp WIN32 src/main_mp.cpp src/graw_cvars.cpp src/graw_mp_hooks.cpp src/graw_shader_prep.cpp src/graw_launcher.cpp)
+        add_executable(graw_mp WIN32 src/main_mp.cpp src/graw_cvars.cpp src/graw_mp_hooks.cpp src/graw_shader_prep.cpp src/graw_launcher.cpp src/graw_pc_menu.cpp)
     else()
-        add_executable(graw_mp src/main_mp.cpp src/graw_cvars.cpp src/graw_mp_hooks.cpp src/graw_shader_prep.cpp src/graw_launcher.cpp)
+        add_executable(graw_mp src/main_mp.cpp src/graw_cvars.cpp src/graw_mp_hooks.cpp src/graw_shader_prep.cpp src/graw_launcher.cpp src/graw_pc_menu.cpp)
     endif()
+    target_compile_definitions(graw_mp PRIVATE GRAW_PC_MENU_MP=1)
     add_library(graw_mp_recomp OBJECT ${GRAWMP_GENERATED_SOURCES})
     target_include_directories(graw_mp_recomp PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/src ${GRAWMP_GEN})
