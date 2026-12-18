@@ -15,6 +15,7 @@
 #include <rex/system/xmemory.h>
 
 #include "campaign/generated/default/grawsp_init.h"
+#include "graw_shader_prep.h"
 
 REXCVAR_DEFINE_BOOL(graw_log_save_flow, false, "GRAW/Debug",
                     "Campaign: log the save-name keyboard native and what it returns to the script");
@@ -74,3 +75,13 @@ REX_HOOK_RAW(sub_8210F950) {
                 ctx.r3.u32, GuestWide(base, ctx.r3.u32));
   }
 }
+
+// sub_8240A208: the XDK's shader constant table reader (the same code as the front end's sub_82227178),
+// r3 = a shader container. The campaign compiles a few shaders from HLSL while running (the HUD sprite
+// shader among them, NOTES boot 28); every container goes to the shader prep (each distinct one once).
+REX_HOOK_RAW(sub_8240A208) {
+  const uint32_t container = ctx.r3.u32;
+  __imp__sub_8240A208(ctx, base);
+  graw::GiveCompiledShader(base, container);
+}
+

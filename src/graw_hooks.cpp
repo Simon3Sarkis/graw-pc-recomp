@@ -11,6 +11,7 @@
 #include <rex/logging.h>
 
 #include "generated/default/graw_init.h"
+#include "graw_shader_prep.h"
 
 REXCVAR_DEFINE_BOOL(graw_log_shader_compile, false, "GRAW/Debug",
                     "Log every D3DXCompileShader call of the front end (entry, profile, result)");
@@ -116,4 +117,15 @@ REX_HOOK_RAW(sub_8224FE80) {
     REXLOG_INFO("[graw] compiler new({:X}, {}) from {:08X} -> null; tls index {:08X}", size, kind, lr,
                 REX_LOAD_U32(0x827DCE48));
   }
+}
+
+// sub_82227178: the XDK's shader constant table reader (D3DXGetShaderConstantTable's body), r3 = a shader
+// container (0x102A0E00 pixel / 0x102A0E01 vertex). Red Storm's compile function (sub_825BCE88) calls it
+// right after each HLSL compile; other callers look up constants of existing shaders (NOTES boot 28).
+// Every container goes to the shader prep, which takes each distinct one once and builds its pipelines
+// before the first draw.
+REX_HOOK_RAW(sub_82227178) {
+  const uint32_t container = ctx.r3.u32;
+  __imp__sub_82227178(ctx, base);
+  graw::GiveCompiledShader(base, container);
 }

@@ -1,0 +1,11 @@
+﻿# Front end only: title -> START -> main menu, browse the main menu's pages, quit (cold-cache shader census).
+0      log boot
+18000  log pressing START until the main menu (Campaign highlight at 450,175)
++0     pressuntil START 2500 450 175 59 41 10 24 40000
++2000  press DOWN 120
++1500  press DOWN 120
++1500  press DOWN 120
++1500  press DOWN 120
++1500  snap fe_down4
++3000  log end
++0     quit

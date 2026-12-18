@@ -36,6 +36,7 @@ set(GRAW_SOURCES
     src/main.cpp
     src/graw_cvars.cpp
     src/graw_hooks.cpp
+    src/graw_shader_prep.cpp
 )
 if(WIN32)
     add_executable(graw WIN32 ${GRAW_SOURCES})
@@ -43,6 +44,9 @@ else()
     add_executable(graw ${GRAW_SOURCES})
 endif()
 rexglue_setup_target(graw GPU_PLUGINS xenos)
+# xxHash (shader prep hashes), header-only, from the SDK.
+set(GRAW_XXHASH_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/rexglue-sdk/thirdparty/xxHash")
+target_include_directories(graw PRIVATE ${GRAW_XXHASH_DIR})
 
 # --- graw_campaign.exe: campaign (Yeti_Final_Xenon.exe) ---
 set(GRAWSP_GEN "${CMAKE_CURRENT_SOURCE_DIR}/campaign/generated/default")
@@ -62,9 +66,9 @@ if(EXISTS "${GRAWSP_GEN}/sources.cmake")
     add_custom_target(grawsp_codegen DEPENDS "${GRAWSP_GEN}/codegen.build.stamp")
 
     if(WIN32)
-        add_executable(graw_campaign WIN32 src/main_campaign.cpp src/graw_cvars.cpp src/graw_campaign_hooks.cpp)
+        add_executable(graw_campaign WIN32 src/main_campaign.cpp src/graw_cvars.cpp src/graw_campaign_hooks.cpp src/graw_shader_prep.cpp)
     else()
-        add_executable(graw_campaign src/main_campaign.cpp src/graw_cvars.cpp src/graw_campaign_hooks.cpp)
+        add_executable(graw_campaign src/main_campaign.cpp src/graw_cvars.cpp src/graw_campaign_hooks.cpp src/graw_shader_prep.cpp)
     endif()
     add_library(graw_campaign_recomp OBJECT ${GRAWSP_GENERATED_SOURCES})
     target_include_directories(graw_campaign_recomp PRIVATE
@@ -78,6 +82,7 @@ if(EXISTS "${GRAWSP_GEN}/sources.cmake")
         ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/src ${GRAWSP_GEN})
     target_link_libraries(graw_campaign PRIVATE graw_campaign_recomp rex::runtime)
     rexglue_configure_target(graw_campaign GPU_PLUGINS xenos)
+    target_include_directories(graw_campaign PRIVATE ${GRAW_XXHASH_DIR})
 endif()
 
 # --- graw_mp.exe: multiplayer (GR3Xenon_Release.exe) ---
@@ -98,9 +103,9 @@ if(EXISTS "${GRAWMP_GEN}/sources.cmake")
     add_custom_target(grawmp_codegen DEPENDS "${GRAWMP_GEN}/codegen.build.stamp")
 
     if(WIN32)
-        add_executable(graw_mp WIN32 src/main_mp.cpp src/graw_cvars.cpp)
+        add_executable(graw_mp WIN32 src/main_mp.cpp src/graw_cvars.cpp src/graw_mp_hooks.cpp src/graw_shader_prep.cpp)
     else()
-        add_executable(graw_mp src/main_mp.cpp src/graw_cvars.cpp)
+        add_executable(graw_mp src/main_mp.cpp src/graw_cvars.cpp src/graw_mp_hooks.cpp src/graw_shader_prep.cpp)
     endif()
     add_library(graw_mp_recomp OBJECT ${GRAWMP_GENERATED_SOURCES})
     target_include_directories(graw_mp_recomp PRIVATE
@@ -114,4 +119,5 @@ if(EXISTS "${GRAWMP_GEN}/sources.cmake")
         ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/src ${GRAWMP_GEN})
     target_link_libraries(graw_mp PRIVATE graw_mp_recomp rex::runtime)
     rexglue_configure_target(graw_mp GPU_PLUGINS xenos)
+    target_include_directories(graw_mp PRIVATE ${GRAW_XXHASH_DIR})
 endif()

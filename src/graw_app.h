@@ -31,6 +31,8 @@
 #include <rex/system/kernel_state.h>
 #include <rex/ui/windowed_app_context.h>
 
+#include "graw_shader_prep.h"
+
 #if defined(_WIN32)
 #include <windows.h>
 #include <shellapi.h>
@@ -81,6 +83,8 @@ class GrawApp : public rex::ReXApp {
 
   // Launch data handed over by the other program (written by it just before it ended).
   void OnPreLaunchModule() override {
+    // Shaders and pipelines from the recipe, before the shader cache loads (graw_shader_prep.cpp).
+    graw::PrepareShaders(runtime(), cache_root_);
     const std::string file = REXCVAR_GET(graw_launch_data);
     auto xam = REX_KERNEL_STATE()->GetKernelModule<rex::kernel::xam::XamModule>("xam.xex");
     if (!xam) return;

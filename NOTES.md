@@ -254,6 +254,44 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     and multiplayer, which ship HLSL source (`data/*.h`, `data/ShaderFragmentsModel3/`) and compile it at run
     time with D3DX9 inside the program: they can't be read offline, only recorded from tours or compiled by the
     game's own code. To check which program each missing one comes from.
+28. **Shader census per program, empty cache each (2026-12-18, runs sc_fe1, sc_mp2, sc_camp1; GRAW 2, Knights
+    Contract and Top Spin 3 running).** Front end to the main menu and back: 7-8 shaders, none in the files.
+    Multiplayer, front end -> Local Play -> co-op match (equipment screen): 93, none in the files. Campaign,
+    Training to the street: 165, 101 unchanged in the .sdf (the rest: vertex shaders with rewritten fetch
+    words, as in Forza 3 / Top Spin 3). So the front end and multiplayer draw only shaders they compile from
+    HLSL while running; only the campaign uses the .sdf. Front end probe (`graw_probe_shader_magic`, run
+    probe1): every compiled container passes through `sub_82227178` (r3 = container, 0x102A0E00 pixel /
+    0x102A0E01 vertex) called from 0x825BEC00 right after compiling: 49 compiles by the main menu, 6 of them
+    through D3DXCompileShader (0x822272F0), the rest Red Storm's fragment linker. The 312 other calls of
+    `sub_82227178` (from 0x823C2E38, r5 = a name) look up constants in existing shaders. Plan (Top Spin 3's
+    method, SDK cherry-picks 85c8b063 507b95c6 282083df 9fb54ccc): campaign shaders rebuilt from the player's
+    .sdf before start; front end and multiplayer shaders handed to the SDK (PrepareGuestShader) as the game
+    compiles them, with their pipelines recorded on tours and built before first draw.
+29. **Shader prep, first version (2026-12-18).** `src/graw_shader_prep.cpp` in all three programs, after Top
+    Spin 3's (SDK `PrepareGuestShader`, cherry-picked): at start the recipe's .sdf shaders the cache lacks are
+    rebuilt from the player's own NewYetiShadersX360.sdf (hash-checked) and the recipe's pipelines added, so
+    the SDK builds them at load; while running, a hook on the XDK's shader constant table reader (front end
+    `sub_82227178`, multiplayer `sub_82210B18`, campaign `sub_8240A208`; r3 = container) hands each distinct
+    container to `PrepareGuestShader`. Recipe: `tools/make_shader_prep.py game <cache>=<dump>...` from tours
+    run with `--graw_shader_dump` (front end menus, multiplayer co-op match, Training): 242 shaders (155 from
+    the .sdf, 87 compiled by the game), 299 pipelines. The recipe (`src/graw_shader_prep.inc`) stays out of
+    git until the owner decides (hashes, .sdf offsets, render states, ~800 rewritten vertex fetch words); an
+    empty one is the fallback. Switch `graw_prepare_shaders` (on).
+    **Cold cache** (empty cache folder, `__GL_SHADER_DISK_CACHE=0`, `--log_first_use_pipelines`,
+    `--log_hitch_ms=40`; GRAW 2, Knights Contract, Top Spin 3 running):
+
+    | run | prep | pipelines built at first draw | when |
+    |---|---|---|---|
+    | camp_cold_off | off | 212 | throughout |
+    | camp_cold_on | on | 18 | boot, menus, mission load (184 ms frame there); **0 while playing** |
+    | mp_cold_off (+_1) | off | 12 + 102 | |
+    | mp_cold_on (+_1) | on | 5 + 8 | front end: menu shaders compiled just before their draw (no long frame); multiplayer: 7 at match start (122 ms frame) + 1 at 50 s |
+
+    What's left: (a) 9 shaders with no known source (7 campaign, the HUD sprite shaders among them, built at
+    the mission load; 2 multiplayer): not in the .sdf, Yeti.big, the XEX images or the compile hook; their
+    microcode sits in page-aligned D3D allocations. Their pipelines are left out of the recipe. (b) render
+    states one tour didn't record (more tours: every map, mode, mission). Long frames while walking in
+    Training (46-78 ms, "no commands") are the game's own CPU time, not shaders: to compare with the console.
 
 ## Test loop
 
