@@ -1,0 +1,12 @@
+# Game files and everything derived from them: never committed
+/game/
+/generated/
+/campaign/generated/
+/mp/generated/
+/work/
+/out/
+/dist/
+*.iso
+*.xex
+*.log
+/src/*.ico

@@ -1,0 +1,11 @@
+[project]
+name = "grawsp"
+sdk_version = "0.10.0"
+game_root = "../game"
+
+# The single-player campaign program (Ubisoft Paris, YETI engine, Novodex): started by default.xex
+# through XamLoaderLaunchTitle("Yeti_Final_Xenon.exe"); it returns with DEFAULT.XEX -returnfromgame.
+[entrypoint]
+file_path = "../game/Yeti_Final_Xenon.exe"
+out_directory_path = "generated/default"
+includes = ["../config/grawsp_functions.toml", "../config/grawsp_scanned.toml", "../config/grawsp_far.toml"]

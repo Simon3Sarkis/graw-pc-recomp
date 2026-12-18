@@ -1,0 +1,52 @@
+# After the hand-over from Instant Action: snaps every 3 s, A every 6 s until 60 s, quit 120 s.
+0      log instant action start
+3000   snap i003
+6000   snap i006
++0     press A 150
+9000   snap i009
+12000   snap i012
++0     press A 150
+15000   snap i015
+18000   snap i018
++0     press A 150
+21000   snap i021
+24000   snap i024
++0     press A 150
+27000   snap i027
+30000   snap i030
++0     press A 150
+33000   snap i033
+36000   snap i036
++0     press A 150
+39000   snap i039
+42000   snap i042
++0     press A 150
+45000   snap i045
+48000   snap i048
++0     press A 150
+51000   snap i051
+54000   snap i054
++0     press A 150
+57000   snap i057
+60000   snap i060
++0     press A 150
+63000   snap i063
+66000   snap i066
+69000   snap i069
+72000   snap i072
+75000   snap i075
+78000   snap i078
+81000   snap i081
+84000   snap i084
+87000   snap i087
+90000   snap i090
+93000   snap i093
+96000   snap i096
+99000   snap i099
+102000   snap i102
+105000   snap i105
+108000   snap i108
+111000   snap i111
+114000   snap i114
+117000   snap i117
+120000 quit

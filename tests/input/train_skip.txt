@@ -1,0 +1,50 @@
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+# Skip one pixel shader at a time from 40 s and snap (which draw makes the garbled HUD band?).
+40000  snap s00
++200   set debug_skip_draws_ps 3E14D645E1DA037E
++600   snap s01_3E14D645E1DA037E
++200   set debug_skip_draws_ps CFC1BD3557C8B735
++600   snap s02_CFC1BD3557C8B735
++200   set debug_skip_draws_ps 3F7EF1141541BD3A
++600   snap s03_3F7EF1141541BD3A
++200   set debug_skip_draws_ps 4CEBDEB72C4E3687
++600   snap s04_4CEBDEB72C4E3687
++200   set debug_skip_draws_ps A32B2C308679BAF4
++600   snap s05_A32B2C308679BAF4
++200   set debug_skip_draws_ps EB0EFFFFDFF5C336
++600   snap s06_EB0EFFFFDFF5C336
++200   set debug_skip_draws_ps 3445071A7FACCDE5
++600   snap s07_3445071A7FACCDE5
++200   set debug_skip_draws_ps B92B8AA0A6F09C31
++600   snap s08_B92B8AA0A6F09C31
++200   set debug_skip_draws_ps F86C4FE4BB9A5956
++600   snap s09_F86C4FE4BB9A5956
++200   set debug_skip_draws_ps 6C3706FA87508564
++600   snap s10_6C3706FA87508564
++200   set debug_skip_draws_ps 1DBDDB222094D710
++600   snap s11_1DBDDB222094D710
++200   set debug_skip_draws_ps 46B92829E301C5D0
++600   snap s12_46B92829E301C5D0
++200   set debug_skip_draws_ps 924643469F5AD755
++600   snap s13_924643469F5AD755
++200   set debug_skip_draws_ps DCB5C189789E024B
++600   snap s14_DCB5C189789E024B
++200   set debug_skip_draws_ps FA570E470AA60F90
++600   snap s15_FA570E470AA60F90
++200   set debug_skip_draws_ps F9092DC7CF70B8B6
++600   snap s16_F9092DC7CF70B8B6
++200   set debug_skip_draws_ps 6F6907F4CF6F623A
++600   snap s17_6F6907F4CF6F623A
++200   set debug_skip_draws_ps 25BED702F6807F4F
++600   snap s18_25BED702F6807F4F
++200   set debug_skip_draws_ps 0
++600   snap s99
++500   quit

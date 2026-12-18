@@ -1,0 +1,10 @@
+[project]
+name = "graw"
+sdk_version = "0.10.0"
+game_root = "game"
+
+# The front end and multiplayer/co-op program (Red Storm, Havok): what the console starts.
+[entrypoint]
+file_path = "game/default.xex"
+out_directory_path = "generated/default"
+includes = ["config/graw_functions.toml", "config/graw_scanned.toml", "config/graw_far.toml"]

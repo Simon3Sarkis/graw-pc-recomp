@@ -1,0 +1,18 @@
+# Function boundary overrides for GR3Xenon_Release.exe (multiplayer, SHA-1 c8007f5d...).
+
+# The title imports __C_specific_handler / RtlUnwind, so generate the SEH exception wrappers.
+generate_exception_handlers = true
+
+# CRT setjmp/longjmp (same routines as default.xex 0x82775E60 / 0x82775D40), found with tools/find_setjmp.py.
+setjmp_address = 0x826CB9C0
+longjmp_address = 0x826CB8A0
+
+[functions]
+0x826CB9C0 = { size = 0xCC }  # setjmp
+0x826CB8A0 = { size = 0x114 }  # longjmp
+# First codegen pass (2026-12-17): 4 unresolved calls, the same leaf functions as default.xex (no .pdata entry,
+# reached only by tail branches).
+0x82148FC0 = { size = 0x14 }  # lbz from an indexed 0x78-byte record
+0x8214A7D8 = { size = 0x8 }   # lhz r3,0x10c(r3)
+0x82155018 = { size = 0x18 }  # vtable tail call (+0x50)
+0x82588A48 = { end = 0x82588B10 }  # vtable tail calls by kind, else E_FAIL-ish 0x80070057

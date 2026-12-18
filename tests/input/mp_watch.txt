@@ -1,0 +1,34 @@
+# Multiplayer program after the hand-over: snaps every 3 s, A at 30 s and 50 s, quit at 90 s.
+0      log multiplayer start
+3000   snap m03
+6000   snap m06
+9000   snap m09
+12000   snap m12
+15000   snap m15
+18000   snap m18
+21000   snap m21
+24000   snap m24
+27000   snap m27
+30000   snap m30
++0     press A 150
+33000   snap m33
+36000   snap m36
+39000   snap m39
+42000   snap m42
+45000   snap m45
+48000   snap m48
+51000   snap m51
++0     press A 150
+54000   snap m54
+57000   snap m57
+60000   snap m60
+63000   snap m63
+66000   snap m66
+69000   snap m69
+72000   snap m72
+75000   snap m75
+78000   snap m78
+81000   snap m81
+84000   snap m84
+87000   snap m87
+90000 quit

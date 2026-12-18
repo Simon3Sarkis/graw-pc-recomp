@@ -1,0 +1,92 @@
+# New game -> Normal -> snaps every 100 ms through the mission load (loading picture?).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+19000   snap l19000
+19100   snap l19100
+19200   snap l19200
+19300   snap l19300
+19400   snap l19400
+19500   snap l19500
+19600   snap l19600
+19700   snap l19700
+19800   snap l19800
+19900   snap l19900
+20000   snap l20000
+20100   snap l20100
+20200   snap l20200
+20300   snap l20300
+20400   snap l20400
+20500   snap l20500
+20600   snap l20600
+20700   snap l20700
+20800   snap l20800
+20900   snap l20900
+21000   snap l21000
+21100   snap l21100
+21200   snap l21200
+21300   snap l21300
+21400   snap l21400
+21500   snap l21500
+21600   snap l21600
+21700   snap l21700
+21800   snap l21800
+21900   snap l21900
+22000   snap l22000
+22100   snap l22100
+22200   snap l22200
+22300   snap l22300
+22400   snap l22400
+22500   snap l22500
+22600   snap l22600
+22700   snap l22700
+22800   snap l22800
+22900   snap l22900
+23000   snap l23000
+23100   snap l23100
+23200   snap l23200
+23300   snap l23300
+23400   snap l23400
+23500   snap l23500
+23600   snap l23600
+23700   snap l23700
+23800   snap l23800
+23900   snap l23900
+24000   snap l24000
+24100   snap l24100
+24200   snap l24200
+24300   snap l24300
+24400   snap l24400
+24500   snap l24500
+24600   snap l24600
+24700   snap l24700
+24800   snap l24800
+24900   snap l24900
+25000   snap l25000
+25100   snap l25100
+25200   snap l25200
+25300   snap l25300
+25400   snap l25400
+25500   snap l25500
+25600   snap l25600
+25700   snap l25700
+25800   snap l25800
+25900   snap l25900
+26000   snap l26000
+26100   snap l26100
+26200   snap l26200
+26300   snap l26300
+26400   snap l26400
+26500   snap l26500
+26600   snap l26600
+26700   snap l26700
+26800   snap l26800
+26900   snap l26900
+27000   snap l27000
+28000 quit

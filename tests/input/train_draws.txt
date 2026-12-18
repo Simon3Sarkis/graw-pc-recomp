@@ -1,0 +1,15 @@
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+# Log every draw of ~2 frames at 40 s (HUD texture hunt).
+40000  snap d040
++0     set debug_log_draws_ps *
++0     set debug_log_draws_remaining 2500
++3000  snap d043
+46000  quit

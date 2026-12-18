@@ -1,0 +1,59 @@
+# Campaign menu -> New game -> name (headless: default GRAW) -> Normal -> A every 10 s; snaps every 5 s; quit 180 s.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+21000   snap n021
+26000   snap n026
++0     press A 150
+31000   snap n031
+36000   snap n036
++0     press A 150
+41000   snap n041
+46000   snap n046
++0     press A 150
+51000   snap n051
+56000   snap n056
++0     press A 150
+61000   snap n061
+66000   snap n066
++0     press A 150
+71000   snap n071
+76000   snap n076
++0     press A 150
+81000   snap n081
+86000   snap n086
++0     press A 150
+91000   snap n091
+96000   snap n096
++0     press A 150
+101000   snap n101
+106000   snap n106
++0     press A 150
+111000   snap n111
+116000   snap n116
++0     press A 150
+121000   snap n121
+126000   snap n126
++0     press A 150
+131000   snap n131
+136000   snap n136
++0     press A 150
+141000   snap n141
+146000   snap n146
++0     press A 150
+151000   snap n151
+156000   snap n156
++0     press A 150
+161000   snap n161
+166000   snap n166
++0     press A 150
+171000   snap n171
+176000   snap n176
++0     press A 150
+180000 quit

@@ -1,0 +1,17 @@
+# Front end: title -> START -> main menu -> DOWN x2 to Instant Action -> A.
+# --graw_launched_input_script=<abs path of mp_watch.txt> for the multiplayer program.
+0      log boot
+18000  log pressing START until the main menu (Campaign highlight at 450,175)
++0     pressuntil START 2500 450 175 59 41 10 24 40000
++1500  snap fe_menu
++800   press DOWN 120
++600   press DOWN 120
++1000  snap fe_on_mp
++500   log pressing A on Instant Action
++0     press A 150
++3000  snap fe_after_a
++3000  snap fe_after_a2
++3000  press A 150
++3000  snap fe_after_a3
++20000 log end
++0     quit

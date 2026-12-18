@@ -1,0 +1,20 @@
+# Boot, START at the title (shows ~20 s), then A for whatever follows (profile / storage prompts), with
+# snaps every few seconds. Times are ms since the game started.
+0      log boot
+18000  snap t18_title
++4000  log pressing START
++0     press START 150
++3000  snap t25
++3000  snap t28
++2000  press A 150
++3000  snap t33
++3000  snap t36
++2000  press A 150
++3000  snap t41
++4000  snap t45
++2000  press A 150
++3000  snap t50
++5000  snap t55
++5000  snap t60
++1000  log end
++0     quit

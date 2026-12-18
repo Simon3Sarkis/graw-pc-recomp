@@ -1,0 +1,40 @@
+# With a save (run with -Save of a New game run's user data): Campaign menu -> Load game -> A on the save.
+# Snaps every 2 s up to 60 s.
+0      log campaign start
+7000   snap menu
++500   press UP 120
++600   press UP 120
++800   snap on_load_game
++300   log pressing A on Load game
++0     press A 150
++3000  snap list
++500   press A 150
++3000  snap l1
++2000  press A 150
+20000   snap l20
+22000   snap l22
+24000   snap l24
+26000   snap l26
+28000   snap l28
+30000   snap l30
+32000   snap l32
+34000   snap l34
+36000   snap l36
+38000   snap l38
+40000   snap l40
+42000   snap l42
+44000   snap l44
+46000   snap l46
+48000   snap l48
+50000   snap l50
+52000   snap l52
+54000   snap l54
+56000   snap l56
+58000   snap l58
+60000   snap l60
+62000   snap l62
+64000   snap l64
+66000   snap l66
+68000   snap l68
+70000   snap l70
+72000 quit

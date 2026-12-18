@@ -1,0 +1,29 @@
+# Function boundary overrides for Yeti_Final_Xenon.exe (campaign, SHA-1 52434287...).
+
+# The title imports __C_specific_handler / RtlUnwind, so generate the SEH exception wrappers.
+generate_exception_handlers = true
+
+# CRT setjmp/longjmp, redirected to native versions. Same CRT routines as FIFA Street 3 / PGR4:
+# setjmp: hook check (lis r4 / lwz r0 / bnectr), saves LR, CR, f14-f31 from 0(r3); no .pdata entry,
+# ends at its blr (+0xC8). longjmp: .pdata entry, size 0x114, restores f14-f31 from 0(r7).
+setjmp_address = 0x825AFBE0
+longjmp_address = 0x825AFAC0
+
+[functions]
+0x825AFBE0 = { size = 0xCC }  # setjmp
+0x825AFAC0 = { size = 0x114 }  # longjmp
+# First codegen pass (2026-12-17): 4 unresolved calls. Leaf functions with no .pdata entry,
+# reached only by tail branches.
+0x82390A50 = { size = 0x10 }  # lis/addi r3 = global 0x82651368, b 0x82396B28
+0x82390A60 = { size = 0x10 }  # same, b 0x82396B30
+0x823E2F78 = { size = 0x18 }  # vtable call through global 0x8265152C
+0x823E3328 = { end = 0x823E3370 }  # loop then vtable tail call through 0x8265155C
+0x823E2F90 = { size = 0x8 }   # lwz r3,0x44(r3) getter, b from 0x823D3A14 (a scanned function)
+
+# 0x821B91DC switches on r7 (extsb of the argument, cmplwi r7,25 / bgt just before) through the 26-word
+# absolute table at 0x821B91E0, which sits right after the bctr. The analyzer kept only case 0, so cases
+# 1-25 would have hit the generated trap. Found by tools/check_switches.py (2026-12-17).
+[[switch_tables]]
+address = 0x821B91DC
+register = 7
+labels = [0x821B924C, 0x821B9248, 0x821B9258, 0x821B9264, 0x821B9274, 0x821B9284, 0x821B9280, 0x821B9290, 0x821B92A4, 0x821B92A0, 0x821B92B0, 0x821B92C4, 0x821B92C0, 0x821B92D0, 0x821B92E4, 0x821B92E0, 0x821B92F0, 0x821B9300, 0x821B930C, 0x821B9318, 0x821B9324, 0x821B9330, 0x821B924C, 0x821B924C, 0x821B924C, 0x821B924C]

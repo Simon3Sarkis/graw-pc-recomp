@@ -1,0 +1,84 @@
+# New game -> Normal -> snaps every second through a slowed load (run with --debug_file_read_mb_per_s).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+18000   snap s018
+19000   snap s019
+20000   snap s020
+21000   snap s021
+22000   snap s022
+23000   snap s023
+24000   snap s024
+25000   snap s025
+26000   snap s026
+27000   snap s027
+28000   snap s028
+29000   snap s029
+30000   snap s030
+31000   snap s031
+32000   snap s032
+33000   snap s033
+34000   snap s034
+35000   snap s035
+36000   snap s036
+37000   snap s037
+38000   snap s038
+39000   snap s039
+40000   snap s040
+41000   snap s041
+42000   snap s042
+43000   snap s043
+44000   snap s044
+45000   snap s045
+46000   snap s046
+47000   snap s047
+48000   snap s048
+49000   snap s049
+50000   snap s050
+51000   snap s051
+52000   snap s052
+53000   snap s053
+54000   snap s054
+55000   snap s055
+56000   snap s056
+57000   snap s057
+58000   snap s058
+59000   snap s059
+60000   snap s060
+61000   snap s061
+62000   snap s062
+63000   snap s063
+64000   snap s064
+65000   snap s065
+66000   snap s066
+67000   snap s067
+68000   snap s068
+69000   snap s069
+70000   snap s070
+71000   snap s071
+72000   snap s072
+73000   snap s073
+74000   snap s074
+75000   snap s075
+76000   snap s076
+77000   snap s077
+78000   snap s078
+79000   snap s079
+80000   snap s080
+81000   snap s081
+82000   snap s082
+83000   snap s083
+84000   snap s084
+85000   snap s085
+86000   snap s086
+87000   snap s087
+88000   snap s088
+89000   snap s089
+90000   snap s090
+91000 quit

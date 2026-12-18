@@ -1,0 +1,46 @@
+# Runtime settings for graw.exe and graw_campaign.exe. Copied next to the exes as graw.toml and
+# graw_campaign.toml by tools/stage.ps1.
+#
+# Stage A (1:1) baseline: only what the game needs to run as on the console. Any setting added later
+# to fix a difference gets a comment saying what it fixes and how it was confirmed.
+
+# Since SDK 0.10 the Xenos GPU emulation is a plugin; without this the game starts with no GPU.
+gpu_plugin = 'xenos'
+
+# Real 60 Hz vblanks (vsync off fires vblank at 1000 Hz: a vblank-paced game runs fast; Skate 1, FIFA Street 3).
+vsync = true
+vblank_from_display = true
+
+# Renderer: Vulkan, host render targets (FIFA Street 3's choice: D3D12 washed out shading there; to be
+# checked against GRAW footage before it counts as 1:1 here).
+gpu_backend = 'vulkan'
+render_target_path_vulkan = 'host'
+
+# The video mode the game reads: 720p, as a console set to 720p. The console's own render size.
+resolution = '720p'
+draw_resolution_scale_x = 1
+draw_resolution_scale_y = 1
+
+# Windowed while booting (scripted runs). FIFA Street 3 found NVIDIA blocks submissions in a window
+# (half rate); measure only in fullscreen.
+fullscreen = false
+
+# Every 2 s: "[frame stats] N fps, avg, worst, >33ms, frontbuffer WxH" in the log.
+log_frame_stats = true
+log_level = 'info'
+show_fps_counter = false
+
+# Controllers through SDL (sees Xbox, PlayStation and Nintendo pads).
+input_backend = "sdl"
+
+# The front end presents with D3DPRESENT_INTERVAL_IMMEDIATE: its "__VSYNC__" switch (byte 0x8284D2B8,
+# read when D3DPRESENT_PARAMETERS are built at 0x82383E68) is only set by the dev console command
+# "vsync". Unheld, the title screen swapped ~2,600 times a second (boot 11). The console shows at most
+# 60 different frames a second on a 60 Hz TV, and Xenia caps such titles at 60 too (framerate_limit,
+# "defaults to 60 when vsync is on"). 0 = off (stock: no cap).
+guest_swap_limit_hz = 60
+
+# Shaders built on first use wait for the build instead of drawing a placeholder (SDK default: async). With
+# async, the multiplayer match's world stayed black ~55 s on a cold cache: a frame drawn with placeholders
+# left something the game keeps and reuses. Synchronous: right picture at once, same hitches (NOTES boot 23).
+async_shader_compilation = false

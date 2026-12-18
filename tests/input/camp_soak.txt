@@ -1,0 +1,68 @@
+# Soak: New game -> Training, then a little walking every 30 s; snaps every 30 s; quit at 600 s.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+40000   snap k040
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+70000   snap k070
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+100000   snap k100
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+130000   snap k130
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+160000   snap k160
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+190000   snap k190
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+220000   snap k220
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+250000   snap k250
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+280000   snap k280
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+310000   snap k310
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+340000   snap k340
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+370000   snap k370
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+400000   snap k400
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+430000   snap k430
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+460000   snap k460
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+490000   snap k490
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+520000   snap k520
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+550000   snap k550
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+580000   snap k580
++500   stick L 0 1 2500
++3000  stick R 0.6 0 800
+600000 quit

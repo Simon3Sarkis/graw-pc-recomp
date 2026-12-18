@@ -1,0 +1,63 @@
+# Multiplayer: DOWN to Local Play, A, then A every 5 s (take defaults) with snaps every 2.5 s; quit 120 s.
+0      log multiplayer start
+6000   press DOWN 120
++800   snap on_local
++300   log pressing A on Local Play
++0     press A 150
+9500   snap p095
+12000   snap p120
+14500   snap p145
++0     press A 150
+17000   snap p170
+19500   snap p195
++0     press A 150
+22000   snap p220
+24500   snap p245
++0     press A 150
+27000   snap p270
+29500   snap p295
++0     press A 150
+32000   snap p320
+34500   snap p345
++0     press A 150
+37000   snap p370
+39500   snap p395
++0     press A 150
+42000   snap p420
+44500   snap p445
++0     press A 150
+47000   snap p470
+49500   snap p495
++0     press A 150
+52000   snap p520
+54500   snap p545
++0     press A 150
+57000   snap p570
+59500   snap p595
++0     press A 150
+62000   snap p620
+64500   snap p645
++0     press A 150
+67000   snap p670
+69500   snap p695
++0     press A 150
+72000   snap p720
+74500   snap p745
+77000   snap p770
+79500   snap p795
+82000   snap p820
+84500   snap p845
+87000   snap p870
+89500   snap p895
+92000   snap p920
+94500   snap p945
+97000   snap p970
+99500   snap p995
+102000   snap p1020
+104500   snap p1045
+107000   snap p1070
+109500   snap p1095
+112000   snap p1120
+114500   snap p1145
+117000   snap p1170
+120000 quit

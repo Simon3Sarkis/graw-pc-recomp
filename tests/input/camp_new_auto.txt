@@ -1,0 +1,40 @@
+# New game -> GRAW -> Normal, then no more presses: does loading start by itself (console: yes)? Snaps every 1 s...
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+17000   snap a017
+18000   snap a018
+19000   snap a019
+20000   snap a020
+21000   snap a021
+22000   snap a022
+23000   snap a023
+24000   snap a024
+25000   snap a025
+26000   snap a026
+27000   snap a027
+28000   snap a028
+29000   snap a029
+30000   snap a030
+31000   snap a031
+32000   snap a032
+33000   snap a033
+34000   snap a034
+35000   snap a035
+36000   snap a036
+37000   snap a037
+38000   snap a038
+39000   snap a039
+40000   snap a040
+41000   snap a041
+42000   snap a042
+43000   snap a043
+44000   snap a044
+45000   snap a045
+46000 quit

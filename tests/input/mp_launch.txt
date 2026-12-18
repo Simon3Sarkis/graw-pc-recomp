@@ -1,0 +1,49 @@
+# Multiplayer: Local Play -> join (A) -> lobby -> START launches; snaps every 3 s; quit 130 s.
+0      log multiplayer start
+6000   press DOWN 120
++800   log pressing A on Local Play
++0     press A 150
++4000  snap identity
++300   press A 150
++2500  snap joined
++300   press A 150
++4000  snap lobby
++500   log pressing START in the lobby
++0     press START 150
+21000   snap g021
+24000   snap g024
+27000   snap g027
+30000   snap g030
+33000   snap g033
+36000   snap g036
+39000   snap g039
+42000   snap g042
+45000   snap g045
+48000   snap g048
+51000   snap g051
+54000   snap g054
+57000   snap g057
+60000   snap g060
+63000   snap g063
+66000   snap g066
+69000   snap g069
+72000   snap g072
+75000   snap g075
+78000   snap g078
+81000   snap g081
+84000   snap g084
+87000   snap g087
+90000   snap g090
+93000   snap g093
+96000   snap g096
+99000   snap g099
+102000   snap g102
+105000   snap g105
+108000   snap g108
+111000   snap g111
+114000   snap g114
+117000   snap g117
+120000   snap g120
+123000   snap g123
+126000   snap g126
+130000 quit

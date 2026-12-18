@@ -1,0 +1,27 @@
+# Campaign after the hand-over from the front end: watch only, snaps every 5 s, quit at 120 s.
+0      log campaign start
++5000  snap c005
++5000  snap c010
++5000  snap c015
++5000  snap c020
++5000  snap c025
++5000  snap c030
++5000  snap c035
++5000  snap c040
++5000  snap c045
++5000  snap c050
++5000  snap c055
++5000  snap c060
++5000  snap c065
++5000  snap c070
++5000  snap c075
++5000  snap c080
++5000  snap c085
++5000  snap c090
++5000  snap c095
++5000  snap c100
++5000  snap c105
++5000  snap c110
++5000  snap c115
++5000  log end
++0     quit

@@ -1,0 +1,48 @@
+{
+  "comment": "Discs this port is built from. The recompiled code matches these executables only; other versions are refused. Hashes are SHA-1.",
+  "game": "Tom Clancy's Ghost Recon Advanced Warfighter (Xbox 360)",
+  "discs": [
+    {
+      "name": "Ghost Recon Advanced Warfighter (owner's disc, NTSC-U label set by the XEX; region-free)",
+      "image_file": "Tom Clancy's Ghost Recon - Advanced Warfighter.iso",
+      "image_size": 7834892288,
+      "image_sha1": "7b5cd0d7f6a0da0df8702890db65b440c17d6a3d",
+      "title_id": "555307D5",
+      "media_id": "617C5216",
+      "version": "0.0.0.1",
+      "base_version": "0.0.0.1",
+      "disc": "1 of 1",
+      "regions": "FFFFFFFF (all)",
+      "allowed_media": "00000004 (DVD)",
+      "xdk": "Nov 2005 (xam / xboxkrnl import version 2.0.2417.0)",
+      "files": 1038,
+      "executables": {
+        "default.xex": {
+          "sha1": "09619b6967b086f9eb7b0d48dffdb14142ae4faa",
+          "pe_name": "default.pe",
+          "role": "front end, multiplayer, co-op (Red Storm); started by the console",
+          "image": "82000000 size 009C0000, entry 82200FE0",
+          "host": "graw.exe"
+        },
+        "Yeti_Final_Xenon.exe": {
+          "sha1": "5243428702092fa5a99a9ee5e1542ad71b003245",
+          "pe_name": "Yeti_Final_Xenon.pe",
+          "role": "single-player campaign (Ubisoft Paris YETI engine); launched by default.xex",
+          "image": "82000000 size 00950000, entry 82402660",
+          "host": "graw_campaign.exe"
+        },
+        "GR3Xenon_Release.exe": {
+          "sha1": "c8007f5da2d20e4cb141e762d7b962c722325b89",
+          "pe_name": "GR3Xenon_Release.pe",
+          "role": "multiplayer program (entry 821EB308), launched by default.xex with -instantaction / -acceptedinvite; not recompiled yet",
+          "image": "82000000 size 009C0000"
+        }
+      },
+      "data_sha1": {
+        "Yeti.big": "2a357fa773e37fe2dbb7af1da7a45dc238d8741d",
+        "NewYetiShadersX360.sdf": "245e2e2df1cf025e1409cf03cf8f3fffa4a4bcfb"
+      },
+      "title_update": "none on the disc ($SystemUpdate holds a console system update, not a title update); none in use"
+    }
+  ]
+}

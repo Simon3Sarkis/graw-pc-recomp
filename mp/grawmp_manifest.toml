@@ -1,0 +1,12 @@
+[project]
+name = "grawmp"
+sdk_version = "0.10.0"
+game_root = "../game"
+
+# The multiplayer program (Red Storm, a separate build of the front end's code): started by default.xex
+# through XLaunchNewImage("gr3xenon_release.exe") with launch data -instantaction / -acceptedinvite or none
+# (sub_82170EE0).
+[entrypoint]
+file_path = "../game/GR3Xenon_Release.exe"
+out_directory_path = "generated/default"
+includes = ["../config/grawmp_functions.toml", "../config/grawmp_scanned.toml", "../config/grawmp_far.toml"]

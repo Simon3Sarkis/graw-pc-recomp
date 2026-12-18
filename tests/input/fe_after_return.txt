@@ -1,0 +1,22 @@
+# Front end after the campaign handed back: snaps every 2 s, quit at 40 s.
+0      log front end after return
+2000   snap f02
+4000   snap f04
+6000   snap f06
+8000   snap f08
+10000   snap f10
+12000   snap f12
+14000   snap f14
+16000   snap f16
+18000   snap f18
+20000   snap f20
+22000   snap f22
+24000   snap f24
+26000   snap f26
+28000   snap f28
+30000   snap f30
+32000   snap f32
+34000   snap f34
+36000   snap f36
+38000   snap f38
+40000 quit

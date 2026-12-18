@@ -1,0 +1,96 @@
+# Campaign menu (cursor starts on Missions) -> A, then A every 9 s (mission list, difficulty, briefing...),
+# snaps every 3 s. Quit at 240 s.
+0      log campaign start
+8000   snap m008_menu
++0     press A 150
++3000  snap m011
++3000  snap m014
++3000  snap m017
++0     press A 150
++3000  snap m020
++3000  snap m023
++3000  snap m026
++0     press A 150
++3000  snap m029
++3000  snap m032
++3000  snap m035
++0     press A 150
++3000  snap m038
++3000  snap m041
++3000  snap m044
++0     press A 150
++3000  snap m047
++3000  snap m050
++3000  snap m053
++0     press A 150
++3000  snap m056
++3000  snap m059
++3000  snap m062
++0     press A 150
++3000  snap m065
++3000  snap m068
++3000  snap m071
++0     press A 150
++3000  snap m074
++3000  snap m077
++3000  snap m080
++0     press A 150
++3000  snap m083
++3000  snap m086
++3000  snap m089
++0     press A 150
++3000  snap m092
++3000  snap m095
++3000  snap m098
++0     press A 150
++3000  snap m101
++3000  snap m104
++3000  snap m107
++0     press A 150
++3000  snap m110
++3000  snap m113
++3000  snap m116
++0     press A 150
++3000  snap m119
++3000  snap m122
++3000  snap m125
++3000  snap m128
++3000  snap m131
++3000  snap m134
++3000  snap m137
++3000  snap m140
++3000  snap m143
++3000  snap m146
++3000  snap m149
++3000  snap m152
++3000  snap m155
++3000  snap m158
++3000  snap m161
++3000  snap m164
++3000  snap m167
++3000  snap m170
++3000  snap m173
++3000  snap m176
++3000  snap m179
++3000  snap m182
++3000  snap m185
++3000  snap m188
++3000  snap m191
++3000  snap m194
++3000  snap m197
++3000  snap m200
++3000  snap m203
++3000  snap m206
++3000  snap m209
++3000  snap m212
++3000  snap m215
++3000  snap m218
++3000  snap m221
++3000  snap m224
++3000  snap m227
++3000  snap m230
++3000  snap m233
++3000  snap m236
++3000  snap m239
++1000  log end
++0     quit

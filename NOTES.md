@@ -1,0 +1,240 @@
+# GRAW (Xbox 360) PC port (ReXGlue recompilation): notes
+
+Plan and rules: [PLAN.md](PLAN.md). Disc analysis: [docs/ANALYSIS.md](docs/ANALYSIS.md). Stage A (1:1) in progress.
+
+## The disc
+
+| | |
+|---|---|
+| Image | `..\Tom Clancy's Ghost Recon - Advanced Warfighter.iso` (7.83 GB), extracted to `game/` (1,038 files, 4.76 GiB) |
+| Title ID / media ID | 555307D5 / 617C5216, version 0.0.0.1, region-free, no title update on the disc |
+| Programs | `default.xex` -> `graw.exe` (front end, Red Storm); `Yeti_Final_Xenon.exe` -> `graw_campaign.exe` (campaign, YETI) |
+| SHA-1 | ISO 7b5cd0d7..., default.xex 09619b69..., Yeti_Final_Xenon.exe 52434287... (all in `config/supported-discs.json`) |
+
+Decrypted images: `rexgluerd dump-xex game\<xex> work\xexdump\<name>` -> `work/xexdump/<name>/<name>_82000000_<size>.bin`.
+`python tools/xexinfo.py game/<xex> <bin>` prints IDs, imports and sections.
+
+## SDK changes (local branch `graw` in third_party/rexglue-sdk, on fifastreet3 b529aec1; not pushed)
+
+1. `e6f26fc4` codegen: jump tables at a 64 KB boundary (address low half 0) were read 4 bytes early (the
+   "low half missing" test was "low 16 bits are zero"). Broke the D3DX HLSL compiler's parser (boot entry 3).
+2. `8a466947` cherry-pick of forza3 `a3221785`: Vulkan texture exp_adjust from fetch constant word 3 (Knights
+   Contract found every fifastreet3-based branch needs it).
+3. `873e838e` ppc context: thread contexts start with masked FP control values
+   (`FPSCRRegister::InitHostValues`, called by `ThreadState`). Host threads running guest callbacks (audio,
+   GPU interrupts) had fpu_csr = vmx_csr = 0, so MXCSR got 0 = all FP exceptions unmasked (boot entry 4).
+4. `c07c03bd` `guest_swap_limit_hz` (default 0 = off): holds the guest thread in VdSwap to at most N swaps a
+   second, like Xenia's `framerate_limit` (boot entry 6). Set to 60 in `config/graw.runtime.toml`.
+5. `821cbb32` cherry-pick of forza3 `80c45906`: Vulkan shaders sample signed/unsigned texture views without a
+   branch (NVIDIA compiler workaround), gl_SampleMask initialised. Fixed the campaign's shadows (boot entry 12).
+6. `324d6bd2` xam: headless keyboard copied the default text with a byte swap (the source is guest memory,
+   already big-endian), so the game got a garbled name. Fixed New game (boot entry 14). The host dialog path
+   was right.
+7. `e9a18261` `trace_imports` (default off): logs every hooked import call (caller, r3-r6, result, the string
+   given to RtlInitAnsiString), skipping the very frequent ones. Touches `rex/hook.h`, so it rebuilds all
+   recompiled code once.
+8. `f48ea0d3` xam: the keyboard dialog takes the pad (key grid: D-pad/stick move, A type, X backspace, Y space,
+   LS shift, START done, B cancel; PC keyboard and mouse still work). `GetUiGamepadState` merges the input
+   script's pad, so scripts can answer SDK dialogs (boot entry 17).
+9. `140a68aa` `debug_file_read_mb_per_s` / `debug_file_read_latency_ms` (test only, off): slow NtReadFile to
+   DVD speed (boot entry 18).
+10. `4b7bd063` cherry-pick of topspin3 `bdc89a52`: time zone from the PC (save dates showed UTC).
+11. `c2892008` cherry-pick of topspin3 `94d2b1cb`: `debug_audio_dump_raw` (game's audio frames to a file;
+    `tools/raw2wav.py` from Top Spin 3 makes WAVs) and quieter failed-draw logging.
+
+## Codegen
+
+| | front end (`graw_manifest.toml`) | campaign (`campaign/grawsp_manifest.toml`) | multiplayer (`mp/grawmp_manifest.toml`) |
+|---|---|---|---|
+| Host exe | graw.exe | graw_campaign.exe | graw_mp.exe |
+| Functions | 25,038 | 13,363 | 25,039 |
+| Hand fixes | `config/graw_functions.toml`: 4 tail-branch leaves, setjmp/longjmp | `config/grawsp_functions.toml`: 5 leaves, setjmp/longjmp, 1 pinned switch | `config/grawmp_functions.toml`: the same 4 leaves as the front end, setjmp 0x826CB9C0 / longjmp 0x826CB8A0 |
+| Pointer scan | `config/graw_scanned.toml` (186) | `config/grawsp_scanned.toml` (65) | `config/grawmp_scanned.toml` (186) |
+| Switch check | 466 switches, 0 wrong | 388, 0 wrong | 466, 0 wrong |
+
+After every codegen: `python tools/check_switches.py <bin> generated/default` (and `campaign/generated/default`):
+recomputes every emitted switch from the guest instructions and compares it with the table in the image.
+
+Missed-function scan: `tools/scan_data_ptrs.py` + `tools/scan_code_ptrs.py` + `tools/pick_missed.py` (from FIFA
+Street 3, now reading the section layout from the image via `tools/img.py`, both code sections .text and BINK).
+New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset switch-table base, not a function.
+
+## Boot log
+
+1. **2026-12-17, first run of graw.exe**: 4 s, `Unregistered call to 0x00000000 (lr=0x8238415C)`: the front end
+   compiles embedded HLSL at start (blit shaders at 0x8203AE30) with the XDK's D3DXCompileShader (0x822272F0)
+   and calls `GetBufferPointer` on the result without checking it.
+2. Hook `sub_822272F0` (logging only, `src/graw_hooks.cpp`): `hr 80004005`, error buffer
+   `internal error: production failed!` - for a 1,001-byte valid vs_3_0 blit shader.
+3. **Codegen bug.** Followed the message through the compiler's error functions (hooks on 0x8222D3A0,
+   0x8229EE38, the "production failed" checks 0x82228240 / 0x8222EF80 / 0x82254848 / 0x8229EEC0): reported from
+   0x822AC318, a parser action whose allocation succeeded. The parser switch at 0x822AC2B8 (300 cases, halfword
+   table at 0x82030000) was **shifted by two entries** in the generated code (262/300 cases wrong): the
+   analyzer combined an unrelated `addi -4` into the table address because its low half was 0. SDK fix 1.
+   `tools/check_switches.py` written to check every switch (front end 466, campaign 388: 0 wrong after the
+   fix; it also caught a 26-entry table in the campaign cut to 1 case, now pinned).
+4. After fix 1 the shaders compile. Then a host crash 4 s in, no log line: Windows event log
+   `0xC000008F STATUS_FLOAT_INEXACT_RESULT` in sub_8258FF48 (`vcvtsd2ss`, SSE) 0.6 s after the audio device
+   opened. Cause: SDK fix 3 (host threads executing guest callbacks started with MXCSR = 0). GRAW 2's exe dies
+   with the same code (Windows event log, 19:38-19:39).
+5. **2026-12-17 19:51: boots to the title screen.** Ubisoft logo movie (Bink) plays, then the title
+   ("Tom Clancy's Ghost Recon Advanced Warfighter", "Press START"), 60 s with no crash
+   (`work/snaps/boot11_sheet.png`, presented frames every 5 s). Two things to follow:
+   - `[frame stats]` reports **~2,600 guest swaps a second** at the title: the game is not held to vblank.
+     Not 1:1 (the console presents at 60 or 30); to find how its Present waits.
+   - The front end opens shader include files by bare name (`HDRToneMap.h`, `EffectsCommonConstants.h`, ...;
+     118 failed opens), no device and no root directory. The files are in `game/data/`. To find what the
+     console does with such a path before changing anything.
+6. **Pacing: the front end presents "immediately".** D3DPRESENT_PARAMETERS are built at 0x82383E68;
+   PresentationInterval (+0x34) = `__VSYNC__` byte 0x8284D2B8 ? ONE : IMMEDIATE (0x80000000). That byte is a
+   bool console variable registered at 0x827924B8 (name `__VSYNC__`, zero in the image), set only by the dev
+   console command `vsync` (handler 0x823845A8, which also resets the device). No data file mentions vsync.
+   So the stock game never waits for vblank: on the console it is held only by its own GPU/CPU time and can
+   tear. Xenia caps it at 60 (`framerate_limit` 0 + vsync = 60). The SDK had no guest-side cap: added
+   `guest_swap_limit_hz` (SDK change 4), 60 here. A cap at the TV rate is the closest measurable stand-in for
+   "as on the console": no more than 60 distinct frames can be shown. To check against console footage
+   (tearing, drops below 60 in heavy scenes) when we have any.
+7. The bare-name include opens (entry 5) are existence checks: no NtCreateFile failure is logged for them, and
+   no D3DXCompileShader call fails (the hook logs every failure). The game then reads the copy in `data\`.
+   Same VFS rule as Xenia (relative path, no device). Left alone.
+
+8. **2026-12-17 20:29, run menu1 (`tests/input/to_menu.txt`): main menu, campaign launch, hand-over.**
+   With `guest_swap_limit_hz = 60` the front end holds **60.0 fps** (avg 16.67 ms, worst 17-26 ms; was ~2,600).
+   START at the title -> MAIN MENU (Campaign / Multiplayer / Instant Action, Xbox LIVE logo, "Launch the
+   single-player campaign.") -> A -> the front end's loading screen (tip text, Humvee) -> the title asks to launch
+   `\Device\Harddisk0\Partition1\Yeti_Final_Xenon.exe` (flags 0, no launch data) -> host started
+   `graw_campaign.exe`. (`work/snaps/menu1_snaps.png`.) Run while 3-4 other games ran (waited 50 min for the
+   machine to clear; no perf.lock was held).
+9. Campaign, 3 s after start: `Unregistered call to 0x820FC6D0 (lr=0x820D96A0)`, from the script VM's native-call
+   dispatcher. 0x820FC6D0 is a leaf (`lis r11; ...; b`) with no .pdata, reached only through a table built by a
+   huge registration function that loads `lis r20,0x8210` once and uses `addi r20,r20,-0x3930` hundreds of
+   instructions later: the pointer scanner looks only ~12 instructions ahead. New `tools/scan_far_ptrs.py` tracks
+   lis values per register through every .pdata function: campaign 21 functions (`config/grawsp_far.toml`),
+   front end 2, multiplayer 2. Switch checks still 0 wrong.
+
+10. **Campaign program runs (run camp1, hand-over from the front end).** After the far-pointer functions: 120 s,
+    no error, 60.0 fps, its own Campaign menu (Play game greyed, New game, Load game, Tips, Missions, Statistics,
+    Credits) with the animated soldier background. Starting `graw_campaign.exe` directly is the same (the front
+    end passes no launch data, flags 0).
+11. **New game does not start yet.** A on New game -> XamShowDeviceSelectorUI -> XamContentCreateEnumerator (0
+    saves) -> XamShowKeyboardUI ("Save name selection", default "GRAW"). Without `--headless` the SDK shows a
+    host dialog that only takes the mouse (the console's keyboard takes the pad: parity item). With
+    `--headless=true` (default name accepted) the game goes straight back to the Campaign menu, no further
+    XAM call, no log line. The keyboard is a script native (0x8210F950, from a data table at 0x8209D898); it
+    waits for the overlapped result and reads dwExtendedError. To find what the script checks next.
+12. **First mission reached (run mis1): Missions -> A -> mission.** Load hitch 365 ms once, then 60.0 fps
+    (worst ~19 ms, one 34 ms every ~20 s). The first mission's street, HUD, objective text. On Vulkan the
+    shadowed areas (road, right wall) were a dithered bright-green layer; on D3D12 (run mis_d3d) the shadows
+    were right but the HUD border frame and minimap were garbage. Cherry-pick of forza3 80c45906 (SDK change
+    5): Vulkan now correct (`work/snaps/mis_vk2/m074.png`). Still to compare with Xenia / console footage.
+    One `XamUserWriteProfileSettings: Unimplemented data type 62` error (profile setting type 0x3E?).
+13. **Console footage (YouTube), 2026-12-17.** ZetaMage, Xbox 360 capture 720p60 (lRjZvAeEV4Y): Ubisoft logo
+    0:08, Ghost Recon logo movie 0:15-0:18, title card "Press START" 0:20 (same teal-framed card as ours, so
+    the frame is the game's art), ESRB online notice 0:12, main menu 0:22 and Campaign menu 0:34 identical to
+    ours. New game: "Retrieving data from storage device" box 0:43, console keyboard "Game name selection"
+    default GRAW 0:51, "Difficulty selection" (Normal / Hard) 0:54, loading 1:15, Training 1:32 matches ours
+    (street, objective text, HUD layout, dark road shadows, hazy sky). Frame rate: VG Tech's stats sheet for
+    the Xbox 360 gives mean 27.96 fps (median 29, 17-38), 4,923 of 8,615 frames torn, no vsync; Xbox One X
+    back-compat mean 53.8, max 60, no tearing. Digital Foundry: "a 30fps Xbox 360 game running at 60fps on
+    Xbox One X". So the console is unlocked and slow, not capped at 30; our 60 cap without tearing matches
+    One X back-compat, not the 360 itself.
+14. **New game fixed (run new9).** `--trace_imports` showed the game's last calls after the name: one file
+    open, one sign-in check, then back to the menu. A logging hook on the keyboard native
+    (`--graw_log_save_flow`, `src/graw_campaign_hooks.cpp`) showed the name came back as 4 garbage chars:
+    the SDK's headless copy swapped the bytes (SDK change 6). Now: New game -> name GRAW -> "Difficulty
+    selection", the same screen as the console at 0:54 (`work/snaps/new9/s16.png`).
+15. **New game plays through (runs newplay1, newauto1).** Normal -> Campaign menu with "Saving content. Please
+    don't turn off your Xbox 360 Console." -> the mission loads by itself, as on the console (1:09-1:13). Save
+    `GRAW/GRAW.sav` (17 KB) + thumbnail written in the run's own user-data folder. Training at 60.0 fps, worst
+    frame ~19 ms. Difference: the console shows a loading picture with a tip (1:13, ~19 s); ours fades to
+    black with the spinning skull and is in the mission ~5 s later. Loading is faster here; whether the
+    picture is skipped because of that or not drawn is still to find.
+16. **ESRB notice is there (run boot12, 1-second captures).** Front end opens UbiLogo.bik, ESRB.bik,
+    CortezIntro_US.bik (0x82172CDC: XGetLanguage 3-6 = German/French/Spanish/Italian picks CortezIntro_Euro and
+    no ESRB). Order on screen matches the console: Ubisoft, ESRB notice (~14 s), Ghost Recon logo, title.
+    The 5-second captures had missed it.
+17. **Save-name keyboard by pad (run kbpad1, no --headless).** Script: X x4 (erase GRAW), LS, A, LS, RIGHT, A,
+    RIGHT x6, A, START -> the game got 'Ab1' and went on to Difficulty selection (SDK change 8).
+18. **Loading picture: shown only on long loads (runs loadsnap1, slowload1).** Snaps every 100 ms: our mission
+    load is ~1.5 s (menu fade, black + skull icon, HUD), no picture. With reads held to 12 MB/s + 20 ms
+    (SDK change 9) the load takes ~10 s and the loading picture shows, the same layout as the console (art,
+    "Loading", tip). So the game skips it when loading is quick: faster than the DVD, not a bug.
+19. **Campaign -> front end (runs back1-3).** Campaign menu B -> "Are you sure you want to leave campaign mode?"
+    (No preselected) -> UP, A -> the campaign launches `DEFAULT.XEX` with 16 bytes of launch data, graw.exe
+    starts and goes straight to MAIN MENU (no logos). Hand-over test scripts: the next program's script
+    comes from `--graw_launched_input_script` (quote the path, it has spaces).
+20. **Load game (run load1, -Save of newplay1).** Campaign menu -> Load game lists "GRAW" with its picture,
+    date and briefing -> A -> Play game -> Training. The save date showed UTC (2:29 AM for 21:29): fixed by
+    SDK change 10 (not yet re-checked on screen).
+21. **Multiplayer program runs (runs mp1-mp6).** Front end -> Multiplayer -> hand-over to graw_mp.exe
+    (loading picture, it's a long load) -> MULTIPLAYER menu: Xbox Live greyed, System Link, Local Play,
+    Credits. System Link -> "Network Connection Unplugged" (as a console without a cable). Local Play ->
+    Identity Setup -> A join, A ready -> Pregame Lobby (co-op Campaign, Old Town, 30 min) -> START ->
+    countdown, loading picture with map -> equipment setup -> the match, 60 fps. First run (cold shader
+    cache): the world stayed black ~50 s behind the HUD while shaders were built; second run: world at once.
+    That is Stage B's "every shader prepared before play". `tests/input/fe_to_mp.txt` waits for the main
+    menu by pixel (`pressuntil`), since the title's arrival time varies by a few seconds.
+22. **Audio (run audio1).** `--debug_audio_dump_raw`: 44.8 s of 6-channel sound in a 53 s run, peak 0.32, all
+    channels but LFE carry signal; menu music, 1.4 s silence during the mission load, mission sound; no
+    dropouts; its timing matches the script's clock (real speed). Not listened to by a person yet.
+    `XamUserWriteProfileSettings: Unimplemented data type 62` is the same in Xenia; the setting is dropped and
+    the call reports success.
+23. **Black world on a cold shader cache = async placeholder draws (runs mp8-mp10).** Same Local Play match, brightness
+    of the top of the frame every 3 s: cold cache + async shaders (SDK default): black from 27 s to 81 s; warm
+    cache: world at 27 s; cold cache + `async_shader_compilation=false`: world at 27 s. The pipeline builds
+    themselves finish within seconds, so a frame drawn with placeholder pipelines leaves something the game
+    keeps (a render target it reuses) black for ~a minute. Hitches the same both ways (frames >33 ms: 5 async,
+    4 sync; worst 243 vs 319 ms). Now `async_shader_compilation = false` in `config/graw.runtime.toml`.
+24. **10-minute soak in Training (run soak2: New game, then walking / turning every 30 s).** No crash, no error but
+    the two profile-setting types (62, 130; harmless). Mean 59.4 fps; frames over 33 ms: 56 in 10 min, all
+    first-use pipeline builds (130-420 ms) except one 1.6 s stall when an Xbox controller was connected
+    (SDL `OnControllerDeviceAdded` on the game's input thread; someone else's session: the guest's
+    XInputGetState drains SDL events in `SDLInputDriver::DrainAndLock` and opens the new pad itself with
+    `SDL_OpenGamepad`; not fixed, it can't be measured here without plugging in a real pad). Shader builds are Stage
+    B work (every shader prepared before play). Run with async shaders (before entry 23).
+25. **Instant Action (run ia1).** Main menu -> Instant Action ("Launch a game with 1 to 4 players on your local
+    Xbox 360 Console") -> the front end launches gr3xenon_release.exe with 15 bytes of launch data -> the
+    multiplayer program opens straight at Identity Setup -> Pregame Lobby (same as Local Play, entry 21).
+    Save dates now in local time (run load2: "12/17/2026 / 9:29 PM").
+26. **HUD frame turns into cyan 4x4-block noise at the screen edges in some runs (open).** Console (ZetaMage
+    1:40-1:54) shows only the thin frame. Vulkan: garbled in train1-3, mis_vk3, draws3, clr4, dmp4; clean in
+    ~20 other runs (a clean streak of 12 when no other game ran). Once garbled, garbled all run. D3D12: always
+    garbled. Ruled out: `gpu_3d_to_2d_texture` (train4 looked fixed, train5 clean without it: luck),
+    `async_shader_compilation`, shader cache, the XamEnumerate rebuild, stale GPU cache (`debug_clear_gpu_caches`
+    mid-run: stays), wrong data in memory (the frame textures' bytes are identical in a clean and a garbled run,
+    `graw_dump_physical`), different draw state for PS 3E14D645 (same). Next guess: part of a texture (mip
+    levels 1-4 of the frame's DXT5 128x64 / 64x64 textures?) is never uploaded, so it shows leftover VRAM,
+    which depends on other programs. Next: log fetch dword_5 (mip address) and find the draw with
+    `tests/input/train_skip.txt` in a garbled run. Uncommitted SDK test code: `[draw tex]` line and
+    `debug_clear_gpu_caches` in src/graphics/vulkan/command_processor.cpp. run.ps1 has `-Cache` and `-Affinity`.
+
+## Test loop
+
+- `& .\tools\run.ps1 -Exe graw|graw_campaign -Seconds N -Name <run> [-Script tests\input\x.txt] [-Save <folder>]
+  [-GameArgs @(...)]`: stages DLLs + settings + `game` junction next to the exes, runs with its own user-data
+  folder `work/userdata/<run>`, follows a hand-over to the other exe, stops only its own processes, copies the
+  logs to `work/runs/<run>*.log`, converts snaps to PNG (`work/snaps/<run>/`).
+- Presented frames without a script: `-GameArgs @('--present_capture_interval_ms=5000')`.
+- Debug logs (off by default): `--graw_log_shader_compile=true`, `--graw_log_xmemalloc=true`,
+  `--graw_log_save_flow=true` (campaign keyboard native), `--trace_imports=true` (every kernel/XAM call; logs
+  grow ~80 MB a minute), `--filesystem_log_opens=true`.
+- The game's own crash isn't always in the log (host exceptions): check the Windows Application event log
+  (`Get-WinEvent ... 'graw'`) and `llvm-symbolizer --obj=graw.exe --relative-address <fault offset>`.
+- Scripted campaign runs: `--headless=true` (XAM prompts take their defaults). `tests/input/camp_missions.txt`
+  reaches the first mission; `camp_new_short.txt` reaches Difficulty selection, `camp_new_play.txt` goes on from there.
+- The brief: no more than two games running at once for functional runs; perf runs take `_shared\locks\perf.lock`.
+
+## Steam Deck
+
+- 2026-12-17: the Deck (192.168.1.82, `ssh steamdeck`, FIFA Street 3's setup) answers ping but TCP port 22 is
+  closed: SSH is not running on it. Needs the owner (Desktop Mode: `sudo systemctl start sshd`, or enable it
+  for good). Not measured yet.
+
+## Tried and wrong
+
+- Passing `--cache_root=...` in `-GameArgs` on top of run.ps1's own: the run lost its other settings (snaps
+  went to the build folder). Use `-Cache work\<folder>`.
+- `Select-Object -First N` on run.ps1's output stops the script early (no log copies, no PNGs).
+- Expecting `REX_HOOK_RAW` hooks on the "production failed" checks to fire: they did not, because the message
+  came from a fourth copy (0x8229EEC0) in the compiler's back end. Hook the error reporter first (0x8222D3A0),
+  it names the caller.

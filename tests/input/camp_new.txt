@@ -1,0 +1,87 @@
+# Campaign after the hand-over: Campaign menu -> UP x3 to New game -> A, then A every ~12 s for whatever follows
+# (difficulty, save prompts, briefing, movie), snaps every 4 s. Quit at 240 s.
+0      log campaign start
+8000   snap n008_menu
++0     press UP 120
++600   press UP 120
++600   press UP 120
++800   snap n010_newgame
++200   press A 150
++4000  snap n014
++4000  snap n018
++4000  snap n022
++0     press A 150
++4000  snap n026
++4000  snap n030
++4000  snap n034
++0     press A 150
++4000  snap n038
++4000  snap n042
++4000  snap n046
++0     press A 150
++4000  snap n050
++4000  snap n054
++4000  snap n058
++0     press A 150
++4000  snap n062
++4000  snap n066
++4000  snap n070
++0     press A 150
++4000  snap n074
++4000  snap n078
++4000  snap n082
++0     press A 150
++4000  snap n086
++4000  snap n090
++4000  snap n094
++0     press A 150
++4000  snap n098
++4000  snap n102
++4000  snap n106
++0     press A 150
++4000  snap n110
++4000  snap n114
++4000  snap n118
++0     press A 150
++4000  snap n122
++4000  snap n126
++4000  snap n130
++0     press A 150
++4000  snap n134
++4000  snap n138
++4000  snap n142
++0     press A 150
++4000  snap n146
++4000  snap n150
++4000  snap n154
++0     press A 150
++4000  snap n158
++4000  snap n162
++4000  snap n166
++0     press A 150
++4000  snap n170
++4000  snap n174
++4000  snap n178
++0     press A 150
++4000  snap n182
++4000  snap n186
++4000  snap n190
++0     press A 150
++4000  snap n194
++4000  snap n198
++4000  snap n202
++0     press A 150
++4000  snap n206
++4000  snap n210
++4000  snap n214
++0     press A 150
++4000  snap n218
++4000  snap n222
++4000  snap n226
++0     press A 150
++4000  snap n230
++4000  snap n234
++4000  snap n238
++0     press A 150
++2000  log end
++0     quit

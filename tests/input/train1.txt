@@ -1,0 +1,32 @@
+# Training: walk forward to the first objective (yellow square ~29 m ahead), snaps every 2 s.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+34000  log walking forward
++0     stick L 0 1 14000
+34000   snap w034
+36000   snap w036
+38000   snap w038
+40000   snap w040
+42000   snap w042
+44000   snap w044
+46000   snap w046
+48000   snap w048
+50000   snap w050
+52000   snap w052
+54000   snap w054
+56000   snap w056
+58000   snap w058
+60000   snap w060
+62000   snap w062
+64000   snap w064
+66000   snap w066
+68000   snap w068
+70000   snap w070
+72000 quit

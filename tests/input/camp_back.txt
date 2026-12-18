@@ -1,0 +1,12 @@
+# Campaign menu -> B: the campaign should hand back to the front end (DEFAULT.XEX -returnfromgame).
+# Run with --graw_launched_input_script=<abs path of fe_after_return.txt> so the front end only snaps.
+0      log campaign start
+6000   snap c_menu
++3000  log pressing B on the Campaign menu
++0     press B 150
++2000  snap c_after_b
++800   press UP 120
++800   press A 150
++2000  snap c_after_a
++20000 log end
++0     quit

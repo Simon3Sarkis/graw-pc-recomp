@@ -1,0 +1,30 @@
+# Save-name keyboard driven by the pad (no --headless): erase GRAW, type "Ab1", START. Expect name 'Ab1'
+# in the --graw_log_save_flow line, then Difficulty selection.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++3000  snap kb_open
++400   press X 100
++300   press X 100
++300   press X 100
++300   press X 100
++300   press LS 100
++300   press A 100
++300   press LS 100
++300   press RIGHT 100
++300   press A 100
++300   press RIGHT 100
++200   press RIGHT 100
++200   press RIGHT 100
++200   press RIGHT 100
++200   press RIGHT 100
++200   press RIGHT 100
++300   press A 100
++500   snap kb_typed
++300   press START 120
++4000  snap after
++3000  log end
++0     quit
