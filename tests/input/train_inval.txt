@@ -1,0 +1,15 @@
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+# Invalidate the GPU copy of guest memory at 41 s: does a garbled HUD frame come back right (stale GPU-written pages)?
+40000  snap c040
+41000  set debug_invalidate_gpu_memory true
+43000  snap c043
+45000  snap c045
+46000  quit

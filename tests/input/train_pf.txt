@@ -1,0 +1,15 @@
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+# HUD texture pages: GPU copy flags and last writer at 40 s (needs --debug_log_gpu_written_ranges=true)
+40000  snap c040
++0     set debug_log_draws_ps 3445071A7FACCDE5
++0     set debug_log_draws_remaining 30
++500   set debug_page_flags 127AD000,1000;127B1000,8000;1BEDD000,100000;1C272000,20000;1D600000,B00000
++1500  quit

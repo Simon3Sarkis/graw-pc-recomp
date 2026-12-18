@@ -196,7 +196,7 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     Xbox 360 Console") -> the front end launches gr3xenon_release.exe with 15 bytes of launch data -> the
     multiplayer program opens straight at Identity Setup -> Pregame Lobby (same as Local Play, entry 21).
     Save dates now in local time (run load2: "12/17/2026 / 9:29 PM").
-26. **HUD frame turns into cyan 4x4-block noise at the screen edges in some runs (open).** Console (ZetaMage
+26. **HUD frame turns into cyan 4x4-block noise at the screen edges in some runs (fixed on Vulkan, 26c).** Console (ZetaMage
     1:40-1:54) shows only the thin frame. Vulkan: garbled in train1-3, mis_vk3, draws3, clr4, dmp4; clean in
     ~20 other runs (a clean streak of 12 when no other game ran). Once garbled, garbled all run. D3D12: always
     garbled. Ruled out: `gpu_3d_to_2d_texture` (train4 looked fixed, train5 clean without it: luck),
@@ -207,6 +207,44 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     which depends on other programs. Next: log fetch dword_5 (mip address) and find the draw with
     `tests/input/train_skip.txt` in a garbled run. Uncommitted SDK test code: `[draw tex]` line and
     `debug_clear_gpu_caches` in src/graphics/vulkan/command_processor.cpp. run.ps1 has `-Cache` and `-Affinity`.
+26b. **HUD garbage, narrowed (2026-12-18).** Garbled runs come far more often while other games run (11 clean
+    in a row with none; 1 in 3 with GRAW 2 running). In garbled run skp11, skipping pixel shader
+    3445071A7FACCDE5 (the HUD sprite shader, quad lists from a 1024x1024 DXT3 atlas and ten smaller DXT3
+    textures) removes the garbage; skipping every post-process shader does not. Clean dmp11 vs garbled dmp16:
+    the same 21 sprite draws per frame with the same constants and the same textures, and every one of those
+    textures is byte-identical in guest memory. A texture cache clear doesn't help. Left: the GPU's own copy
+    of guest memory. The SDK keeps pages the GPU wrote (resolves) valid across a cache clear; if a HUD texture
+    lands in memory a resolve wrote earlier and the CPU's write is missed, the GPU keeps the old bytes. Test:
+    `debug_invalidate_gpu_memory` (SDK, test only) in a garbled run (tests/input/train_inval.txt).
+    Controller freeze (entry 24): the game thread (XInputGetState) was blocked 49.4-51.0 s and freed the
+    moment SDL's "device added" was handled, so the time is in SDL_OpenGamepad. Needs a real pad plugged in
+    to test a fix.
+26c. **HUD garbage: the GPU's copy is stale, cause still open (2026-12-18).** Run inv2 (garbled):
+    `debug_invalidate_gpu_memory` at 41 s (every page of the GPU's copy marked invalid) made the HUD clean
+    (cyan score 85 -> 0) and like the console (thin frame, stance icon). So the GPU's copy of guest memory
+    holds old bytes under the HUD textures. With `--debug_log_gpu_written_ranges=true` (SDK, test only): the
+    menus resolve a 1280x720 picture every frame into one 0x398000-byte range (its address moves per run,
+    1D622000-1DD63000); the game frees it about 20 s later when the mission loads, and 7 of the 11 HUD sprite
+    textures then land inside it, always at the same offsets, in clean and garbled runs alike. No resolve or
+    memexport writes there after the free, and the memexport "unknown destination" fallback never fires.
+    Tried and wrong: "a late resolve lands after the CPU reused the memory" (switch
+    `gpu_resolve_yields_to_newer_cpu_writes`, SDK): 16 alternating runs fx/fo1-16, garbled with it off in
+    fo10/12/16 and on in fx15 (it caught one late resolve there and the run was still garbled).
+    **Found (run pf4, `debug_page_flags` at 40 s, tests/input/train_pf.txt):** in the garbled run the game freed
+    the menu picture's memory at 20,536 ms and the GPU thread executed one more menu resolve into it at
+    20,538 ms; in clean pf3 the resolve came first (20,504) and the free after (20,509). The GPU thread runs
+    behind, more so when the PC is busy. The HUD textures are loaded into that memory between the free and the
+    late resolve, so the resolve overwrites them in the GPU's copy and marks the pages up to date. The first
+    version of the switch only skipped marking the pages, but the resolve first loads its destination pages
+    (RequestRange), so they were already marked up to date with the GPU's copy then overwritten. Fixed: pages
+    the CPU changed after the resolve was submitted are marked out of date after the resolve, so they are
+    loaded again from guest memory. **Verified (Vulkan):** runs fz1-16 with 1-4 other games running
+    (GRAW 2, Knights Contract, Top Spin 3): all 16 clean; the switch caught a late resolve in fz1, fz4, fz5
+    and fz16 (each of those would have been garbled). Before: 4 of 16 garbled (fx/fo runs), 1 in 3 with
+    GRAW 2 running. SDK 7d416402, switch `gpu_resolve_yields_to_newer_cpu_writes` (on).
+    **D3D12 is a different bug (open):** dz1-3 with the switch on and dzoff4 with it off are all garbled
+    (cyan score 39-61; a thick cyan frame and the stance icon missing), every run, race or not. The port
+    uses Vulkan.
 27. **Shader prep, first count (2026-12-18, `tools/shader_scan.py game --cache work/cache`).** The campaign's
     `NewYetiShadersX360.sdf` holds 1,726 shader containers (1,702 distinct, 286 vertex) in the Nov 2005 XDK
     format: magic 0x102A0E0x, the microcode is the `psize` bytes right after the `vsize`-byte header (newer

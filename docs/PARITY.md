@@ -33,6 +33,7 @@ Every difference from the console, found or suspected, and every switch that cha
 | Loading picture with a tip before a mission | game shows it only on long loads | ours loads in ~1.5 s, so it's skipped; at DVD speed it shows as on the console (NOTES boot 18). Not changed |
 | Campaign -> front end | works: leave-campaign prompt, straight to MAIN MENU | NOTES boot 19 |
 | Instant Action | works: straight to Identity Setup / lobby | NOTES boot 25 |
+| HUD frame in Training (thin frame, stance icon) | match on Vulkan | was cyan block noise in ~1 run in 4 (a late menu resolve over the HUD textures); fixed by SDK switch `gpu_resolve_yields_to_newer_cpu_writes` (on; off = old behaviour). ZetaMage 1:40-1:54. D3D12 still garbled (NOTES 26c) |
 
 ## Console references
 

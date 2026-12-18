@@ -1,0 +1,14 @@
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+# HUD sprite textures at 40 s (run with --debug_log_gpu_written_ranges=true): overlap with GPU writes?
+40000  snap c040
++0     set debug_log_draws_ps 3445071A7FACCDE5
++0     set debug_log_draws_remaining 60
++2000  quit

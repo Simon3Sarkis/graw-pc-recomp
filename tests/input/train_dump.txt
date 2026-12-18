@@ -9,7 +9,7 @@
 +0     press A 150
 # Log the HUD frame draws' textures and dump physical 1A000000-1F000000 at 40 s (garbled HUD hunt).
 40000  snap c040
-+0     set debug_log_draws_ps 3E14D645E1DA037E
-+0     set debug_log_draws_remaining 20
-+1000  set graw_dump_physical 1A000000,5000000
++0     set debug_log_draws_ps 3445071A7FACCDE5
++0     set debug_log_draws_remaining 120
++1000  set graw_dump_physical 10000000,10000000
 +2000  quit
