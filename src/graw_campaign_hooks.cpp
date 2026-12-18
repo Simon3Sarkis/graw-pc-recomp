@@ -85,3 +85,25 @@ REX_HOOK_RAW(sub_8240A208) {
   graw::GiveCompiledShader(base, container);
 }
 
+
+REXCVAR_DEFINE_BOOL(graw_log_texts, false, "GRAW/Debug",
+                    "Campaign: log every language-file text the game asks for (key, text, callers)");
+
+// sub_821037B0(key): a text of the language file as a new big-endian UTF-16 copy (the same code as GRAW 2's
+// sub_822F3F40); reached through a pointer. Research log for the pause menu's rows.
+REX_HOOK_RAW(sub_821037B0) {
+  const uint32_t key = ctx.r3.u32, lr = uint32_t(ctx.lr), sp = ctx.r1.u32;
+  __imp__sub_821037B0(ctx, base);
+  if (REXCVAR_GET(graw_log_texts)) {
+    std::string key_text;
+    if (key >= 0x40000000u && key < 0xA0000000u) {
+      for (uint32_t i = 0; i < 48; ++i) {
+        const uint8_t c = REX_LOAD_U8(key + i);
+        if (!c) break;
+        key_text.push_back(c >= 32 && c < 127 ? char(c) : '.');
+      }
+    }
+    REXLOG_INFO("[graw] text {:08X} '{}' -> '{}' lr {:08X} up {:08X}", key, key_text,
+                GuestWide(base, ctx.r3.u32, 48), lr, REX_LOAD_U32(REX_LOAD_U32(sp) - 8));
+  }
+}

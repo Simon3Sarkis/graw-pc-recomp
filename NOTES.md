@@ -369,4 +369,17 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     are added last with tags 0x50/0x51 and handled after the stock accept. Checked in a Local Play co-op
     mission (`tests/input/mp_pause_rows.txt`, run mppause2): rows, both popups, CANCEL, ACCEPT closes.
     Still to do: the campaign's pause menu (YETI, an older MAGMA than GRAW 2's); the PC settings pages.
+32. **Campaign pause menu: research so far (2026-12-18, not done).** Scripted campaign runs need
+    `--headless=true` (else the save-name keyboard waits for the pad and New game looks stuck on black:
+    runs cpause1/2, trainchk1, cmenuchk1-5 forgot it; not a regression). Pause menu in Training (cpause3):
+    "Pause menu" with Statistics, Tips, Skip the training, Restart mission, Options, Quit game; Quit game ->
+    WARNING "You are about to quit the game... QUIT THE GAME?" Yes / No (No first). The page is in the
+    MAGMA package `MenuInGame` (Yeti.big offset 0x73A10D6, 302457 bytes, uncompressed, same "MAGMA\xcd" head
+    as GRAW 2's packages). Not the same code as GRAW 2's campaign or our front end: tools/match_funcs.py
+    finds no match for the stream read, header check or pool reserve. The language-text function
+    sub_821037B0 (= GRAW 2's sub_822F3F40) is not called when the pause menu opens (run ctext1,
+    `graw_log_texts`). In memory (ctext2, `graw_find_wide`, now in src/graw_debug_tools.cpp for all three
+    programs and searching both byte orders) the row texts are heap strings (0x5E1ECxxx) pointed at from
+    0x5E1DDxxx; heap addresses differ from run to run. Next: find the code that reads the package (file
+    read of Yeti.big at 0x73A10D6, then its parser) and add the two rows there, as GRAW 2 does.
     Research commands kept (test only): `graw_find_wide <text>`, `graw_peek <addr>,<len>`.

@@ -1,0 +1,18 @@
+# Campaign (Training): open the pause menu with the text log on (research for the pause rows).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++6000  log pressing A on Normal
++0     press A 150
+42000  set graw_log_texts true
++0     log pressing START to pause
++0     press START 150
++3000  snap pause
++0     set graw_log_texts false
++0     set graw_find_wide Quit_game
++500   set graw_find_wide Skip_the_training
++500   set graw_find_wide QUIT_THE_GAME
++500   quit

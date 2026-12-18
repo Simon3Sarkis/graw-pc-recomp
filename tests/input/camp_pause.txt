@@ -1,0 +1,28 @@
+# Campaign (Training): pause with START and look at the pause menu, its rows and its Quit popup.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
++2500  snap after_normal
++0     log second A in case the first was missed (still on Difficulty selection)
++0     press A 150
+42000  log pressing START to pause
++0     press START 150
++2500  snap pause
++0     press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  snap pause_down6
++0     press A 150
++2500  snap pause_a_on_last
++0     press B 150
++2000  snap pause_b
++1000  quit
