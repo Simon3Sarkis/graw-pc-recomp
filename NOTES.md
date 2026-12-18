@@ -418,4 +418,12 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     counted (pages already out of date have no write watch), so the resolve looks newer and wins. With a
     cap the hand-over comes before the free and the fix holds. So: frame-rate caps 120/144/display are
     usable now; "unlimited" waits for a better dating of resolves.
+    **Paused at ~06:00 (owner: one game at a time, `_shared/ORDER.md`).** Where it stopped: SDK WIP commit
+    on `graw` re-watches GPU-written pages the CPU takes back, at the next write-pointer hand-over. Uncapped
+    runs frw120a-c / frw60u: 1 of 4 clean. Run frupf2 (`[gpu write]`/`[rewatch]` debug lines) shows why:
+    free and hand-over in the same ms (20,444), GPU runs the resolve at 20,460, and the HUD texture writes
+    in between are never seen (free + re-allocation drops the protection). Next: at the hand-over take a
+    fingerprint (hash) of each taken-back page; at the late resolve keep the CPU's data where the page
+    content changed since. Then: campaign pause rows (NOTES 32), exposure darkening at x2/x3 (33), the
+    4K/1440p/4x same-spot tours against 1x (owner, RECOMP_BRIEF item 4), 1080p.
     Research commands kept (test only): `graw_find_wide <text>`, `graw_peek <addr>,<len>`.
