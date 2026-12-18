@@ -400,4 +400,22 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     stays white, walls, road and soldier lose 5-15%: likely the HDR exposure or glow pass reads a scaled
     texture as if it were 1x. Frame rate: x2 60 fps (1 frame > 33 ms in 2 s twice), x3 50-60 fps with
     long frames. 1080p (x1.5) is not a scale the SDK has (whole numbers only). Not offered yet.
+    Switches at x2 (runs res2_tofs/hpo/fill, res1b = second 1x run: 100.4/100.2/87.4, so runs repeat to
+    0.3): `draw_resolution_scaled_texture_offsets=false` no change; `draw_resolution_scaled_half_pixel_offset`
+    or `resolve_resolution_scale_fill_half_pixel_offset` off flips it to 15% too bright with local
+    errors at the edges and bottom. With both on the error is even over the picture (x0.93 per region), so
+    an exposure (eye adaptation) step reads the scaled picture differently. Open.
+34. **Frame rate above 60 (2026-12-18; graw2_campaign, knightscontract, topspin3 running).** Training walk
+    at `video_mode_refresh_rate=120 vblank_from_display=false`: the soldier is at the same place at the same
+    times as at 60 (snaps w040/w046/w052 of fr120a vs res1): the game steps by real time, no speed change.
+    It reached 62-75 fps here (CPU-bound with three other games). `guest_swap_limit_hz=120`: clean HUD
+    (fr120cap1-2). `guest_swap_limit_hz=0` (no cap): HUD frame garbage again, at 120 Hz and at 60 Hz
+    (fr120a-c, fr60u: cyan score 61-65, `tools/hud_garbage.py`); a GPU-memory wipe cleans it (fru_inv1),
+    and in frupf1 the menu picture's pages are "valid, GPU-written" with the GPU write (20,416 ms) after
+    the CPU's change (20,399 ms) and no late resolve caught. Cause: SDK 7d416402 dates each submission by
+    the CPU-write count when the game hands the commands over (write pointer). Uncapped, the menu's last
+    resolve is handed over after the game freed the picture, and the HUD texture loads that follow aren't
+    counted (pages already out of date have no write watch), so the resolve looks newer and wins. With a
+    cap the hand-over comes before the free and the fix holds. So: frame-rate caps 120/144/display are
+    usable now; "unlimited" waits for a better dating of resolves.
     Research commands kept (test only): `graw_find_wide <text>`, `graw_peek <addr>,<len>`.
