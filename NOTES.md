@@ -207,6 +207,15 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     which depends on other programs. Next: log fetch dword_5 (mip address) and find the draw with
     `tests/input/train_skip.txt` in a garbled run. Uncommitted SDK test code: `[draw tex]` line and
     `debug_clear_gpu_caches` in src/graphics/vulkan/command_processor.cpp. run.ps1 has `-Cache` and `-Affinity`.
+27. **Shader prep, first count (2026-12-18, `tools/shader_scan.py game --cache work/cache`).** The campaign's
+    `NewYetiShadersX360.sdf` holds 1,726 shader containers (1,702 distinct, 286 vertex) in the Nov 2005 XDK
+    format: magic 0x102A0E0x, the microcode is the `psize` bytes right after the `vsize`-byte header (newer
+    XDKs: 0x102A110x with an offset table; Forza 3's tool only knew that one). Of the 332 shaders our test runs
+    cached (all modes so far): 167 are in the .sdf unchanged, 62 with a few rewritten words (vertex fetch, as
+    in Forza 3), 103 nowhere in the files (37 vertex, 66 pixel). Those are most likely the Red Storm front end
+    and multiplayer, which ship HLSL source (`data/*.h`, `data/ShaderFragmentsModel3/`) and compile it at run
+    time with D3DX9 inside the program: they can't be read offline, only recorded from tours or compiled by the
+    game's own code. To check which program each missing one comes from.
 
 ## Test loop
 
