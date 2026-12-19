@@ -3,8 +3,8 @@
 # EMPTY NVIDIA driver cache of its own (__GL_SHADER_DISK_CACHE_PATH = work\nvcache\<run>, as GRAW 2's
 # proof_cold.ps1: the Vulkan driver honours the path, not __GL_SHADER_DISK_CACHE=0), so the driver compiles
 # everything as on a new PC. Then tools/offline_check.py counts what was built while playing.
-# usage: tools\proof_cold.ps1 -Prefix pc1 [-Only train,miss,fe,mp]
-param([string]$Prefix = 'pc', [string[]]$Only = @('train', 'miss', 'fe', 'mp'))
+# usage: tools\proof_cold.ps1 -Prefix pc1 [-Only train,miss,fe,mp] [-Bin work\bin\<folder>] (run.ps1's frozen copy)
+param([string]$Prefix = 'pc', [string[]]$Only = @('train', 'miss', 'fe', 'mp'), [string]$Bin = '')
 $root = Split-Path $PSScriptRoot -Parent
 Set-Location $root
 $common = @('--log_flush_interval=1', '--input_script_clock_from_first_poll=true')
@@ -26,7 +26,7 @@ try {
     $env:__GL_SHADER_DISK_CACHE_PATH = $drv
     $env:__GL_SHADER_DISK_CACHE_SIZE = '10737418240'  # a folder of its own is capped at 1 GiB otherwise (GRAW 2)
     $o = & (Join-Path $PSScriptRoot 'run.ps1') -Exe $t[0] -Seconds $t[2] -Name $name -Script $t[1] `
-      -Cache "work\cold\$name" -GameArgs ($common + $t[3])
+      -Cache "work\cold\$name" -Bin $Bin -GameArgs ($common + $t[3])
     "$name " + ($o | Select-String 'alive at end').Line
   }
 } finally {

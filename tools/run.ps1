@@ -1,20 +1,34 @@
 # Stage and run GRAW for a while (or until a script's quit), then print the log's errors and tail.
 # Usage: & .\tools\run.ps1 [-Exe graw|graw_campaign|graw_mp] [-Seconds 60] [-Name run1] [-Script tests\input\x.txt]
-#        [-Save work\saves\<folder>] [-Cache work\<folder>] [-Affinity 0xF] [-GameArgs @('--x=y')]
+#        [-Save work\saves\<folder>] [-Cache work\<folder>] [-Affinity 0xF] [-Bin work\bin\<folder>] [-GameArgs @('--x=y')]
 # Each run gets its own user-data folder work\userdata\<Name> (saves, launch data), shader cache in
 # work\cache. Snaps from `snap` lines land in work\snaps\<Name>. Logs of every program the run
 # started (front end and campaign hand over to each other) are copied to work\runs\<Name>*.log.
 # Stops only the processes this run started (by id).
+# -Bin: run from a frozen copy of the build (made from the current build and SDK DLLs on first use), so a long
+# queued proof keeps the binaries it was queued with while the build folder is rebuilt.
 param([string]$Exe = 'graw', [int]$Seconds = 60, [string]$Name = '', [string]$Script = '',
-      [string]$Save = '', [string]$Cache = '', [long]$Affinity = 0, [string[]]$GameArgs = @())
+      [string]$Save = '', [string]$Cache = '', [long]$Affinity = 0, [Alias('Bin')] [string]$FrozenBin = '', [string[]]$GameArgs = @())
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$bin = Join-Path $root 'out\build\win-amd64-relwithdebinfo'
+$build = Join-Path $root 'out\build\win-amd64-relwithdebinfo'
+$bin = $build
 if (-not $Name) { $Name = "$Exe" + '_' + (Get-Date -Format 'HHmmss') }
 
 # Staging: runtime DLLs (built in the SDK tree), settings, game junction.
-Get-ChildItem (Join-Path $root 'third_party\rexglue-sdk\out\win-amd64') -Filter *.dll | Copy-Item -Destination $bin -Force
+if ($FrozenBin) {  # (not $Bin: PowerShell names ignore case, $bin is the folder used below)
+  $bin = Join-Path $root $FrozenBin
+  if (-not (Test-Path (Join-Path $bin 'graw.exe'))) {
+    New-Item -ItemType Directory -Force $bin | Out-Null
+    Copy-Item (Join-Path $build '*.exe') $bin
+    Get-ChildItem (Join-Path $root 'third_party\rexglue-sdk\out\win-amd64') -Filter *.dll | Copy-Item -Destination $bin
+    if (Test-Path (Join-Path $build 'graw.user.toml')) { Copy-Item (Join-Path $build 'graw.user.toml') $bin }
+    "frozen copy of the build in $bin"
+  }
+} else {
+  Get-ChildItem (Join-Path $root 'third_party\rexglue-sdk\out\win-amd64') -Filter *.dll | Copy-Item -Destination $bin -Force
+}
 foreach ($e in 'graw', 'graw_campaign', 'graw_mp') { Copy-Item (Join-Path $root 'config\graw.runtime.toml') (Join-Path $bin "$e.toml") -Force }
 if (-not (Test-Path (Join-Path $bin 'game'))) { cmd /c mklink /J "$(Join-Path $bin 'game')" "$(Join-Path $root 'game')" | Out-Null }
 
