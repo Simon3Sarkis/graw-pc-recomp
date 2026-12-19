@@ -904,10 +904,12 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         after full left); its cos at 0x826514A0 moved under the scan's 0.005 threshold in the first steps, so it was
         not tracked. 0x826514B8 / BC / C0: the camera's position (-97.9, 10.4, -2.0), swinging with the turn.
       - Readers: `sub_823A8108` copies 12 words from 0x826514A0 and normalises the two 3-vectors at +0 and +12
-        (`sub_8240EEB0`); `sub_823A8A78` reads the position (+24..+44). So 0x826514A0 holds the camera's basis
-        vectors and position (pitch at +8 is a vector component, close to the angle while it is small).
-      - This looks like the camera's output for the frame (written from the player's aim each frame). Next: the
-        writer of 0x826514A0..AC (a write watch or the stores near the 0x82650000 + 0x14A0 base), then the player's
+        (`sub_8240EEB0`); `sub_823A8A78` reads +24..+44. The object is a singleton at 0x82651480 (getter
+        `sub_8239F640`), in code that returns E_FAIL (0x80004005): most likely the **sound listener** (front,
+        top, position, velocity), set from the camera each frame. So +8 is the front vector's height (close to
+        the pitch angle while small) and +4 its side part. Useful as a camera mirror for checking a mouse turn;
+        the writer of the listener leads back to the camera.
+      - Next: the writer of 0x826514A0..AC (a write watch or the stores near the 0x82650000 + 0x14A0 base), then the player's
         yaw / pitch it reads; `TakeMouseLook` deltas go there (mnk_mouse_to_stick=false). GRAW 2's scan found pitch
         the same way (step -2.0195, exact) and no linear yaw either: its yaw is probably also kept as a direction.
     - Not started: mouse in the game's menus, key names in the prompts.
