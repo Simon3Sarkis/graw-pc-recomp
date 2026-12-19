@@ -1,0 +1,16 @@
+# Campaign keyboard prompts (NOTES 51): the prompt words' table (little-endian UTF-16, "Back", "Select", "Accept" at
+# 4000EAF0 in pfind1); a read watch on its "Select", then New game opens Difficulty selection (its bar has Select and
+# Back): the code that copies the word into the page. Needs --debug_watch_guest_file=<a path without spaces>.
+0      log campaign start
+7000   set graw_peek 4000EAE0,40
++0     set graw_watch 4000EAFA,4,rw
++1000  press UP 120
++600   press UP 120
++600   press UP 120
++800   log New game
++0     press A 150
++5000  snap pr_difficulty
++0     set graw_find_wide Select
++2000  log back to the title
++0     press B 150
++3000  quit

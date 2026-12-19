@@ -1119,6 +1119,12 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         sub_821879B8 / sub_82189C70 < sub_82180A68 / sub_82189948 < sub_82181C08 / sub_821A5110 < sub_8217FF90 <
         sub_821F3680. Next (vsw1): `graw_find_vs_shadow` finds the projection in the shadow at a draw and watches
         who writes it there (the SetVertexShaderConstantF caller, from the game's camera code).
+      - **Campaign keyboard prompts, pfind1** (frozen build day19, title menu, `graw_find_wide`, which now logs
+        the bytes around each hit): the prompt words are in a little-endian UTF-16 table in the heap ("...Back,
+        Select, Accept, Ca(ncel)" at 4000EAF0; other tables hold "Select weapon", "Select teammate", "Back to
+        menu"); the pages' widgets hold their own big-endian copy inline after a 16-byte header (5D428E30
+        "Select", 5D4297C0, 5D429AF0; 5D4588D0 "Select Weapon"). Next (prw1): a read watch on the table's
+        "Select" while Difficulty selection opens, for the code that copies a word into a page.
       - **ymenu1's yaw search** (636 MB, turns of about 0.2 rad): after 5 looks 178 places; the ones that follow
         the yaw one for one are 6 floats at 5E37F76C.. (x -0.996, at level +0.046; pairs 0x30 apart) and one on a
         stack (7018ED60); others are big numbers (14000-71000, x 355-800: not angles) and GPU memory. Next

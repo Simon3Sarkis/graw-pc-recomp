@@ -588,7 +588,11 @@ void Watch(std::string_view args) {
   if (!runtime || comma == std::string_view::npos || file.empty()) return;
   const uint32_t address = ResolveAddr(runtime->virtual_membase(), std::string(args.substr(0, comma)));
   if (!address) return;
-  const std::string watch = fmt::format("{:08X}:{}", address, std::stoul(std::string(args.substr(comma + 1)), nullptr, 16));
+  // A third part is passed on as is ("rw": reads too; "=XXXXXXXX": only writes leaving that word).
+  const std::string rest(args.substr(comma + 1));
+  const size_t comma2 = rest.find(',');
+  std::string watch = fmt::format("{:08X}:{}", address, std::stoul(rest.substr(0, comma2), nullptr, 16));
+  if (comma2 != std::string::npos) watch += ":" + rest.substr(comma2 + 1);
   if (FILE* f = std::fopen(file.c_str(), "wb")) {
     std::fwrite(watch.data(), 1, watch.size(), f);
     std::fclose(f);
@@ -597,7 +601,7 @@ void Watch(std::string_view args) {
 }
 }  // namespace
 REXCVAR_DEFINE_COMMAND_ARGS(graw_watch, Watch, "GRAW/Debug",
-                            "Write watch: <address>,<hex length> (P, *P+O or **P+O; needs debug_watch_guest_file)");
+                            "Write watch: <address>,<hex length>[,rw or =VALUE] (P, *P+O or **P+O; needs debug_watch_guest_file)");
 
 // graw_dump <hex address>,<hex length>: writes guest virtual memory to graw_dump_<address>_<n>.bin in the
 // current folder (test only; with readback_resolve, GPU results can be compared between runs).
