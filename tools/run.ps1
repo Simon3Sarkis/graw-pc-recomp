@@ -58,6 +58,12 @@ foreach ($l in $logs) {
   $dst = Join-Path $runs ("$Name" + $(if ($i) { "_$i" } else { '' }) + '.log'); $i++
   Copy-Item $l.FullName $dst -Force
   "log: $dst"
+  # Owner's rule: every run on the RTX 4090, never the integrated Radeon 780M.
+  $dev = Select-String -Path $dst -Pattern "Vulkan device '([^']+)'" | Select-Object -First 1
+  if ($dev) {
+    "gpu: $($dev.Matches[0].Groups[1].Value)"
+    if ($dev.Matches[0].Groups[1].Value -notmatch 'RTX 4090') { "WARNING: not the RTX 4090 - stop testing on this GPU" }
+  }
   Select-String -Path $dst -Pattern 'critical|FATAL|\[error\]|\[graw\]|Unimplemented|unregistered' | Select-Object -First 25 |
     ForEach-Object { $_.Line.Substring([Math]::Min(26, $_.Line.Length)) }
   Get-Content $dst -Tail 6

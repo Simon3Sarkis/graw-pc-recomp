@@ -308,6 +308,10 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
 - Scripted campaign runs: `--headless=true` (XAM prompts take their defaults). `tests/input/camp_missions.txt`
   reaches the first mission; `camp_new_short.txt` reaches Difficulty selection, `camp_new_play.txt` goes on from there.
 - The brief: no more than two games running at once for functional runs; perf runs take `_shared\locks\perf.lock`.
+- **RTX 4090 only (owner's rule, 2026-12-19):** no game run, shader build, tour or measurement on the integrated
+  Radeon 780M. Nothing in GRAW sets `vulkan_device` / `d3d12_adapter`; the SDK's auto choice (-1) picks device 0,
+  the 4090. Checked: all 410 logs under `work/` name "Vulkan device 'NVIDIA GeForce RTX 4090'", none the Radeon.
+  run.ps1 prints each log's Vulkan device line and a `WARNING: not the RTX 4090` line if it isn't the 4090.
 
 ## Steam Deck
 
