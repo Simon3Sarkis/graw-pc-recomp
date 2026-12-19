@@ -74,7 +74,9 @@ void FindWide(std::string_view args) {
         if (v <= h && v + 64 >= h) refs += fmt::format(" {:08X}(->{:08X})", s + o, v), ++count;
       }
     }
-    REXLOG_INFO("[graw]   {:08X} referenced by{}", h, refs);
+    std::string around;
+    for (uint32_t q = h >= 16 ? h - 16 : 0; q < h + 32; ++q) around += fmt::format("{:02X}", base[q]);
+    REXLOG_INFO("[graw]   {:08X} [-16..+32] {} referenced by{}", h, around, refs);
   }
 }
 }  // namespace

@@ -1,0 +1,9 @@
+# Campaign keyboard prompts (NOTES 51): at the title menu ("B Back  A Select"), where the prompt texts are in memory
+# (UTF-16 either order, and plain text) and what precedes them (a button glyph, a picture's name).
+0      log campaign start
+7000   snap pf_title
++0     set graw_find_wide Select
++3000  set graw_find_wide Back
++3000  set graw_find_wide a:Select
++3000  set graw_find_wide a:Back
++3000  quit
