@@ -253,6 +253,7 @@ struct AffineCandidate {
   uint32_t addr;
   double v0, v1;  // v1 unwrapped (a turn past +-pi or +-180 counts as going on)
   bool is_double;
+  int kind = 0;  // 0 float, 1 double, 2 int32, 3 int16 (at addr), all big-endian
   // Which shapes of the angle it still follows (bit i = kAffineShapes[i]): the angle itself, or the sine or
   // cosine of it or of its half (a direction or a quaternion holds those).
   uint32_t shapes = 0x1F;
@@ -288,6 +289,8 @@ double Unwrap(double ref, double v) {
 
 double ReadValue(const AffineCandidate& c) {
   uint8_t* base = rex::Runtime::instance()->virtual_membase();
+  if (c.kind == 2) return double(int32_t(_byteswap_ulong(*reinterpret_cast<const uint32_t*>(base + c.addr))));
+  if (c.kind == 3) return double(int16_t(_byteswap_ushort(*reinterpret_cast<const uint16_t*>(base + c.addr))));
   uint32_t hi, lo;
   std::memcpy(&hi, base + c.addr, 4);
   hi = _byteswap_ulong(hi);
@@ -383,7 +386,29 @@ void AffineScanCommand(std::string_view args) {
                 std::abs(v1 - v0) < 1e-4)
               continue;
             v1 = Unwrap(v0, v1);
-            g_affine.candidates.push_back({uint32_t(start + i * 4), v0, v1, as_double != 0});
+            AffineCandidate c{uint32_t(start + i * 4), v0, v1, as_double != 0};
+            c.kind = as_double;
+            g_affine.candidates.push_back(c);
+          }
+          // As whole numbers: a 32-bit word, or either 16-bit half (a binary angle, 65536 to the turn).
+          {
+            const double a0 = double(int32_t(_byteswap_ulong(words[i]))), a1 = double(int32_t(_byteswap_ulong(now)));
+            if (std::abs(a1 - a0) >= 16 && std::abs(a1 - a0) < 1e7) {
+              AffineCandidate c{uint32_t(start + i * 4), a0, a1, false};
+              c.kind = 2;
+              g_affine.candidates.push_back(c);
+            }
+            for (int half = 0; half < 2; ++half) {
+              const uint16_t w0 = half ? uint16_t(_byteswap_ulong(words[i]) & 0xFFFF) : uint16_t(_byteswap_ulong(words[i]) >> 16);
+              const uint16_t w1 = half ? uint16_t(_byteswap_ulong(now) & 0xFFFF) : uint16_t(_byteswap_ulong(now) >> 16);
+              double h0 = double(int16_t(w0)), h1 = double(int16_t(w1));
+              if (h1 - h0 > 32768) h1 -= 65536;
+              if (h0 - h1 > 32768) h1 += 65536;
+              if (std::abs(h1 - h0) < 16) continue;
+              AffineCandidate c{uint32_t(start + i * 4 + half * 2), h0, h1, false};
+              c.kind = 3;
+              g_affine.candidates.push_back(c);
+            }
           }
         }
       }
@@ -398,7 +423,8 @@ void AffineScanCommand(std::string_view args) {
           const double f0 = AffineShape(i, g_affine.r0), f1 = AffineShape(i, g_affine.r1);
           if (std::abs(f1 - f0) < 1e-3) continue;  // this shape hardly moved between the first two looks
           const double predicted = c.v0 + (c.v1 - c.v0) * (AffineShape(i, r) - f0) / (f1 - f0);
-          const double v = i == 0 ? Unwrap(predicted, ReadValue(c)) : ReadValue(c);
+          double v = i == 0 ? Unwrap(predicted, ReadValue(c)) : ReadValue(c);
+          if (c.kind == 3) v += 65536.0 * std::round((predicted - v) / 65536.0);
           if (std::abs(v - predicted) <= 0.005 * std::abs(c.v1 - c.v0) + 1e-6) still |= 1u << i;
         }
         c.shapes = still;
@@ -412,14 +438,17 @@ void AffineScanCommand(std::string_view args) {
     if (g_affine.steps >= 2) {
       int logged = 0;
       for (const auto& c : g_affine.candidates) {
-        if (logged++ >= 40) break;
+        // Not the GPU's copies nor big numbers (screen positions); whole numbers and half-angle shapes always.
+        if (c.addr >= 0xA0000000u) continue;
+        if (c.kind < 2 && !(c.shapes & 0x18) && std::abs(ReadValue(c)) > 1000) continue;
+        if (logged++ >= 80) break;
         int shape = 0;
         while (shape < 4 && !(c.shapes & (1u << shape))) ++shape;
         const double f0 = AffineShape(shape, g_affine.r0), f1 = AffineShape(shape, g_affine.r1);
         const double k = (c.v1 - c.v0) / (f1 - f0);
+        static const char* const kKinds[] = {"float", "double", "int32", "int16"};
         REXLOG_INFO("[graw] affine scan: {:08X} {} now {:.5f} (as the {}: x {:.4f} + {:.4f}; shapes {:X})", c.addr,
-                    c.is_double ? "double" : "float", ReadValue(c), kAffineShapeNames[shape], k, c.v0 - k * f0,
-                    c.shapes);
+                    kKinds[c.kind], ReadValue(c), kAffineShapeNames[shape], k, c.v0 - k * f0, c.shapes);
       }
     }
     return;
@@ -444,8 +473,27 @@ void AffineScanCommand(std::string_view args) {
     int first = 0, count = 1 << 30;
     std::sscanf(a.c_str() + 7, "%lf %d %d", &d, &first, &count);
     std::set<uint32_t> trig;
-    for (const auto& c : g_affine.candidates)
-      if (!c.is_double && (c.shapes & 6) && c.addr < 0xA0000000u) trig.insert(c.addr);
+    std::set<uint32_t> halves;  // sin and cos of half the angle: a quaternion's z, w
+    for (const auto& c : g_affine.candidates) {
+      if (c.kind != 0 || c.addr >= 0xA0000000u) continue;
+      if (c.shapes & 6) trig.insert(c.addr);
+      if (c.shapes & 0x18) halves.insert(c.addr);
+    }
+    for (uint32_t at : halves) {
+      if (!halves.count(at + 4)) continue;
+      const double z = as_float(word(at)), w = as_float(word(at + 4));
+      if (std::abs(z) > 1.0 || std::abs(w) > 1.0) continue;
+      const double ch = std::cos(d * 0.5), sh = std::sin(d * 0.5);
+      // (z, w) = (sin h, cos h) -> (sin(h + d/2), cos(h + d/2)); either order and sign the same turn
+      const float nz = float(z * ch + w * sh), nw = float(w * ch - z * sh);
+      for (const auto& [where, v] : {std::pair{at, nz}, std::pair{at + 4, nw}}) {
+        uint32_t bits;
+        std::memcpy(&bits, &v, 4);
+        const uint32_t stored = _byteswap_ulong(bits);
+        std::memcpy(base + where, &stored, 4);
+      }
+      REXLOG_INFO("[graw] affine scan: half pair at {:08X} ({:.4f}, {:.4f}) -> ({:.4f}, {:.4f})", at, z, w, nz, nw);
+    }
     int index = 0, n = 0;
     const double cs = std::cos(d), sn = std::sin(d);
     for (uint32_t at : trig) {
@@ -475,6 +523,22 @@ void AffineScanCommand(std::string_view args) {
     for (const auto& c : g_affine.candidates) {
       if (c.is_double || !(c.shapes & 1) || c.addr >= 0xA0000000u) continue;
       const double k = (c.v1 - c.v0) / (g_affine.r1 - g_affine.r0);
+      if (c.kind == 2 || c.kind == 3) {
+        // A whole-number angle (any scale over 100 to the radian: binary angles 10430, tenths of a degree 573).
+        if (std::abs(k) < 100) continue;
+        const int64_t v = int64_t(std::llround(ReadValue(c) + d * k));
+        if (c.kind == 2) {
+          const uint32_t stored = _byteswap_ulong(uint32_t(int32_t(v)));
+          std::memcpy(base + c.addr, &stored, 4);
+        } else {
+          const uint16_t stored = _byteswap_ushort(uint16_t(v & 0xFFFF));
+          std::memcpy(base + c.addr, &stored, 2);
+        }
+        REXLOG_INFO("[graw] affine scan: {:08X} ({}) set to {} (x {:.1f})", c.addr, c.kind == 2 ? "int32" : "int16", v,
+                    k);
+        ++n;
+        continue;
+      }
       if (std::abs(k) < 0.9 || std::abs(k) > 1.1) continue;
       const float v = as_float(word(c.addr)) + float(d * k);
       uint32_t bits;

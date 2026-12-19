@@ -1155,6 +1155,11 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         either way (0.26 of it in the first 0.4 s, the rest coasting). **So the stick can't carry a mouse**: below full the
         fastest turn is under 0.5 rad/s, and full is a ramp, not a speed; the mouse camera has to write the
         orientation itself.
+      - **Tried and wrong (yrot1, frozen build day24): turning every cos / sin pair** that follows the yaw (25
+        pairs: the listener 826514A0, the scene camera 5D3E4E98.., the aim block 424F4520.., stacks) by 0.4 rad:
+        the next frame had the yaw back where it was (-0.4643 against -0.4649 before). The turn is held
+        elsewhere. Next (yrot2): the search with whole numbers too (32-bit, 16-bit binary angles), half-angle pairs
+        (a quaternion's z, w) turned by `rotfit`, and `addfit` on whole-number angles.
       - SDK 6658bdaf: input scripts' `look DX DY` (raw mouse motion for TakeMouseLook) for the mouse camera's
         tests.
     - **Multiplayer menu signal, tried and wrong** (nprobe1, `graw_probe_navbars`): the visibility bit (+24 bit 7)

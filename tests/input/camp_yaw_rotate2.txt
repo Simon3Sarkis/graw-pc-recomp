@@ -1,0 +1,30 @@
+# Campaign mouse camera (NOTES 51): Training in play; the yaw search with whole numbers too (32-bit, 16-bit binary
+# angles) and half-angle pairs (a quaternion's z, w): every float pair and half pair turned by 0.4 rad (rotfit), then
+# every whole-number and one-for-one angle moved by 0.4 rad (addfit): does the view turn and keep it?
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+36000  snap yr_play
++0     set graw_affine_scan start:yaw
++500   stick R 1 0 300
++1800  set graw_affine_scan step
++300   stick R -1 0 600
++1800  set graw_affine_scan step
++300   stick R 1 0 450
++1800  set graw_affine_scan step
++300   stick R 1 0 300
++1800  set graw_affine_scan step
++300   snap yr_before
++0     set graw_affine_scan rotfit:0.4
++300   snap yr_all
++1500  snap yr_all_later
++0     set graw_affine_scan step
++300   snap yr_addfit_before
++0     set graw_affine_scan addfit:0.4
++300   snap yr_addfit
++1500  snap yr_addfit_later
++0     set graw_affine_scan step
++300   quit
