@@ -1,0 +1,67 @@
+# Multiplayer match pause menu: PC SETTINGS changes wait for Apply (NOTES 44). PC Settings: the categories with
+# Apply changes and Restore defaults; Display, DOWN x4, RIGHT: FPS counter: FPS * (held); B: categories; DOWN x5,
+# A on Apply changes: "Apply Settings?"; ACCEPT: applied. Display again, RIGHT (FPS + frame time *), B, B: the
+# leaving question; DOWN, A: CANCEL, the old setting back and the pause rows; START: the match.
+0      log multiplayer start
+6000   press DOWN 120
++800   log pressing A on Local Play
++0     press A 150
++4000  press A 150
++2500  press A 150
++4000  log pressing START in the lobby
++0     press START 150
+40000  log pressing START to pause
++0     press START 150
++2500  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1200  log pressing A on PC Settings
++0     press A 150
++2000  snap p01_categories
++0     log A on Display
++0     press A 150
++1500  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  log RIGHT on FPS counter (held)
++0     press RIGHT 150
++2000  snap p02_held
++0     log B: categories (Display focused)
++0     press B 150
++1500  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1500  snap p03_apply_row
++0     log A on Apply changes
++0     press A 150
++2000  snap p04_apply_question
++0     log A: ACCEPT
++0     press A 150
++2500  snap p05_applied
++0     log UP x5, A: Display; RIGHT (held); B, B: leaving
++0     press UP 120
++700   press UP 120
++700   press UP 120
++700   press UP 120
++700   press UP 120
++1000  press A 150
++1500  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  press RIGHT 150
++1500  snap p06_held_again
++0     press B 150
++1500  press B 150
++2000  snap p07_leave_question
++0     log DOWN, A: CANCEL
++0     press DOWN 120
++1000  press A 150
++2500  snap p08_pause_reverted
++0     log START: the match
++0     press START 150
++3000  snap p09_match
++500   quit

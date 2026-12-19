@@ -1,0 +1,62 @@
+# Front end: PC SETTINGS changes wait for Apply (NOTES 44). A on PC Settings: the categories with Apply changes
+# and Restore defaults; Display, DOWN x4, RIGHT: FPS counter: FPS * (held, no counter yet); X: the game's
+# "Apply Settings?" popup; ACCEPT: applied (the counter shows). RIGHT: FPS + frame time *; B: categories
+# (Apply changes *); B: the same question on leaving; DOWN, A: CANCEL puts FPS back, the main menu. PC Settings
+# again: DOWN x6 to Restore defaults, A: its question, ACCEPT: defaults (no counter); B: the main menu.
+0      log boot
+18000  log pressing START until the main menu (Campaign highlight at 450,175)
++0     pressuntil START 2500 450 175 59 41 10 24 40000
++2000  press DOWN 120
++1200  press DOWN 120
++1200  press DOWN 120
++1500  log A on PC Settings
++0     press A 120
++2000  snap a01_categories
++0     log A on Display
++0     press A 120
++1500  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  log RIGHT on FPS counter (held)
++0     press RIGHT 120
++2000  snap a02_fps_held
++0     log X: Apply Settings?
++0     press X 120
++2000  snap a03_apply_question
++0     log A: ACCEPT
++0     press A 120
++2500  snap a04_applied
++0     log RIGHT: FPS + frame time (held)
++0     press RIGHT 120
++1500  snap a05_held_again
++0     log B: categories
++0     press B 120
++2000  snap a06_categories_pending
++0     log B: leaving with changes
++0     press B 120
++2000  snap a07_leave_question
++0     log DOWN, A: CANCEL
++0     press DOWN 120
++1000  snap a08_cancel_focused
++0     press A 120
++2500  snap a09_main_menu_reverted
++0     log A on PC Settings again
++0     press A 120
++2000  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1500  snap a10_restore_row
++0     log A: Restore Defaults?
++0     press A 120
++2000  snap a11_defaults_question
++0     log A: ACCEPT
++0     press A 120
++2500  snap a12_defaults
++0     log B: the main menu
++0     press B 120
++2500  snap a13_main_menu
++500   quit

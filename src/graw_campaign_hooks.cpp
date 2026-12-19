@@ -538,17 +538,25 @@ bool HoldsKey(uint8_t* base, uint32_t obj, uint32_t key) {
 namespace {
 constexpr uint32_t kOptionKeys[] = {0xACEECBDE, 0x70800964, 0x3209050E, 0x7991FB5F};  // rows 1-4 (row 5 learnt)
 constexpr int kPageRows = 5;
-constexpr uint32_t kButtonUp = 0x26, kButtonDown = 0x28, kButtonLeft = 0x25, kButtonRight = 0x27;
+constexpr uint32_t kButtonUp = 0x26, kButtonDown = 0x28, kButtonLeft = 0x25, kButtonRight = 0x27, kButtonX = 0x31;
+constexpr uint32_t kButtonB = 0x30;
 constexpr uint32_t kEventFocus = 1, kEventButtonDown = 12, kEventButtonUp = 13;
 
 struct PcPage {
-  enum class Mode { kNone, kCategories, kCategory } mode = Mode::kNone;
+  // kQuestion: the page asks (Apply these settings? / Restore the defaults?) with Yes / No rows; kClosing: a
+  // "leave" answer closes the page as B does (its close event ends PC SETTINGS).
+  enum class Mode { kNone, kCategories, kCategory, kQuestion, kClosing } mode = Mode::kNone;
+  enum class Ask { kNone, kApply, kLeave, kDefaults } ask = Ask::kNone;
+  Mode back = Mode::kCategories;  // where an Apply / Restore defaults answer returns to
   int category = 0, first = 0, focus = 0, focus_at_button = 0;
+  int back_first = 0, cat_first = 0;  // the list's scroll where the question was asked; the categories' scroll
+  int yes_row = -1, no_row = -1;      // the question's answer rows (on screen)
   uint32_t tag = 0;  // the Options page's handle low half (0 = not seen yet)
   std::u16string stock[kPageRows];  // the rows' own texts (as the script last set them)
   std::u16string stock_title;  // the title component's own text (empty: the page data's "Options" is shown)
   uint32_t texts = 0;  // guest buffers for our texts, 256 bytes a row
   std::vector<graw::SettingRow> rows;
+  std::vector<std::u16string> items;  // every row of the page now (5 shown from `first`)
 };
 PcPage g_pc;
 bool g_reopen_pc_page = false;  // B in a category: post a pick of Options after the page's close
@@ -618,24 +626,79 @@ void SetTitle(PPCContext& ctx, uint8_t* base, const std::u16string& text, std::u
   CallGuest(ctx, base, sub_8216E568, {comp, buf});
 }
 
+int CategoryCount() { return int(graw::SettingCategories().size()); }
+int RowApply() { return CategoryCount(); }  // the categories page: the categories, Apply changes, Restore defaults
+int RowDefaults() { return CategoryCount() + 1; }
+
+// Words of `text` in lines of at most `width` characters.
+std::vector<std::string> Wrap(const std::string& text, size_t width) {
+  std::vector<std::string> lines;
+  std::string line;
+  size_t p = 0;
+  while (p < text.size()) {
+    size_t q = text.find(' ', p);
+    if (q == std::string::npos) q = text.size();
+    const std::string word = text.substr(p, q - p);
+    if (!line.empty() && line.size() + 1 + word.size() > width) {
+      lines.push_back(line);
+      line.clear();
+    }
+    line += (line.empty() ? "" : " ") + word;
+    p = q + 1;
+  }
+  if (!line.empty()) lines.push_back(line);
+  return lines;
+}
+
 void ShowPcPage(PPCContext& ctx, uint8_t* base) {
-  if (g_pc.mode == PcPage::Mode::kCategories) {
-    SetTitle(ctx, base, u"PC settings");
-    const auto& cats = graw::SettingCategories();
-    for (int i = 0; i < kPageRows; ++i) SetRowText(ctx, base, i, i < int(cats.size()) ? ForGame(cats[i]) : u" ");
+  if (g_pc.mode == PcPage::Mode::kQuestion) {
+    // Yes / No at the focused row (the page keeps its focus: No focused, as the game's own Quit question), the
+    // message on the other rows.
+    const bool apply = g_pc.ask != PcPage::Ask::kDefaults;
+    SetTitle(ctx, base, apply ? u"Apply these settings?" : u"Restore the defaults?");
+    std::string message;
+    if (g_pc.ask == PcPage::Ask::kLeave) message = "No puts the old settings back.";
+    if (g_pc.ask == PcPage::Ask::kDefaults) message = "The key bindings stay as they are.";
+    if (apply) {
+      if (const std::string r = graw::PendingRestartShort(); !r.empty()) message += (message.empty() ? "" : " ") + r;
+    }
+    const int f = std::clamp(g_pc.focus, 0, kPageRows - 1);
+    g_pc.no_row = f;
+    g_pc.yes_row = f > 0 ? f - 1 : 1;
+    std::vector<std::string> lines = Wrap(message, 30);
+    size_t next = 0;
+    for (int i = 0; i < kPageRows; ++i) {
+      if (i == g_pc.yes_row) {
+        SetRowText(ctx, base, i, u"Yes");
+      } else if (i == g_pc.no_row) {
+        SetRowText(ctx, base, i, u"No");
+      } else {
+        SetRowText(ctx, base, i, next < lines.size() ? ForGame(lines[next++]) : u" ");
+      }
+    }
     return;
   }
-  SetTitle(ctx, base, ForGame(graw::SettingCategories()[g_pc.category]));
-  g_pc.rows = graw::SettingRows(g_pc.category);
+  g_pc.items.clear();
+  if (g_pc.mode == PcPage::Mode::kCategories) {
+    SetTitle(ctx, base, u"PC settings");
+    for (const auto& c : graw::SettingCategories()) g_pc.items.push_back(ForGame(c));
+    g_pc.items.push_back(graw::HasPendingChanges() ? u"Apply changes *" : u"Apply changes");
+    g_pc.items.push_back(u"Restore defaults");
+  } else {
+    SetTitle(ctx, base, ForGame(graw::SettingCategories()[g_pc.category]));
+    g_pc.rows = graw::SettingRows(g_pc.category);
+    for (const auto& r : g_pc.rows) g_pc.items.push_back(ForGame(graw::SettingText(r)));
+  }
   for (int i = 0; i < kPageRows; ++i) {
     const int r = g_pc.first + i;
-    SetRowText(ctx, base, i, r < int(g_pc.rows.size()) ? ForGame(graw::SettingText(g_pc.rows[r])) : u" ");
+    SetRowText(ctx, base, i, r < int(g_pc.items.size()) ? g_pc.items[r] : u" ");
   }
 }
 
 void LeavePcPage(PPCContext& ctx, uint8_t* base) {
   if (g_pc.mode == PcPage::Mode::kNone) return;
   g_pc.mode = PcPage::Mode::kNone;
+  graw::EndSettings();
   for (int i = 0; i < kPageRows; ++i) {
     if (!g_pc.stock[i].empty()) SetRowText(ctx, base, i, g_pc.stock[i]);
   }
@@ -643,15 +706,63 @@ void LeavePcPage(PPCContext& ctx, uint8_t* base) {
   REXLOG_INFO("[graw] PC SETTINGS: closed, the Options page's own texts back");
 }
 
+void AskPc(PPCContext& ctx, uint8_t* base, PcPage::Ask ask) {
+  if (g_pc.mode != PcPage::Mode::kQuestion) {
+    g_pc.back = g_pc.mode;
+    g_pc.back_first = g_pc.first;
+  }
+  g_pc.mode = PcPage::Mode::kQuestion;
+  g_pc.ask = ask;
+  REXLOG_INFO("[graw] PC SETTINGS: asks {}", ask == PcPage::Ask::kApply   ? "Apply these settings?"
+                                             : ask == PcPage::Ask::kLeave ? "Apply these settings? (leaving)"
+                                                                          : "Restore the defaults?");
+  ShowPcPage(ctx, base);
+}
+
+bool g_close_pc_page = false;  // a leave answer: the page closes as with B (sub_8216E7B0's hook, next frame)
+
+void AnswerPc(PPCContext& ctx, uint8_t* base, bool yes) {
+  REXLOG_INFO("[graw] PC SETTINGS: answer {}", yes ? "Yes" : "No");
+  switch (g_pc.ask) {
+    case PcPage::Ask::kApply:
+      if (yes) graw::ApplySettings();
+      break;
+    case PcPage::Ask::kDefaults:
+      if (yes) graw::RestoreDefaultSettings();
+      break;
+    case PcPage::Ask::kLeave:
+      if (yes) {
+        graw::ApplySettings();
+      } else {
+        graw::RevertSettings();
+      }
+      g_pc.mode = PcPage::Mode::kClosing;
+      g_close_pc_page = true;
+      return;
+    case PcPage::Ask::kNone:
+      break;
+  }
+  g_pc.ask = PcPage::Ask::kNone;
+  g_pc.mode = g_pc.back;
+  g_pc.first = g_pc.back_first;
+  ShowPcPage(ctx, base);
+}
+
 // An event of the Options page while it is PC SETTINGS. True: not posted to the script.
 bool OnPcPageEvent(PPCContext& ctx, uint8_t* base, uint32_t e) {
   if (g_pc.mode == PcPage::Mode::kNone) return false;
-  const uint32_t kind = REX_LOAD_U32(e), id = REX_LOAD_U32(e + 8), key = REX_LOAD_U32(e + 12);
-  const bool in_category = g_pc.mode == PcPage::Mode::kCategory;
+  const uint32_t kind = REX_LOAD_U32(e), id = REX_LOAD_U32(e + 8) & 0xFFFFu, key = REX_LOAD_U32(e + 12);
+  using Mode = PcPage::Mode;
+  const Mode mode = g_pc.mode;
+  if (mode == Mode::kClosing) {
+    if (kind == kEventPopupClosed) LeavePcPage(ctx, base);
+    return kind == kEventPicked;
+  }
   switch (kind) {
     case kEventFocus: {
       const int row = OptionRow(key);
       if (row < 0) {  // the pause menu again (START, or the page closed another way)
+        if (graw::HasPendingChanges()) graw::RevertSettings();
         LeavePcPage(ctx, base);
         return false;
       }
@@ -664,13 +775,27 @@ bool OnPcPageEvent(PPCContext& ctx, uint8_t* base, uint32_t e) {
         LeavePcPage(ctx, base);
         return false;
       }
-      if (!in_category) {
-        if (row >= int(graw::SettingCategories().size())) return true;
-        g_pc.mode = PcPage::Mode::kCategory;
-        g_pc.category = row;
+      if (mode == Mode::kQuestion) {
+        if (row == g_pc.yes_row || row == g_pc.no_row) AnswerPc(ctx, base, row == g_pc.yes_row);
+        return true;
+      }
+      const int item = g_pc.first + row;
+      if (mode == Mode::kCategories) {
+        if (item == RowApply()) {
+          if (graw::HasPendingChanges()) AskPc(ctx, base, PcPage::Ask::kApply);
+          return true;
+        }
+        if (item == RowDefaults()) {
+          AskPc(ctx, base, PcPage::Ask::kDefaults);
+          return true;
+        }
+        if (item >= CategoryCount()) return true;
+        g_pc.mode = Mode::kCategory;
+        g_pc.category = item;
+        g_pc.cat_first = g_pc.first;
         g_pc.first = 0;
-        REXLOG_INFO("[graw] PC SETTINGS: {}", graw::SettingCategories()[row]);
-      } else if (!graw::StepSetting(g_pc.category, g_pc.first + row, +1)) {
+        REXLOG_INFO("[graw] PC SETTINGS: {}", graw::SettingCategories()[item]);
+      } else if (!graw::StepSetting(g_pc.category, item, +1)) {
         return true;
       }
       ShowPcPage(ctx, base);
@@ -678,22 +803,31 @@ bool OnPcPageEvent(PPCContext& ctx, uint8_t* base, uint32_t e) {
     }
     case kEventButtonDown:
     case kEventButtonUp: {
-      if (in_category && (id == kButtonLeft || id == kButtonRight)) {
+      if (REXCVAR_GET(graw_log_menu_events) && kind == kEventButtonDown) {
+        REXLOG_INFO("[graw] PC SETTINGS: button {:X}", id);
+      }
+      if (id == kButtonX) {  // X: Apply these settings? (when something changed)
+        if (kind == kEventButtonDown && mode != Mode::kQuestion && graw::HasPendingChanges())
+          AskPc(ctx, base, PcPage::Ask::kApply);
+        return true;
+      }
+      if (mode == Mode::kQuestion) return id == kButtonLeft || id == kButtonRight;
+      if (mode == Mode::kCategory && (id == kButtonLeft || id == kButtonRight)) {
         if (kind == kEventButtonDown && g_pc.first + g_pc.focus < int(g_pc.rows.size()) &&
             graw::StepSetting(g_pc.category, g_pc.first + g_pc.focus, id == kButtonRight ? +1 : -1)) {
           ShowPcPage(ctx, base);
         }
         return true;
       }
-      if (in_category && kind == kEventButtonDown && (id == kButtonDown || id == kButtonUp)) {
+      if (kind == kEventButtonDown && (id == kButtonDown || id == kButtonUp)) {
         // The focus moved (or not, at the end of the page) before the button's event: the row it was on.
         const int was = g_pc.focus_at_button;
         if (REXCVAR_GET(graw_log_menu_events)) {
           REXLOG_INFO("[graw] PC SETTINGS: {} with the focus on row {} (now {}), first {} of {}",
-                      id == kButtonDown ? "DOWN" : "UP", was + 1, g_pc.focus + 1, g_pc.first + 1, g_pc.rows.size());
+                      id == kButtonDown ? "DOWN" : "UP", was + 1, g_pc.focus + 1, g_pc.first + 1, g_pc.items.size());
         }
         // At the bottom (top) row the list scrolls by one: the focus stays, the rows move up (down).
-        if (id == kButtonDown && was == kPageRows - 1 && g_pc.first + kPageRows < int(g_pc.rows.size())) {
+        if (id == kButtonDown && was == kPageRows - 1 && g_pc.first + kPageRows < int(g_pc.items.size())) {
           ++g_pc.first;
           ShowPcPage(ctx, base);
         } else if (id == kButtonUp && was == 0 && g_pc.first > 0) {
@@ -704,22 +838,82 @@ bool OnPcPageEvent(PPCContext& ctx, uint8_t* base, uint32_t e) {
       if (kind == kEventButtonDown) g_pc.focus_at_button = g_pc.focus;
       return false;
     }
-    case kEventPopupClosed:  // B: the page has closed (the game's own back)
-      if (in_category) {
-        // Back to the categories: the page opens again as the script opens it (a pick of Options, posted
-        // after this event).
-        // The page opens again with the focus where it was (its list doesn't wrap: no focus event at its ends).
-        g_pc.mode = PcPage::Mode::kCategories;
-        g_pc.focus_at_button = g_pc.focus;
+    case kEventPopupClosed:  // B: the page has closed (the game's own back); it opens again (a posted pick)
+      g_pc.focus_at_button = g_pc.focus;
+      if (mode == Mode::kCategory) {
+        g_pc.mode = Mode::kCategories;  // back to the categories
+        g_pc.first = g_pc.cat_first;
         g_reopen_pc_page = true;
-        return false;
+      } else if (mode == Mode::kQuestion) {
+        if (g_pc.ask == PcPage::Ask::kLeave) {  // B on the leaving question: No (the page is closed already)
+          graw::RevertSettings();
+          LeavePcPage(ctx, base);
+          return false;
+        }
+        g_pc.ask = PcPage::Ask::kNone;  // B on Apply / Restore defaults: back where it was asked
+        g_pc.mode = g_pc.back;
+        g_pc.first = g_pc.back_first;
+        g_reopen_pc_page = true;
+      } else if (graw::HasPendingChanges()) {
+        g_pc.back = Mode::kCategories;
+        g_pc.back_first = g_pc.first;
+        g_pc.mode = Mode::kQuestion;  // leaving with changes: the page opens again with the question
+        g_pc.ask = PcPage::Ask::kLeave;
+        REXLOG_INFO("[graw] PC SETTINGS: asks Apply these settings? (leaving)");
+        g_reopen_pc_page = true;
+      } else {
+        LeavePcPage(ctx, base);
       }
-      LeavePcPage(ctx, base);
       return false;
   }
   return false;
 }
 }  // namespace
+
+// sub_8216E7B0(): the menus' pad poll, once a frame: per user and button i, sub_8212BF20(input, user, i) "went
+// down" -> sub_8216E6A0(user, {code, user}) and sub_8212C010 "went up" -> sub_8216E728; code = *(*(0x8264BA54) +
+// 4 * (0x60 + i)). Each hands the button to the pages, then posts kind 12 / 13. After a "leave" answer the page
+// closes as with B: the poll sees B go down for user 0 on one frame and up on the next (handing B to the pages
+// from here, outside the poll, ran their B code but left the page open: run cask2).
+namespace {
+int g_fake_b = 0;  // 1: B goes down in this poll, 2: up
+bool g_in_poll = false;
+bool IsB(uint8_t* base, uint32_t i) {
+  return i < 16 && REX_LOAD_U32(REX_LOAD_U32(0x8264BA54) + 4 * (0x60 + i)) == kButtonB;
+}
+}  // namespace
+
+REX_HOOK_RAW(sub_8216E7B0) {
+  if (g_close_pc_page) {
+    g_close_pc_page = false;
+    g_fake_b = 1;
+    REXLOG_INFO("[graw] PC SETTINGS: the page closes (a B press)");
+  }
+  g_in_poll = true;
+  __imp__sub_8216E7B0(ctx, base);
+  g_in_poll = false;
+  if (g_fake_b == 1) {
+    g_fake_b = 2;
+  } else if (g_fake_b == 2) {
+    g_fake_b = 0;
+  }
+}
+
+REX_HOOK_RAW(sub_8212BF20) {  // (input, user, button): went down this frame
+  if (g_fake_b && g_in_poll && ctx.r4.u32 == 0 && IsB(base, ctx.r5.u32)) {
+    ctx.r3.u64 = g_fake_b == 1 ? 1 : 0;
+    return;
+  }
+  __imp__sub_8212BF20(ctx, base);
+}
+
+REX_HOOK_RAW(sub_8212C010) {  // (input, user, button): went up this frame
+  if (g_fake_b && g_in_poll && ctx.r4.u32 == 0 && IsB(base, ctx.r5.u32)) {
+    ctx.r3.u64 = g_fake_b == 2 ? 1 : 0;
+    return;
+  }
+  __imp__sub_8212C010(ctx, base);
+}
 
 // sub_82104B40(handle r3, text r4): the script's "set a row's text" (native 0x940). handle 0x000N0706: N =
 // the row's object number in the pause page (1 Statistics .. 6 Quit game). Object = sub_821B7AD8(*(0x8264BA54),
@@ -728,6 +922,11 @@ bool OnPcPageEvent(PPCContext& ctx, uint8_t* base, uint32_t e) {
 REX_HOOK_RAW(sub_82104B40) {
   const uint32_t handle = ctx.r3.u32;
   const std::u16string text = GuestText(base, ctx.r4.u32);
+  if (REXCVAR_GET(graw_log_menu_events)) {
+    std::string t;
+    for (char16_t c : text) t += c >= 32 && c < 127 ? char(c) : '?';
+    REXLOG_INFO("[graw] script sets text: handle {:08X} '{}'", handle, t);
+  }
   __imp__sub_82104B40(ctx, base);
   const uint32_t n = handle >> 16;
   if (n >= 1 && n <= uint32_t(kPageRows)) {
@@ -764,6 +963,37 @@ REX_HOOK_RAW(sub_82104B40) {
 }
 
 
+// Research (graw_log_menu_events): sub_82351750(sender) tells the listeners at sender+0x2C (vector begin +4,
+// end +8, last first; each enabled at +8) of a pick: method +0x10 (listener, sender). One posts the script's
+// pick event (sub_821B8390); which one opens a row's popup?
+REX_HOOK_RAW(sub_82351750) {
+  if (REXCVAR_GET(graw_log_menu_events)) {
+    const uint32_t self = ctx.r3.u32, v = self + 0x2C;
+    const uint32_t b = REX_LOAD_U32(v + 4), e = REX_LOAD_U32(v + 8);
+    std::string list;
+    for (uint32_t p = b; p < e && p - b < 4 * 16; p += 4) {
+      const uint32_t l = REX_LOAD_U32(p);
+      if (!l) continue;
+      const uint32_t vt = REX_LOAD_U32(l);
+      list += fmt::format(" {:08X}(vt {:08X} m10 {:08X} on {})", l, vt, vt ? REX_LOAD_U32(vt + 0x10) : 0,
+                          REX_LOAD_U8(l + 8));
+    }
+    REXLOG_INFO("[graw] pick listeners of {:08X} (words {:08X} {:08X}) from {:08X} chain{}:{}", self,
+                REX_LOAD_U32(self), REX_LOAD_U32(self + 4), uint32_t(ctx.lr), GuestChain(base, ctx.r1.u32, 8), list);
+  }
+  __imp__sub_82351750(ctx, base);
+}
+
+// Research: sub_823518A8(sender), the same kind of loop for a page's close (its listeners post kind 3).
+REX_HOOK_RAW(sub_823518A8) {
+  if (REXCVAR_GET(graw_log_menu_events)) {
+    REXLOG_INFO("[graw] close listeners of {:08X} (words {:08X} {:08X}) from {:08X} chain{}", ctx.r3.u32,
+                REX_LOAD_U32(ctx.r3.u32), REX_LOAD_U32(ctx.r3.u32 + 4), uint32_t(ctx.lr),
+                GuestChain(base, ctx.r1.u32, 10));
+  }
+  __imp__sub_823518A8(ctx, base);
+}
+
 // sub_821B8390(list r3, event r4): adds a 16-byte event {kind, ?, id, parameter} to the script's event list at
 // 0x8266B3DC (read by natives 0x5BE count, 0x5BF kind, 0x93E id, 0x5C1 parameter). Kind 12 / 13: pad button
 // down / up (sub_8216E6A0 / sub_8216E728), id = button (0x2F A, 0x30 B). Research log.
@@ -794,6 +1024,8 @@ REX_HOOK_RAW(sub_821B8390) {
     if (g_pc.tag) {
       g_pc.mode = PcPage::Mode::kCategories;
       g_pc.focus = g_pc.focus_at_button = 0;
+      g_pc.first = g_pc.cat_first = 0;
+      graw::BeginSettings();  // changes wait for Apply
       SetTitle(ctx, base, u"PC settings", &g_pc.stock_title);
       ShowPcPage(ctx, base);
       REXLOG_INFO("[graw] PC SETTINGS: opened on the game's Options page");

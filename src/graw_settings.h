@@ -1,9 +1,12 @@
-// PC SETTINGS for the game's own menu pages (graw_campaign_settings / graw_pc_menu draw them with the game's
+// PC SETTINGS for the game's own menu pages (graw_campaign_hooks / graw_pc_menu draw them with the game's
 // rows): the settings, as categories of rows with a label and a value, and a step to the next or previous
-// value that applies at once and is saved. Behind it: the SDK's SettingsModel (values and applying, no
-// drawing) and a few of the port's own settings (cvars). Any thread; the model is used on the UI thread.
+// value. While the pages are open (BeginSettings .. EndSettings) a change is held until Apply: the pages ask
+// "Apply these settings?" with the game's own question popup. Behind it: the SDK's SettingsModel (values and
+// applying, no drawing; HoldChanges / ApplyChanges / RevertChanges) and a few of the port's own settings
+// (cvars), held the same way. Any thread; the model is used on the UI thread.
 #pragma once
 
+#include <filesystem>
 #include <functional>
 #include <string>
 #include <vector>
@@ -16,22 +19,43 @@ namespace graw {
 
 // Set by the app once its window exists (nullptr to clear). run_in_ui runs a task on the UI thread.
 void SetSettingsModel(rex::ui::SettingsModel* model, std::function<void(std::function<void()>)> run_in_ui);
+// The shipped settings file (graw.toml next to the program): Restore defaults takes the port's rows' values from
+// it (mnk_mode = true there), else the cvar's built-in default.
+void SetSettingsDefaults(const std::filesystem::path& path);
 
 struct SettingRow {
   std::string label;
-  std::string value;  // the choice shown
+  std::string value;  // the choice shown (the pending one while held)
   std::string help;
-  bool locked = false;  // shown, not changeable here (key bindings: PC SETTINGS > CONTROLS later)
+  bool locked = false;   // shown, not changeable here (key bindings)
+  bool changed = false;  // differs from what is applied (not applied yet)
+  bool restart = false;  // takes effect the next time the game starts
 };
 
 // The categories, in order ("Display", "Graphics", "Performance", "Audio", "Controls").
 const std::vector<std::string>& SettingCategories();
 // The rows of a category, as they stand now.
 std::vector<SettingRow> SettingRows(int category);
-// Moves row `row` of `category` by `delta` choices (wraps), applies it and saves. False if it can't change.
+// Moves row `row` of `category` by `delta` choices (wraps). Held until ApplySettings while the pages are
+// open, else applied and saved at once. False if it can't change.
 bool StepSetting(int category, int row, int delta);
-// "Label: Value", as the game's own option rows read ("Music: ON").
+// "Label: Value", as the game's own option rows read ("Music: ON"); a changed row ends with " *".
 std::string SettingText(const SettingRow& row);
+
+// The pages opened / closed: changes are held from BeginSettings until ApplySettings or RevertSettings.
+void BeginSettings();
+void EndSettings();
+bool HasPendingChanges();
+// Applies every held change (live where it can be) and saves them.
+void ApplySettings();
+// Puts the applied settings back ("No" on leaving with changes).
+void RevertSettings();
+// Every setting to its default (the key bindings stay), applied and saved.
+void RestoreDefaultSettings();
+// The held changes that still need a restart, and why ("" if none): for the question's message.
+std::string PendingRestartText();
+// The same, short: "Restart needed: Internal resolution." ("" if none).
+std::string PendingRestartShort();
 
 // Test switch graw_settings_overlay (off): PC settings opens the SDK's settings overlay instead of the game's
 // own pages. Never for players.

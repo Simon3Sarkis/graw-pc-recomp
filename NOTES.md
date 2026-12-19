@@ -751,3 +751,45 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     - **Not done yet:** the front end's button bar shows only "A Accept" (the game's own; a B Back entry needs
       its bar call, not found yet); key binds are shown, not changeable in the pages (a key capture needs a
       window key listener while the game's input is held); texts are English.
+
+44. **PC SETTINGS part B: changes wait for Apply, Yes / No questions, Restore defaults (2026-12-19, coordinator:
+    Forza 3's clean `settings-model` commits; runs ask1-3, cask1-3, fap1-5, map1-4 under `_shared/locks/run.lock`,
+    RTX 4090).**
+    - **SDK** (branch `graw`): 9f207ebd (frame rate live) cherry-picked clean (4bc39fad); 53a5ff90 (the settings
+      model API: `HoldChanges`, `HasPendingChanges`, `ApplyChanges`, `RevertChanges`, `NeedsRestart`) taken with
+      its conflicts against GRAW's hand-merged 78938beb resolved for the new API (98b2c384: the old vector
+      snapshots and `ApplyChoices` gone; LauncherDialog uses the model's hold / apply / revert). 645f8180 skipped.
+    - **Shared part** (`graw_settings.*`): `BeginSettings` on opening the pages holds every change (the model's
+      rows with `HoldChanges(true)`, the port's own Controls rows in a pending list); a changed row shows " *";
+      `ApplySettings` sets the pending cvars, applies the model and saves; `RevertSettings` puts the old values
+      back; `EndSettings` (leaving any way) reverts what was not applied. `RestoreDefaultSettings`: the model's
+      defaults plus the port's rows from the shipped `graw.toml` (so keyboard and mouse stays on, as shipped),
+      key binds left as they are, then applied. Rows read only at the start ("(next start)") are listed in the
+      question: "X takes effect at the next start: the game reads it only when it starts."
+    - **Front end and multiplayer** (Red Storm, `graw_pc_menu.cpp`): the categories list ends with "Apply changes"
+      and "Restore defaults". X (on any PC page) or A on Apply changes asks "Apply Settings?" with the game's own
+      ACCEPT / CANCEL popup (style 2, its Yes / No, as "Leave Multiplayer?"); B on the categories with changes
+      asks the same ("CANCEL puts the old settings back."); Restore defaults asks "Restore Defaults?". No
+      changes: an OK note "No setting has changed." The answer comes to the listener's method 0 (ACCEPT) / 1
+      (CANCEL). Proofs fap5 (tests/input/fe_pc_apply.txt), map4 (tests/input/mp_pause_pc_apply.txt).
+    - **Campaign** (YETI, `graw_campaign_hooks.cpp`): the same rows on the game's own Options page; X is button
+      0x31 (measured, ask1). The questions are a page of the Options page itself: the title "Apply these
+      settings?" / "Restore the defaults?", the message on the top rows and Yes / No as the last two rows with
+      No focused (as the game's own Quit question). No on the leaving question puts the settings back and
+      closes the page as a B does: the menus' pad poll (`sub_8216E7B0`) is made to see B go down for user 0 on
+      one frame and up on the next (`sub_8212BF20` / `sub_8212C010`, "went down / up"), so the page closes as
+      with a real B (the close event's id is then 0, the script's own close). Proof cask3
+      (tests/input/camp_pc_ask.txt).
+    - **Choice kept as the console:** none of the stock menus change; the questions appear only in PC SETTINGS.
+      The campaign uses a question page, not the game's popup (see below); the front end and multiplayer use
+      the game's popup.
+    - **Tried and wrong:** a posted pick of Quit from the Options page to borrow the game's Quit popup (nothing
+      opens: the popup comes from the page data, ask1; its texts are set with native 0x933 `sub_82105108`, but
+      the native that opens it was not found); handing a B straight to the page managers (`sub_8216E6A0` /
+      `sub_8216E728`) outside the poll (the close notifiers ran, but the page stayed, cask1-2); opening the Red
+      Storm questions on the key's up (X's up doesn't come to the key-up method; fap3). The popup crashes in
+      fap3 / map1 were our own: `REX_STORE_U32(sp + 84 + 8 * i++, v)` names its address twice, so every second
+      stack argument (buttons 3 and 5) was stack garbage; fixed in `CallGuest`.
+    - **Not done yet:** the front end's button bar still shows only "A Accept" (no B Back or X Apply entry: its
+      bar call isn't found yet); key binds are shown, not changeable (GRAW 2's SDK 19f5d606 `CaptureNextKey`
+      can do the "press a key" step); texts are English.

@@ -29,7 +29,9 @@ Paris, 2006) into native Windows programs, built with a fork of the
   match load still takes long once.
 - 2x, 3x and 4K internal resolution look like 1x, and 120 and 144 Hz keep the game's speed.
 - PC SETTINGS and EXIT GAME are in the main menu and in the campaign and multiplayer pause menus. The
-  settings pages are the game's own menu pages, and every change takes effect at once.
+  settings pages are the game's own menu pages. Changes wait for Apply (X, or Apply changes), the game asks
+  before leaving with changes (No puts the old settings back), and Restore defaults asks first. Settings that
+  only take effect at the next start are named in the question.
 - A first start installs the game from your disc, prepares shaders and makes shortcuts.
 - Keyboard and mouse work, with keys after GRAW PC's ([docs/CONTROLS.md](docs/CONTROLS.md)), and the game
   switches between them and a controller by itself. Next: the mouse straight into the camera, and the mouse

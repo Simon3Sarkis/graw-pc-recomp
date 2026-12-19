@@ -45,6 +45,7 @@
 #define FN_RET0 sub_822536E8  // li r3,0; blr
 #define FN_RET0_ADDR 0x822536E8u
 #define FN_RET_ADDR 0x827BFED8u  // blr
+#define FN_RET sub_827BFED8
 #define FN_DIALOGS sub_8219A010
 #define FN_DIALOG sub_8219A848
 #define FN_ADD_ROW sub_822D3708
@@ -76,6 +77,7 @@ constexpr uint32_t kEmptyName = 0x8200A8F4;  // "" (the row template name the ga
 #define FN_RET0 sub_822C8800  // li r3,0; blr
 #define FN_RET0_ADDR 0x822C8800u
 #define FN_RET_ADDR 0x826CC860u  // blr
+#define FN_RET sub_826CC860
 #define FN_DIALOGS sub_8218C4F8
 #define FN_DIALOG sub_8218CD30
 #define FN_ADD_ROW sub_822D2110
@@ -110,6 +112,10 @@ namespace {
 constexpr int kStockRows = 3;  // Campaign, Multiplayer, Instant Action
 constexpr int kRowPcSettings = 3, kRowExitGame = 4;
 constexpr uint32_t kDialogExitGame = 0x45584954;  // dialog id (ours)
+// PC SETTINGS' questions (dialog ids of ours): "Apply these settings?" (X or Apply changes), the same on leaving
+// with changes (CANCEL puts the old settings back), Restore defaults, and a note with OK only.
+constexpr uint32_t kDialogApply = 0x41504C59, kDialogLeave = 0x4C454156, kDialogDefaults = 0x44464C54,
+                   kDialogNote = 0x4E4F5445;
 
 // Guest memory for the texts, their string objects ({1, characters}: the game's copies read +4 only),
 // and the popup's listener (an object whose method table points at two functions that return at once;
@@ -118,6 +124,7 @@ struct Guest {
   uint32_t pc_settings = 0, exit_game = 0, pc_settings_desc = 0, exit_game_desc = 0;
   uint32_t exit_title = 0, exit_message = 0, empty = 0;
   uint32_t listener = 0;
+  uint32_t ask = 0;  // the current question's title and message (string objects, 0x1000 bytes)
 };
 Guest g;
 std::once_flag g_once;
@@ -165,7 +172,12 @@ uint32_t CallGuest(PPCContext& ctx, uint8_t* base, void (*fn)(PPCContext&, uint8
   const uint32_t sp = (ctx.r1.u32 - 0x200) & ~15u;
   REX_STORE_U32(sp, ctx.r1.u32);  // back chain
   uint32_t i = 0;
-  for (uint32_t v : stack) REX_STORE_U32(sp + 84 + 8 * i++, v);
+  // (REX_STORE_U32 names its address twice: an i++ inside it skipped every second slot, so buttons 3 and 5 of
+  // the popup were stack garbage and some questions crashed: runs fap3, map1.)
+  for (uint32_t v : stack) {
+    const uint32_t at = sp + 84 + 8 * i++;
+    REX_STORE_U32(at, v);
+  }
   PPCRegister* r[] = {&ctx.r3, &ctx.r4, &ctx.r5, &ctx.r6, &ctx.r7, &ctx.r8, &ctx.r9, &ctx.r10};
   i = 0;
   for (uint32_t v : regs) r[i++]->u64 = v;
@@ -181,6 +193,25 @@ void ShowPopup(PPCContext& ctx, uint8_t* base, uint32_t id, uint32_t title, uint
   // sub_8218CD30(manager, id, title, message, listener, style, 0, button 1; stack: buttons 2-5).
   CallGuest(ctx, base, FN_DIALOG, {manager, id, title, message, g.listener, style, 0, g.empty},
             {g.empty, g.empty, g.empty, g.empty});
+}
+
+std::u16string ToGame(std::string_view text) {
+  std::u16string t;
+  for (unsigned char c : text) t.push_back(c >= 32 && c < 127 ? char16_t(c) : u'?');
+  return t;
+}
+
+// The game's question popup with texts of ours: style 2 = ACCEPT / CANCEL (its Yes / No, as in "Leave
+// Multiplayer?"), 3 = OK. The answer comes to the listener's method 0 (ACCEPT, OK) or 1 (CANCEL), r4 = id.
+void Ask(PPCContext& ctx, uint8_t* base, uint32_t id, std::string_view title, std::string_view message,
+         uint32_t style = 2) {
+  Setup(base);
+  if (!g.ask) g.ask = rex::Runtime::instance()->memory()->SystemHeapAlloc(0x1000);
+  uint32_t at = g.ask;
+  const uint32_t t = PutText(base, at, ToGame(title));
+  const uint32_t m = PutText(base, at, ToGame(message.substr(0, 700)));
+  REXLOG_INFO("[graw] PC SETTINGS: asks '{}' ({:08X})", title, id);
+  ShowPopup(ctx, base, id, t, m, style);
 }
 }  // namespace
 
@@ -206,7 +237,7 @@ PcMenu g_pc;
 uint32_t g_swallow_up = 0;  // a key whose down a PC page took: its up is not passed on (the pause menu closes on B up)
 uint32_t g_top_listener = 0;  // the top input listener of the last key down (the list accepts on the key's up)
 constexpr uint32_t kTextMainMenu = 0x05700369;  // "MAIN MENU" (the menu's init: text by id, then FN_TITLE)
-constexpr uint32_t kKeyLeft = 0x25, kKeyRight = 0x27, kKeyB = 0x30;  // A 0x2F (as the YETI menus' ids)
+constexpr uint32_t kKeyLeft = 0x25, kKeyRight = 0x27, kKeyB = 0x30, kKeyX = 0x31;  // A 0x2F (as YETI's ids)
 constexpr uint32_t kTagPcRow = 0x60;  // the pause menu's PC rows: tags 0x60 + row (the stock accept runs 0-4)
 
 uint32_t PcList(uint8_t* base) { return REX_LOAD_U32(g_pc.self + (g_pc.pause ? 52 : 44)); }
@@ -226,9 +257,16 @@ uint32_t GuestChars(uint8_t* base, int slot, const std::u16string& text) {
   return p;
 }
 
+// The categories page: the categories, then Apply changes and Restore defaults.
+int CategoryCount() { return int(graw::SettingCategories().size()); }
+int RowApply() { return CategoryCount(); }
+int RowDefaults() { return CategoryCount() + 1; }
+
 std::u16string PcRowText(int row) {
   if (g_pc.mode == PcMode::kCategories) {
     const auto& cats = graw::SettingCategories();
+    if (row == RowApply()) return graw::HasPendingChanges() ? u"Apply changes *" : u"Apply changes";
+    if (row == RowDefaults()) return u"Restore defaults";
     return row < int(cats.size()) ? ForGame(cats[row]) : u"";
   }
   return row < int(g_pc.rows.size()) ? ForGame(graw::SettingText(g_pc.rows[row])) : u"";
@@ -262,7 +300,7 @@ void ShowPcRows(PPCContext& ctx, uint8_t* base, int focus) {
                                                          : Upper(ForGame(graw::SettingCategories()[g_pc.category])));
   const uint32_t list = PcList(base);
   CallGuest(ctx, base, FN_CLEAR, {list});
-  int count = int(graw::SettingCategories().size());
+  int count = CategoryCount() + 2;
   if (g_pc.mode == PcMode::kCategory) {
     g_pc.rows = graw::SettingRows(g_pc.category);
     count = int(g_pc.rows.size());
@@ -282,18 +320,24 @@ std::u16string PcHelp(int row) {
         "Frame rate, frame pacing and how new shaders are built.",
         "Volume and speakers.",
         "Controller, keyboard and mouse: prompts, paddles, mouse camera and the keys."};
+    if (row == RowApply()) {
+      return graw::HasPendingChanges() ? u"Apply the changed settings (marked *). X does the same on any page."
+                                       : u"No setting has changed yet.";
+    }
+    if (row == RowDefaults()) return u"Every setting back to its default; the key bindings stay.";
     return row >= 0 && row < int(std::size(kHelp)) ? ForGame(kHelp[row]) : u"";
   }
   if (row < 0 || row >= int(g_pc.rows.size())) return u"";
   const auto& r = g_pc.rows[row];
   return ForGame(r.help + (r.locked ? "  (Shown only: change keys in graw.user.toml for now.)"
-                                    : "  Left / right: change."));
+                                    : "  Left / right: change, X: apply."));
 }
 
 void RebuildPauseMenu(PPCContext& ctx, uint8_t* base, uint32_t self);  // (multiplayer, below)
 
 void LeavePcMenu(PPCContext& ctx, uint8_t* base) {
   g_pc.mode = PcMode::kNone;
+  graw::EndSettings();
   const uint32_t list = PcList(base);
   if (g_pc.pause) {
     RebuildPauseMenu(ctx, base, g_pc.self);
@@ -312,8 +356,24 @@ void EnterPcMenu(PPCContext& ctx, uint8_t* base, uint32_t self, bool pause) {
   g_pc.pause = pause;
   g_pc.page = g_top_listener;
   g_pc.mode = PcMode::kCategories;
+  graw::BeginSettings();  // changes wait for Apply
   ShowPcRows(ctx, base, 0);
   if (!pause) CallGuest(ctx, base, FN_DESC, {self});
+}
+
+// The questions. Apply: "Apply these settings?" and what still needs a restart.
+std::string ApplyMessage(bool leaving) {
+  std::string m = "Apply these settings?";
+  if (leaving) m += " CANCEL puts the old settings back.";
+  if (const std::string r = graw::PendingRestartText(); !r.empty()) m += " " + r;
+  return m;
+}
+void AskApply(PPCContext& ctx, uint8_t* base, bool leaving) {
+  Ask(ctx, base, leaving ? kDialogLeave : kDialogApply, "Apply Settings?", ApplyMessage(leaving));
+}
+void ShowPcRowsHere(PPCContext& ctx, uint8_t* base) {
+  ShowPcRows(ctx, base, int16_t(REX_LOAD_U16(PcList(base) + 172)));
+  if (!g_pc.pause) CallGuest(ctx, base, FN_DESC, {g_pc.self});
 }
 
 // A on a PC row: a category opens, a setting moves to its next value.
@@ -327,6 +387,19 @@ void StepPcRow(PPCContext& ctx, uint8_t* base, int row, int delta) {
 
 void PcAccept(PPCContext& ctx, uint8_t* base, int row) {
   if (g_pc.mode == PcMode::kCategories) {
+    if (row == RowApply()) {
+      if (graw::HasPendingChanges()) {
+        AskApply(ctx, base, false);
+      } else {
+        Ask(ctx, base, kDialogNote, "Apply Settings", "No setting has changed.", 3);
+      }
+      return;
+    }
+    if (row == RowDefaults()) {
+      Ask(ctx, base, kDialogDefaults, "Restore Defaults?",
+          "Put every setting back to its default? The key bindings stay as they are.");
+      return;
+    }
     if (row < 0 || row >= int(graw::SettingCategories().size())) return;
     g_pc.mode = PcMode::kCategory;
     g_pc.category = row;
@@ -342,7 +415,10 @@ void PcAccept(PPCContext& ctx, uint8_t* base, int row) {
 // The main menu's rows: the 3 stock rows, then PC Settings and Exit Game.
 REX_HOOK_RAW(FN_ROWS) {
   const uint32_t self = ctx.r3.u32;
-  if (self == g_pc.self) g_pc.mode = PcMode::kNone;
+  if (self == g_pc.self && g_pc.mode != PcMode::kNone) {
+    g_pc.mode = PcMode::kNone;
+    graw::EndSettings();
+  }
   IMP_ROWS(ctx, base);
   if (!REXCVAR_GET(graw_pc_menu_rows)) return;
   Setup(base);
@@ -417,17 +493,22 @@ REX_HOOK_RAW(FN_KEY_DOWN) {
   }
   // Ours while the page that was on top when PC SETTINGS opened still is (a popup or the match: not).
   const bool ours = g_pc.mode != PcMode::kNone && top && top == g_pc.page;
-  if (!ours || (key != kKeyB && key != kKeyLeft && key != kKeyRight)) {
+  if (REXCVAR_GET(graw_log_menu_rows) && ours) REXLOG_INFO("[graw] PC SETTINGS: key {:X}", key);
+  if (!ours || (key != kKeyB && key != kKeyLeft && key != kKeyRight && key != kKeyX)) {
     g_top_listener = top;
     IMP_KEY_DOWN(ctx, base);
     return;
   }
   const int row = int16_t(REX_LOAD_U16(PcList(base) + 172));
   g_swallow_up = key;
-  if (key == kKeyB) {
+  if (key == kKeyX) {
+    if (graw::HasPendingChanges()) AskApply(ctx, base, false);
+  } else if (key == kKeyB) {
     if (g_pc.mode == PcMode::kCategory) {
       g_pc.mode = PcMode::kCategories;
       ShowPcRows(ctx, base, g_pc.category);
+    } else if (graw::HasPendingChanges()) {
+      AskApply(ctx, base, true);  // leaving with changes
     } else {
       LeavePcMenu(ctx, base);
     }
@@ -467,11 +548,48 @@ void RebuildPauseMenu(PPCContext&, uint8_t*, uint32_t) {}  // (no pause menu in 
 }  // namespace
 #endif
 
+// An answer to one of PC SETTINGS' questions (ACCEPT: yes).
+void PcAnswer(PPCContext& ctx, uint8_t* base, uint32_t id, bool yes) {
+  REXLOG_INFO("[graw] PC SETTINGS: answer {} to {:08X}", yes ? "ACCEPT" : "CANCEL", id);
+  if (g_pc.mode == PcMode::kNone) return;
+  switch (id) {
+    case kDialogApply:
+      if (yes) graw::ApplySettings();
+      ShowPcRowsHere(ctx, base);
+      break;
+    case kDialogLeave:
+      if (yes) {
+        graw::ApplySettings();
+      } else {
+        graw::RevertSettings();
+      }
+      LeavePcMenu(ctx, base);
+      break;
+    case kDialogDefaults:
+      if (yes) graw::RestoreDefaultSettings();
+      ShowPcRowsHere(ctx, base);
+      break;
+    default:
+      break;
+  }
+}
+
 REX_HOOK_RAW(FN_RET0) {
-  if (g.listener && ctx.r3.u32 == g.listener && ctx.r4.u32 == kDialogExitGame) {
-    graw::RequestExit();
+  if (g.listener && ctx.r3.u32 == g.listener) {
+    if (ctx.r4.u32 == kDialogExitGame) {
+      graw::RequestExit();
+    } else {
+      PcAnswer(ctx, base, ctx.r4.u32, true);
+    }
   }
   ctx.r3.u64 = 0;
+}
+
+// FN_RET (blr): methods 1-7 of our listener; method 1 = CANCEL.
+REX_HOOK_RAW(FN_RET) {
+  if (g.listener && ctx.r3.u32 == g.listener && ctx.r4.u32 != kDialogExitGame) {
+    PcAnswer(ctx, base, ctx.r4.u32, false);
+  }
 }
 
 // Research log (graw_log_menu_rows): every list row added (list, template) and labelled (row, text).
@@ -517,7 +635,10 @@ void RebuildPauseMenu(PPCContext& ctx, uint8_t* base, uint32_t self) {
 
 REX_HOOK_RAW(sub_821840B8) {
   const uint32_t self = ctx.r3.u32;
-  if (self == g_pc.self) g_pc.mode = PcMode::kNone;  // the game's own rebuild (after an action)
+  if (self == g_pc.self && g_pc.mode != PcMode::kNone) {  // the game's own rebuild (after an action)
+    g_pc.mode = PcMode::kNone;
+    graw::EndSettings();
+  }
   __imp__sub_821840B8(ctx, base);
   if (!REXCVAR_GET(graw_pc_menu_rows)) return;
   Setup(base);

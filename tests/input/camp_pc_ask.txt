@@ -1,0 +1,71 @@
+# Campaign (Training): PC SETTINGS changes wait for Apply (NOTES 44), on the game's own Options page. Pause > PC
+# settings: the categories (Apply changes, Restore defaults below them); Display, DOWN x4, A: FPS counter: FPS *
+# (held); X: the page asks "Apply these settings?" (Yes / No, No focused); UP, A: Yes, applied (the counter
+# shows). RIGHT: FPS + frame time *; B: the categories; B: the leaving question; A: No, the old setting back and
+# the page closes. PC settings again: DOWN x6 to Restore defaults (the list scrolls), A: its question; UP, A:
+# Yes (no counter); B: the pause menu.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+42000  press START 150
++2500  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  log A on PC settings
++0     press A 150
++2500  snap c01_categories
++0     log A on Display
++0     press A 150
++1500  press DOWN 120
++700   press DOWN 120
++700   press DOWN 120
++700   press DOWN 120
++1000  log A on row 5: held
++0     press A 150
++2000  snap c02_held
++0     log X: Apply these settings?
++0     press X 150
++2000  snap c03_question
++0     log UP, A: Yes
++0     press UP 120
++1000  press A 150
++2500  snap c04_applied
++0     log RIGHT: held again
++0     press DOWN 120
++700   press RIGHT 150
++2000  snap c05_held_again
++0     log B: the categories
++0     press B 150
++2500  snap c06_categories_pending
++0     log B: the leaving question
++0     press B 150
++2500  snap c07_leave_question
++0     log A: No
++0     press A 150
++3000  snap c08_closed_reverted
++0     log A on PC settings again
++0     press A 150
++2500  press DOWN 120
++700   press DOWN 120
++700   press DOWN 120
++700   press DOWN 120
++700   press DOWN 120
++700   press DOWN 120
++1500  snap c09_restore_row
++0     log A: Restore the defaults?
++0     press A 150
++2000  snap c10_defaults_question
++0     log UP, A: Yes
++0     press UP 120
++1000  press A 150
++2500  snap c11_defaults
++0     log B: the pause menu
++0     press B 150
++2500  snap c12_pause
++1000  log done
++500   quit

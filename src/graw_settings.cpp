@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <chrono>
 #include <future>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <string_view>
@@ -14,6 +15,7 @@
 #include <rex/cvar.h>
 #include <rex/logging.h>
 #include <rex/ui/overlay/launcher_overlay.h>
+#include <toml++/toml.hpp>
 
 REXCVAR_DEFINE_BOOL(graw_settings_overlay, false, "GRAW/Debug",
                     "Test only: PC settings opens the SDK's settings overlay instead of the game's own pages");
@@ -27,6 +29,32 @@ using ModelRow = rex::ui::SettingsModel::Row;
 std::mutex g_mutex;
 rex::ui::SettingsModel* g_model = nullptr;
 std::function<void(std::function<void()>)> g_run_in_ui;
+
+// While the pages are open: changes held until Apply. The model holds its own (HoldChanges); the port's cvar
+// rows are held here, cvar -> value. g_applied: the model's choices as last applied (for "changed").
+std::mutex g_held_mutex;
+bool g_held = false;
+std::map<std::string, std::string> g_pending_cvars;
+std::vector<std::pair<std::string, int>> g_applied;
+std::filesystem::path g_defaults_path;
+
+// A cvar's shipped default: its value in the shipped settings file, else the built-in one.
+std::string ShippedDefault(const char* cvar) {
+  if (!g_defaults_path.empty()) {
+    try {
+      const toml::table t = toml::parse_file(g_defaults_path.string());
+      if (const toml::node* n = t.get(cvar)) {
+        if (auto b = n->value<bool>()) return *b ? "true" : "false";
+        if (auto i = n->as_integer()) return std::to_string(i->get());
+        if (auto d = n->value<double>()) return std::to_string(*d);
+        if (auto str = n->value<std::string>()) return *str;
+      }
+    } catch (const std::exception&) {
+    }
+  }
+  const auto* info = rex::cvar::GetFlagInfo(cvar);
+  return info ? info->default_value : std::string();
+}
 
 // Runs `task` on the UI thread and waits for it (two seconds at most: the game never hangs on it).
 bool InUi(std::function<void()> task) {
@@ -149,8 +177,21 @@ std::vector<ModelRow> ModelRows(const char* page) {
   return rows;
 }
 
+std::string CvarValue(const char* cvar) {
+  {
+    std::lock_guard lock(g_held_mutex);
+    if (auto it = g_pending_cvars.find(cvar); it != g_pending_cvars.end()) return it->second;
+  }
+  return rex::cvar::GetFlagByName(cvar);
+}
+
+bool CvarPending(const char* cvar) {
+  std::lock_guard lock(g_held_mutex);
+  return g_pending_cvars.count(cvar) != 0;
+}
+
 int CvarIndex(const CvarRow& c) {
-  const std::string value = rex::cvar::GetFlagByName(c.cvar);
+  const std::string value = CvarValue(c.cvar);
   for (size_t i = 0; i < c.choices.size(); ++i) {
     if (SameValue(value, c.choices[i].second)) return int(i);
   }
@@ -167,10 +208,15 @@ std::string KeysText(std::string keys) {
 void Save() {
   rex::ui::SettingsModel* model = Model();
   if (!model) return;
-  InUi([model]() {
-    const auto snapshot = model->TakeSnapshot();
-    model->ApplyChoices(snapshot);
-  });
+  InUi([model]() { model->SaveAll(); });
+}
+
+int AppliedIndex(const std::string& key) {
+  std::lock_guard lock(g_held_mutex);
+  for (const auto& [k, index] : g_applied) {
+    if (k == key) return index;
+  }
+  return -1;
 }
 
 }  // namespace
@@ -179,6 +225,11 @@ void SetSettingsModel(rex::ui::SettingsModel* model, std::function<void(std::fun
   std::lock_guard lock(g_mutex);
   g_model = model;
   g_run_in_ui = std::move(run_in_ui);
+}
+
+void SetSettingsDefaults(const std::filesystem::path& path) {
+  std::lock_guard lock(g_held_mutex);
+  g_defaults_path = path;
 }
 
 const std::vector<std::string>& SettingCategories() {
@@ -199,7 +250,13 @@ std::vector<SettingRow> SettingRows(int category) {
     r.help = m.help;
     if (m.key == "resolution") r.label = "Internal resolution";
     r.value = m.index >= 0 && m.index < int(m.choices.size()) ? m.choices[m.index] : std::string();
+    r.restart = m.restart;
     if (m.restart) r.value += " (next start)";
+    {
+      std::lock_guard lock(g_held_mutex);
+      r.changed = g_held && !g_applied.empty();
+    }
+    if (r.changed) r.changed = AppliedIndex(m.key) != m.index;
     rows.push_back(std::move(r));
   }
   if (category == kControls) {
@@ -212,6 +269,7 @@ std::vector<SettingRow> SettingRows(int category) {
         r.locked = true;
       } else {
         r.value = c.choices[CvarIndex(c)].first;
+        r.changed = CvarPending(c.cvar);
       }
       rows.push_back(std::move(r));
     }
@@ -231,12 +289,17 @@ bool StepSetting(int category, int row, int delta) {
     if (!model) return false;
     const std::string key = m.key;
     bool ok = false;
-    InUi([model, key, index, &ok]() {
-      const auto applied = model->TakeSnapshot();
-      ok = model->Choose(key, index);
-      if (ok) model->ApplyChoices(applied);
+    bool held = false;
+    {
+      std::lock_guard lock(g_held_mutex);
+      held = g_held;
+    }
+    InUi([model, key, index, held, &ok]() {
+      ok = model->Choose(key, index);  // held: only the choice (HoldChanges)
+      if (ok && !held) model->SaveAll();
     });
-    REXLOG_INFO("[graw] PC SETTINGS: {} -> {} ({})", key, index < n ? m.choices[index] : "?", ok ? "applied" : "not applied");
+    REXLOG_INFO("[graw] PC SETTINGS: {} -> {} ({})", key, index < n ? m.choices[index] : "?",
+                !ok ? "can't change" : held ? "held until Apply" : "applied");
     return ok;
   }
   if (category != kControls) return false;
@@ -247,17 +310,143 @@ bool StepSetting(int category, int row, int delta) {
   if (c.choices.empty()) return false;  // a key binding: shown only
   const int n = int(c.choices.size());
   const int index = ((CvarIndex(c) + delta) % n + n) % n;
+  {
+    std::lock_guard lock(g_held_mutex);
+    if (g_held) {
+      if (SameValue(rex::cvar::GetFlagByName(c.cvar), c.choices[index].second)) {
+        g_pending_cvars.erase(c.cvar);
+      } else {
+        g_pending_cvars[c.cvar] = c.choices[index].second;
+      }
+      REXLOG_INFO("[graw] PC SETTINGS: {} -> {} (held until Apply)", c.cvar, c.choices[index].second);
+      return true;
+    }
+  }
   rex::cvar::SetFlagByName(c.cvar, c.choices[index].second);
   Save();
   REXLOG_INFO("[graw] PC SETTINGS: {} -> {}", c.cvar, c.choices[index].second);
   return true;
 }
 
+void BeginSettings() {
+  rex::ui::SettingsModel* model = Model();
+  auto applied = std::make_shared<std::vector<std::pair<std::string, int>>>();
+  if (model) {
+    InUi([model, applied]() {
+      model->HoldChanges(true);
+      *applied = model->TakeSnapshot();
+    });
+  }
+  std::lock_guard lock(g_held_mutex);
+  g_held = true;
+  g_pending_cvars.clear();
+  g_applied = std::move(*applied);
+  REXLOG_INFO("[graw] PC SETTINGS: changes held until Apply");
+}
+
+void EndSettings() {
+  if (HasPendingChanges()) RevertSettings();  // (the pages ask first; nothing held is left half-applied)
+  rex::ui::SettingsModel* model = Model();
+  if (model) InUi([model]() { model->HoldChanges(false); });
+  std::lock_guard lock(g_held_mutex);
+  g_held = false;
+  g_pending_cvars.clear();
+  g_applied.clear();
+}
+
+bool HasPendingChanges() {
+  {
+    std::lock_guard lock(g_held_mutex);
+    if (!g_held) return false;
+    if (!g_pending_cvars.empty()) return true;
+  }
+  rex::ui::SettingsModel* model = Model();
+  if (!model) return false;
+  bool pending = false;
+  InUi([model, &pending]() { pending = model->HasPendingChanges(); });
+  return pending;
+}
+
+void ApplySettings() {
+  std::map<std::string, std::string> cvars;
+  {
+    std::lock_guard lock(g_held_mutex);
+    cvars.swap(g_pending_cvars);
+  }
+  for (const auto& [cvar, value] : cvars) rex::cvar::SetFlagByName(cvar, value);
+  rex::ui::SettingsModel* model = Model();
+  auto applied = std::make_shared<std::vector<std::pair<std::string, int>>>();
+  if (model) {
+    InUi([model, applied]() {
+      model->ApplyChanges();  // live where it can be, then saved (the port's cvars too)
+      *applied = model->TakeSnapshot();
+    });
+  }
+  std::lock_guard lock(g_held_mutex);
+  g_applied = std::move(*applied);
+  REXLOG_INFO("[graw] PC SETTINGS: changes applied ({} of the port's own)", cvars.size());
+}
+
+void RevertSettings() {
+  {
+    std::lock_guard lock(g_held_mutex);
+    g_pending_cvars.clear();
+  }
+  rex::ui::SettingsModel* model = Model();
+  if (model) InUi([model]() { model->RevertChanges(); });
+  REXLOG_INFO("[graw] PC SETTINGS: changes put back");
+}
+
+void RestoreDefaultSettings() {
+  {
+    std::lock_guard lock(g_held_mutex);
+    g_pending_cvars.clear();
+    for (const CvarRow& c : ControlsCvarRows()) {
+      if (c.choices.empty()) continue;  // the key bindings stay
+      const std::string value = ShippedDefault(c.cvar);
+      if (!value.empty() && !SameValue(rex::cvar::GetFlagByName(c.cvar), value)) g_pending_cvars[c.cvar] = value;
+    }
+  }
+  rex::ui::SettingsModel* model = Model();
+  if (model) InUi([model]() { model->RestoreDefaults(); });  // held: the choices only
+  REXLOG_INFO("[graw] PC SETTINGS: defaults");
+  ApplySettings();
+}
+
+namespace {
+std::string PendingRestartList() {
+  std::vector<std::string> names;
+  for (int cat = 0; cat < int(std::size(kCategories)); ++cat) {
+    for (const SettingRow& r : SettingRows(cat)) {
+      if (r.changed && r.restart) names.push_back(r.label);
+    }
+  }
+  std::string list;
+  for (size_t i = 0; i < names.size(); ++i) {
+    list += (i == 0 ? "" : i + 1 == names.size() ? " and " : ", ") + names[i];
+  }
+  return list;
+}
+}  // namespace
+
+std::string PendingRestartShort() {
+  const std::string list = PendingRestartList();
+  return list.empty() ? std::string() : "Restart needed: " + list + " (read when the game starts).";
+}
+
+std::string PendingRestartText() {
+  const std::string list = PendingRestartList();
+  if (list.empty()) return {};
+  const bool one = list.find(',') == std::string::npos && list.find(" and ") == std::string::npos;
+  return list + (one ? " takes" : " take") + " effect at the next start: the game reads " + (one ? "it" : "them") +
+         " only when it starts.";
+}
+
 bool SettingsOverlayForTests() { return REXCVAR_GET(graw_settings_overlay); }
 
 std::string SettingText(const SettingRow& row) {
   if (row.value.empty()) return row.label;
-  return row.label + ": " + row.value;
+  return row.label + ": " + row.value + (row.changed ? " *" : "");
 }
 
 }  // namespace graw

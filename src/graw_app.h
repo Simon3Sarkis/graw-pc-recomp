@@ -132,6 +132,7 @@ class GrawApp : public rex::ReXApp {
       auto* gs = runtime() ? runtime()->graphics_system() : nullptr;
       return gs && gs->RequestContextReset();
     };
+    graw::SetSettingsDefaults(config.defaults_path);  // Restore defaults: the shipped values of the port's rows
     settings_model_ = std::make_unique<rex::ui::SettingsModel>(w, std::move(config));
     graw::SetSettingsModel(settings_model_.get(), [this](std::function<void()> task) {
       app_context().CallInUIThreadDeferred(std::move(task));
