@@ -24,4 +24,8 @@ REXCVAR_DEFINE_BOOL(graw_mp_host_half_pixel_offset, false, "GRAW",
 
 REXCVAR_DEFINE_DOUBLE(graw_wide_aspect_test, 0.0, "GRAW/Debug",
                       "Multiplayer test: draw the world for this picture shape (e.g. 2.3704 for 21:9) with more "
-                      "at the sides (Hor+); 0 = off. The 2D layer is not placed yet (stretched)");
+                      "at the sides (Hor+); 0 = off. The match HUD follows with graw_mp_wide_hud; menus and "
+                      "the front end are not placed yet (stretched)");
+REXCVAR_DEFINE_BOOL(graw_mp_wide_hud, true, "GRAW",
+                    "Multiplayer on a wide picture (graw_wide_aspect_test): the match HUD at its own shape, its "
+                    "corners at the picture's sides (off = stretched with the picture)");

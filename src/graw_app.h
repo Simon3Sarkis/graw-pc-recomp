@@ -55,6 +55,7 @@ REXCVAR_DECLARE(std::string, graw_launched_input_script);
 REXCVAR_DECLARE(bool, graw_relaunch);
 REXCVAR_DECLARE(std::string, graw_mp_centroid_patterns);
 REXCVAR_DECLARE(double, graw_wide_aspect_test);
+REXCVAR_DECLARE(bool, graw_mp_wide_hud);
 
 namespace graw {
 
@@ -169,6 +170,17 @@ class GrawApp : public rex::ReXApp {
       if (wide > 16.0 / 9.0 + 0.01) {
         rex::cvar::SetFlagByName("draw_resolution_scale_x_factor", std::to_string(wide / (16.0 / 9.0)));
         rex::cvar::SetFlagByName("present_display_aspect", std::to_string(wide));
+        // The HUD at its own shape, its corners at the picture's sides (NOTES 51, wide_mp219h): the HUD's
+        // shader C2BAA63F (screen pixels) with its four pixel shaders, mode r, depth on too (the HUD's draws
+        // test depth; the team's markers in the world use other pixel shaders and stay where the world is).
+        if (REXCVAR_GET(graw_mp_wide_hud)) {
+          rex::cvar::SetFlagByName("ui_squeeze_vs",
+                                   "C2BAA63F38182E9F/9567C79307ACC6F5:r,C2BAA63F38182E9F/46E16128D157D50B:r,"
+                                   "C2BAA63F38182E9F/891FE2310533D068:r,C2BAA63F38182E9F/E2E92E827728FCF0:r");
+          rex::cvar::SetFlagByName("ui_squeeze_x", std::to_string((16.0 / 9.0) / wide));
+          rex::cvar::SetFlagByName("ui_squeeze_depth_off_only", "false");
+          rex::cvar::SetFlagByName("ui_wide_hud", "true");
+        }
       }
     }
     // Shaders and pipelines from the recipe, before the shader cache loads (graw_shader_prep.cpp).

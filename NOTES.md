@@ -1129,6 +1129,17 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         panel centred) over the Hor+ world; the team's diamond markers stay on the soldiers. Left: the HUD's frame
         and corner boxes stay in the middle 16:9 (`ui_wide_hud` needs where each draw lands: the shader's own
         transform, from `dump_shaders` in nprobe1).
+      - C2BAA63F's code (nprobe1's dump): `oPos = position` (x y z 1 from the vertex buffer), colour and one
+        texture coordinate: the positions are the frame's pixels; the draws' VTE control is 0x400 (no viewport
+        scale or offset). **SDK 74b09748**: mode r places a draw for `ui_wide_hud` / `ui_wide_fill` by its x
+        through the viewport scale and offset when enabled, in frame units, and moves it by frame half-widths.
+      - **wide_mp219h (frozen build day11, the same with `ui_wide_hud`): the HUD's frame reaches the picture's
+        sides**, the Drone box and the stance icon sit in the left corners, the ammo box and the clock on the
+        right, the Setup Equipment panel stays in the middle; all at their own shape (present captures at 45, 75,
+        80 s). The name markers stay on their soldiers.
+      - **Now the default with a wide picture:** `graw_mp_wide_hud` (on; graw_app.h) sets those four SDK
+        settings when `graw_wide_aspect_test` is on (x = (16/9) / the shape). Check run wide_mp219i (no other
+        flags). Still stretched: the Start Menu and other menus over the match, the lobby and the front end.
     - Font: GRAW's disc has no TrueType file (GRAW 2's media\Ike.ttf has no match here); IKE01b exists only as
       the packed glyphs in magma.glb / Yeti.big (records "41 <char>" or "9E <char>", a few bytes each: a packed
       stream). Decoding needs the MAGMA font reader; not started.
