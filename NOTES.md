@@ -299,6 +299,10 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
   [-GameArgs @(...)]`: stages DLLs + settings + `game` junction next to the exes, runs with its own user-data
   folder `work/userdata/<run>`, follows a hand-over to the other exe, stops only its own processes, copies the
   logs to `work/runs/<run>*.log`, converts snaps to PNG (`work/snaps/<run>/`).
+- Every game run goes under the shared run lock: `.\tools\run_locked.ps1 -What "<what>" -Block { & .\tools\run.ps1 ... }`
+  follows `_shared/locks/queue.txt` (a wait file `locks/wait/graw.txt` while waiting, the lock only when it is free and
+  no older wait file exists, a fresh wait file each time so a released lock goes to whoever waited longest; at most
+  ~15 min a hold).
 - Presented frames without a script: `-GameArgs @('--present_capture_interval_ms=5000')`.
 - Debug logs (off by default): `--graw_log_shader_compile=true`, `--graw_log_xmemalloc=true`,
   `--graw_log_save_flow=true` (campaign keyboard native), `--trace_imports=true` (every kernel/XAM call; logs
