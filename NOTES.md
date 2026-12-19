@@ -1119,6 +1119,11 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         sub_821879B8 / sub_82189C70 < sub_82180A68 / sub_82189948 < sub_82181C08 / sub_821A5110 < sub_8217FF90 <
         sub_821F3680. Next (vsw1): `graw_find_vs_shadow` finds the projection in the shadow at a draw and watches
         who writes it there (the SetVertexShaderConstantF caller, from the game's camera code).
+      - **vsw2** (frozen build day23): sub_824D8C38's shadows are 40024100 (vertex, first register 0x4000) and
+        40025100 (pixel, 0x4400), whole-file masks first, then per draw (e.g. E000001C00000001: registers 0-11,
+        108-119, 252-255); but in 34000 copies the projection pair was never in the vertex shadow, and from
+        BF200000 up the pair shows only in more ring copies (each after a row ending 0 0 0 1: c4 follows a
+        world-view row block). Next (vsw3): log what c0-c11 of the shadow hold at the copies.
       - **Campaign keyboard prompts, pfind1** (frozen build day19, title menu, `graw_find_wide`, which now logs
         the bytes around each hit): the prompt words are in a little-endian UTF-16 table in the heap ("...Back,
         Select, Accept, Ca(ncel)" at 4000EAF0; other tables hold "Select weapon", "Select teammate", "Back to

@@ -1226,9 +1226,21 @@ REX_HOOK_RAW(sub_824D8C38) {
   if (g_find_vs_shadow.load(std::memory_order_relaxed)) {
     const uint32_t shadow = ctx.r6.u32, first = ctx.r5.u32, lr = uint32_t(ctx.lr);
     static int seen = 0;
-    if (seen < 12 || seen % 2000 == 0)
-      REXLOG_INFO("[graw] vs shadow: copy {} shadow {:08X} first {} mask {:016X} lr {:08X}", seen, shadow, first,
-                  ctx.r4.u64, lr);
+    if (seen < 12 || seen % 2000 == 0) {
+      // What the first 12 registers hold (c4 .. c7: the projection by the draw log).
+      std::string regs;
+      for (uint32_t r = 0; r < 12; ++r) {
+        regs += fmt::format(" c{}:", r);
+        for (uint32_t k = 0; k < 4; ++k) {
+          const uint32_t bits = REX_LOAD_U32(shadow + r * 16 + k * 4);
+          float v;
+          std::memcpy(&v, &bits, 4);
+          regs += fmt::format(" {:.4g}", v);
+        }
+      }
+      REXLOG_INFO("[graw] vs shadow: copy {} shadow {:08X} first {} mask {:016X} lr {:08X}{}", seen, shadow, first,
+                  ctx.r4.u64, lr, shadow == 0x40024100u ? regs : std::string());
+    }
     ++seen;
     for (uint32_t o = 0; o + 24 <= 512 * 16; o += 4) {
       const uint32_t x = REX_LOAD_U32(shadow + o), y = REX_LOAD_U32(shadow + o + 20);
