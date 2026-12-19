@@ -20,3 +20,7 @@ REXCVAR_DEFINE_BOOL(graw_mp_host_half_pixel_offset, false, "GRAW",
                     "SDK's edge fill, as at 1x; the host-pixel offset left the last host row and column of the "
                     "bloom pass unwritten and its blur spread old memory into coloured noise along the bottom "
                     "and right edges (NOTES 37). The campaign keeps the SDK default (no seams at its tile edges).");
+
+REXCVAR_DEFINE_DOUBLE(graw_wide_aspect_test, 0.0, "GRAW/Debug",
+                      "Multiplayer test: draw the world for this picture shape (e.g. 2.3704 for 21:9) with more "
+                      "at the sides (Hor+); 0 = off. The 2D layer is not placed yet (stretched)");
