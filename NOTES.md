@@ -1125,6 +1125,11 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         menu"); the pages' widgets hold their own big-endian copy inline after a 16-byte header (5D428E30
         "Select", 5D4297C0, 5D429AF0; 5D4588D0 "Select Weapon"). Next (prw1): a read watch on the table's
         "Select" while Difficulty selection opens, for the code that copies a word into a page.
+      - **prw1** (frozen build day22): only our own search read that table; opening Difficulty selection read
+        nothing there. The pages' copies are at the same places at the title and on Difficulty selection (every
+        page is loaded at once, its words from the page data), each pointed to by its widget (5D428DF4 ->
+        5D428E30). Next (ppoke1): those copies overwritten in place by a word of the same length (`graw_poke_text`):
+        which bar changes, and is the new text drawn?
       - **ymenu1's yaw search** (636 MB, turns of about 0.2 rad): after 5 looks 178 places; the ones that follow
         the yaw one for one are 6 floats at 5E37F76C.. (x -0.996, at level +0.046; pairs 0x30 apart) and one on a
         stack (7018ED60); others are big numbers (14000-71000, x 355-800: not angles) and GPU memory. Next

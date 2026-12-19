@@ -613,6 +613,30 @@ void RotateZ(std::string_view args) {
 REXCVAR_DEFINE_COMMAND_ARGS(graw_rotate_z, RotateZ, "GRAW/Debug",
                             "Turn 3-vectors about z: <address>,<count>,<hex stride>,<radians> (test only)");
 
+// graw_poke_text <address>,<text>: writes the text there as big-endian UTF-16 with its 0 ('_' for a space; the
+// address as graw_peek's), to see whether a page redraws a widget's text (test only).
+namespace {
+void PokeText(std::string_view args) {
+  auto* runtime = rex::Runtime::instance();
+  const size_t comma = args.find(',');
+  if (!runtime || comma == std::string_view::npos) return;
+  uint8_t* base = runtime->virtual_membase();
+  const uint32_t address = ResolveAddr(base, std::string(args.substr(0, comma)));
+  if (!address) return;
+  const std::string_view text = args.substr(comma + 1);
+  uint32_t at = address;
+  for (char c : text) {
+    base[at++] = 0;
+    base[at++] = uint8_t(c == '_' ? ' ' : c);
+  }
+  base[at++] = 0;
+  base[at++] = 0;
+  REXLOG_INFO("[graw] poke text {:08X}: '{}'", address, std::string(text));
+}
+}  // namespace
+REXCVAR_DEFINE_COMMAND_ARGS(graw_poke_text, PokeText, "GRAW/Debug",
+                            "Write big-endian UTF-16 text: <address>,<text> ('_' = space; test only)");
+
 // graw_watch <address>,<hex length>: the SDK's write watch (debug_watch_guest_file) on that address (P, *P+O or
 // **P+O), to find the code that writes a value found by peeking (test only).
 namespace {

@@ -1,0 +1,21 @@
+# Campaign keyboard prompts (NOTES 51): the page widgets' own copies of "Select" (prw1: 5D428E30, 5D4297C0,
+# 5D429AF0 at the title and on Difficulty selection), each overwritten in place by a word of the same length:
+# which bar's prompt changes, and does the page draw the new text?
+0      log campaign start
+7000   snap pp_title
++0     set graw_peek 5D428DE0,60
++0     set graw_peek 5D429770,60
++0     set graw_peek 5D429AA0,60
++0     set graw_poke_text 5D428E30,AAAAAA
++0     set graw_poke_text 5D4297C0,BBBBBB
++0     set graw_poke_text 5D429AF0,CCCCCC
++500   snap pp_title_poked
++500   press UP 120
++700   snap pp_title_moved
++300   press UP 120
++600   press UP 120
++800   press A 150
++4000  snap pp_difficulty
++500   press B 150
++3000  snap pp_back
++300   quit
