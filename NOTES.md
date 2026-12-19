@@ -542,9 +542,32 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       cloning a class-2 row (new key, y +60, up/down links), object count 8 -> 10, and then, because the script
       knows nothing of the new keys: (a) give them a label (hook the native the script's "set text" op calls, for
       our keys), (b) catch A on them (hook the native that reports the focused / pressed row to the script, for
-      our keys) and open the game's Quit popup with our message, as GRAW 2 does. Next step: find (a) and (b)
-      among the opcode handlers of 0x828F19A0 (log the opcodes run while the pause page opens and while A is
-      pressed on a row).
+      our keys) and open the game's Quit popup with our message, as GRAW 2 does.
+    - **Found since (runs qchain2-3, qnat1; debug switches `graw_log_texts` now logs each text's guest call
+      chain and the next 600 natives the script calls, `graw_log_script_calls` each new native path into the
+      script runner sub_820CA318):**
+      - Natives: the interpreter's "call native" step is sub_820D80F0(vm, instruction): native =
+        `*(vm + 4 * ((u16 at instruction & 0x1FFF) + 17))`, a switch on its signature (127 kinds), arguments
+        below the script stack top `*(vm + 8)`.
+      - **Set a row's text = native 0x940, sub_82104B40(handle, text)**: object = sub_821B7AD8(*(0x8264BA54),
+        handle); if its component (object+8) is type 2 (vtable +12 returns 2: the page's class-2 rows),
+        sub_8216E568(component, text); then sub_820CC288(*(0x828F1288), text) frees the script's copy. The
+        pause rows' handles are `0x000N0706`: N = 1 Statistics, 2 Tips, 3 Skip the training, 4 Restart mission,
+        5 Options, 6 Quit game (so very likely N = the row's place among the page's objects: new rows go at
+        the END of the object list, or the script's handles shift).
+      - Opening the pause menu and A on Quit game run NO script: the Quit popup opens from the page's data.
+        A on Options does: native path 821D8D78 > 821D0788 > 821D1ACC > 821E6800 > 821E80E4 > 820CA82C >
+        sub_820CA318 (r4 = script function 403396A4). So: Exit game = a copy of the Quit row (its popup comes
+        with it); PC settings = a copy of Options, its A caught in sub_821E6800 / sub_821E80E4 for its handle.
+    - **Plan:** (1) in the sub_8236CCB0 read hook, append two class-2 objects to page 1fc61893 (copies of the
+      Options and Quit rows' reads with new keys, y 160 + 52 * slot for 8 rows, focus links Options > PC
+      settings > Quit game > Exit game), object count 8 -> 10; (2) after the script sets Quit game's text
+      (hook sub_82104B40, handle 0x00060706), call sub_8216E568 on the new rows' components with our UTF-16
+      text in a guest buffer of ours (check first what format sub_8216E568 takes: the copy sub_821037B0 makes);
+      (3) catch A on PC settings (handle 0x00070706 / 0x00080706 or by key) and open the SDK's PC SETTINGS
+      over the paused game, as the front end does; (4) Exit game: the Quit popup with our message while armed
+      (the popup's message is a class-8 text the script fills at load: find its setter as in (2)) and its Yes
+      closes the app instead of quitting to the menu.
     - Note on the run lock (`_shared/ORDER.md` Round 2, since 19:05): runs 36-38 did not take `run.lock`; other
       sessions may have run games at the same time. Counts (builds during play, brightness, HUD scores) don't
       depend on that; times may. The cold proof was repeated under the lock: NOTES 38, `quiet1`.

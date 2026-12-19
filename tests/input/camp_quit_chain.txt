@@ -1,0 +1,30 @@
+# Campaign (Training): pause, Quit game, its popup, with the text log on (graw_log_texts): the guest call chain
+# of the popup's texts shows the native that hands a picked row to the script (research, NOTES 39).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++6000  log pressing A on Normal
++0     press A 150
+42000  log pressing START to pause
++0     press START 150
++2500  snap pause
++0     press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  snap on_quit
++0     log pressing A on Quit game
++0     press A 150
++2500  snap quit_popup
++0     log pressing B
++0     press B 150
++2000  snap after_b
++0     log pressing DOWN then A on Options
++0     press UP 120
++800   press A 150
++2500  snap options
++1000  quit

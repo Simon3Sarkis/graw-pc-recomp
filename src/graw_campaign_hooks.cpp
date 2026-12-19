@@ -4,10 +4,12 @@
 // unless it is a written-down fix that makes the PC match the console (with its switch and evidence).
 
 #include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <cstdio>
 #include <map>
 #include <mutex>
+#include <set>
 #include <string>
 #include <string_view>
 
@@ -33,6 +35,20 @@ std::string GuestWide(uint8_t* base, uint32_t addr, size_t max = 64) {
     s.push_back(c < 0x80 ? char(c) : '?');
   }
   return s;
+}
+
+// Guest call chain from stack pointer sp: each frame's back chain at +0, its caller's saved LR at back - 8.
+std::string GuestChain(uint8_t* base, uint32_t sp, int max_frames) {
+  std::string chain;
+  uint32_t frame = sp;
+  for (int i = 0; i < max_frames && frame >= 0x40000000u && frame < 0x80000000u; ++i) {
+    const uint32_t back = REX_LOAD_U32(frame);
+    // The outermost frame's back chain is the stack's end (64 KB aligned, not mapped past it).
+    if (back <= frame || back - sp > 0x100000u || !(back & 0xFFFFu)) break;
+    chain += fmt::format(" {:08X}", REX_LOAD_U32(back - 8));
+    frame = back;
+  }
+  return chain;
 }
 
 // graw_dump_physical <hex physical address>,<hex length>: writes guest physical memory to
@@ -92,11 +108,30 @@ REX_HOOK_RAW(sub_8240A208) {
 REXCVAR_DEFINE_BOOL(graw_log_texts, false, "GRAW/Debug",
                     "Campaign: log every language-file text the game asks for (key, text, callers)");
 
+// Natives the script calls right after the pause rows' texts are fetched (graw_log_texts; research).
+std::atomic<int> g_native_log_left{0};
+
+// sub_820D80F0(vm r3, instruction r4): a script "call native" step. Native = *(vm + 4 * ((u16 at
+// instruction & 0x1FFF) + 17)); its arguments are the u32s below the script stack top *(vm + 8).
+REX_HOOK_RAW(sub_820D80F0) {
+  if (g_native_log_left.load(std::memory_order_relaxed) > 0) {
+    --g_native_log_left;
+    const uint32_t vm = ctx.r3.u32, insn = ctx.r4.u32;
+    const uint32_t index = REX_LOAD_U16(insn) & 0x1FFFu;
+    const uint32_t fn = REX_LOAD_U32(vm + 4 * (index + 17)), top = REX_LOAD_U32(vm + 8);
+    REXLOG_INFO("[graw] native {:04X} sub_{:08X} sig {:02X} stack {:08X} {:08X} {:08X} {:08X}", index, fn,
+                REX_LOAD_U8(insn + 3), REX_LOAD_U32(top - 4), REX_LOAD_U32(top - 8), REX_LOAD_U32(top - 12),
+                REX_LOAD_U32(top - 16));
+  }
+  __imp__sub_820D80F0(ctx, base);
+}
+
 // sub_821037B0(key): a text of the language file as a new big-endian UTF-16 copy (the same code as GRAW 2's
 // sub_822F3F40); reached through a pointer. Research log for the pause menu's rows.
 REX_HOOK_RAW(sub_821037B0) {
   const uint32_t key = ctx.r3.u32, lr = uint32_t(ctx.lr), sp = ctx.r1.u32;
   __imp__sub_821037B0(ctx, base);
+  if (REXCVAR_GET(graw_log_texts) && key == 0xBC2) g_native_log_left = 600;
   if (REXCVAR_GET(graw_log_texts)) {
     std::string key_text;
     if (key >= 0x40000000u && key < 0xA0000000u) {
@@ -106,9 +141,31 @@ REX_HOOK_RAW(sub_821037B0) {
         key_text.push_back(c >= 32 && c < 127 ? char(c) : '.');
       }
     }
-    REXLOG_INFO("[graw] text {:08X} '{}' -> '{}' lr {:08X} up {:08X}", key, key_text,
-                GuestWide(base, ctx.r3.u32, 48), lr, REX_LOAD_U32(REX_LOAD_U32(sp) - 8));
+    const std::string chain = GuestChain(base, sp, 24);
+    REXLOG_INFO("[graw] text {:08X} '{}' -> '{}' lr {:08X} chain{}", key, key_text,
+                GuestWide(base, ctx.r3.u32, 48), lr, chain);
   }
+}
+
+
+REXCVAR_DEFINE_BOOL(graw_log_script_calls, false, "GRAW/Debug",
+                    "Campaign: log each new native call chain into the YETI script runner (sub_820CA318), "
+                    "once per chain (research for the pause menu's rows)");
+
+// sub_820CA318: runs one script function (the interpreter at 0x820D5FB0 calls back into it for nested
+// calls). Research log only.
+REX_HOOK_RAW(sub_820CA318) {
+  if (REXCVAR_GET(graw_log_script_calls)) {
+    static std::mutex m;
+    static std::set<std::string> seen;
+    const std::string chain = fmt::format("{:08X}", uint32_t(ctx.lr)) + GuestChain(base, ctx.r1.u32, 10);
+    std::lock_guard<std::mutex> lock(m);
+    if (seen.insert(chain).second) {
+      REXLOG_INFO("[graw] script call r3 {:08X} r4 {:08X} r5 {:08X} r6 {:08X} chain {}", ctx.r3.u32,
+                  ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, chain);
+    }
+  }
+  __imp__sub_820CA318(ctx, base);
 }
 
 REXCVAR_DEFINE_STRING(graw_log_read_find, "", "GRAW/Debug",
