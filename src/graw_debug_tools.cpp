@@ -103,6 +103,8 @@ void FindFloats(std::string_view args) {
   const uint32_t window = v.size() > 2 ? uint32_t(v[2]) : 32;
   // A fourth number n >= 0: the n-th hit gets the SDK's write watch (debug_watch_guest_file), 4 bytes.
   const int arm = v.size() > 3 ? int(v[3]) : -1;
+  // A fifth number: start the search there (e.g. 0xBF100000, past the GPU ring's copies).
+  const uint64_t from = v.size() > 4 ? uint64_t(v[4]) : 0;
   uint32_t armed_at = 0;
   uint8_t* base = runtime->virtual_membase();
   auto read = [&](uint32_t addr) {
@@ -114,14 +116,14 @@ void FindFloats(std::string_view args) {
   };
   auto close_to = [](double x, double y) { return x == x && std::abs(x - y) <= 1e-4 * std::abs(y); };
   int hits = 0;
-  for (uint64_t r = 0; r < 0x100000000ull && hits < 40;) {
+  for (uint64_t r = from; r < 0x100000000ull && hits < 40;) {
     MEMORY_BASIC_INFORMATION mbi{};
     if (!VirtualQuery(base + r, &mbi, sizeof(mbi))) break;
     const uint64_t start = uint64_t(static_cast<uint8_t*>(mbi.BaseAddress) - base);
     const uint64_t end = std::min<uint64_t>(start + mbi.RegionSize, 0x100000000ull);
     r = end;
     if (mbi.State != MEM_COMMIT || (mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD)) || start >= 0xE0000000ull) continue;
-    for (uint64_t o = start; o + 4 <= end && hits < 40; o += 4) {
+    for (uint64_t o = std::max(start, from & ~3ull); o + 4 <= end && hits < 40; o += 4) {
       if (!close_to(read(uint32_t(o)), a)) continue;
       if (pair) {
         bool found = false;

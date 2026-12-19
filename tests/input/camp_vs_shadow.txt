@@ -10,4 +10,6 @@
 +500   set graw_find_vs_shadow 1
 +4000  stick R 1 0 300
 +3000  set graw_find_vs_shadow 1
-+4000  quit
++3000  set graw_find_floats 1.42902,2.54048,64,-1,0xBF200000
++3000  set graw_find_floats 1.42902,2.54048,64,-1,0xC0000000
++3000  quit

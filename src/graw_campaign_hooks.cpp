@@ -1225,7 +1225,12 @@ REXCVAR_DEFINE_COMMAND_ARGS(graw_find_vs_shadow, FindVsShadow, "GRAW/Debug",
 REX_HOOK_RAW(sub_824D8C38) {
   if (g_find_vs_shadow.load(std::memory_order_relaxed)) {
     const uint32_t shadow = ctx.r6.u32, first = ctx.r5.u32, lr = uint32_t(ctx.lr);
-    for (uint32_t o = 0; o + 24 <= 256 * 16; o += 4) {
+    static int seen = 0;
+    if (seen < 12 || seen % 2000 == 0)
+      REXLOG_INFO("[graw] vs shadow: copy {} shadow {:08X} first {} mask {:016X} lr {:08X}", seen, shadow, first,
+                  ctx.r4.u64, lr);
+    ++seen;
+    for (uint32_t o = 0; o + 24 <= 512 * 16; o += 4) {
       const uint32_t x = REX_LOAD_U32(shadow + o), y = REX_LOAD_U32(shadow + o + 20);
       if ((x & 0xFFFFFFF0u) != 0x3FB6EA10u || (y & 0xFFFFFFF0u) != 0x40229730u) continue;
       g_find_vs_shadow = false;
