@@ -524,3 +524,23 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       pixel shader with the patterns). Second start on that store (cold1_mp2): 0 compiles, 0 waits, worst frame
       74 ms. To improve later (SDK shader session): fewer patterns for the multiplayer program, or a setup step
       that compiles them ahead (GRAW 2's CaptureFrontEndBootShaders).
+39. **Campaign pause rows: where the labels come from (2026-12-18 night, owner's item 4, not done).**
+    - Run ctexts3 (`camp_texts_all.txt`, `--graw_log_texts=true` from boot): the pause rows' labels are looked up
+      by NUMBER at level load, not when the menu opens: 0xBC2 "Play game", 0xBC3 "Statistics", 0xBC4 "Tips",
+      0xBCA "Skip the training", 0xBC6 "Restart mission", 0xBC9 "Options ", 0xBC8 "Quit game" (also 0x7E7/0x7E9,
+      0x7D5/0x7D6 for other pages). All through sub_821037B0 from lr 820D9680, called from 820D6034.
+    - 820D5FB0..820D6034 is a **bytecode interpreter**: it reads an opcode byte (`lbz r9,2(r4)`), and calls the
+      handler from the table at 0x828F19A0 (16 bytes per opcode: handler, this-offset). So the page's labels and,
+      very likely, what each row does are in YETI script bytecode in Yeti.big, not in native code. The numbers are
+      not in the MAGMA page (`work/cmg1_map.txt`: no 0xBC3..0xBCA anywhere).
+    - The page itself (MenuInGame, page key 1fc61893): header u32 0x0A (8235D114), u32 7 (8235D128), u32 8 =
+      objects (8235D13C), then 8 objects: background, title, and the 6 class-2 rows of NOTES 32. Adding rows means
+      cloning a class-2 row (new key, y +60, up/down links), object count 8 -> 10, and then, because the script
+      knows nothing of the new keys: (a) give them a label (hook the native the script's "set text" op calls, for
+      our keys), (b) catch A on them (hook the native that reports the focused / pressed row to the script, for
+      our keys) and open the game's Quit popup with our message, as GRAW 2 does. Next step: find (a) and (b)
+      among the opcode handlers of 0x828F19A0 (log the opcodes run while the pause page opens and while A is
+      pressed on a row).
+    - Note on the run lock (`_shared/ORDER.md` Round 2, since 19:05): runs 36-38 did not take `run.lock`; other
+      sessions may have run games at the same time. Counts (builds during play, brightness, HUD scores) don't
+      depend on that; times may. The cold proof was repeated under the lock (below, if done).
