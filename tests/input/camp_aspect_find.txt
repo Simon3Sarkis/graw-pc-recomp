@@ -1,0 +1,12 @@
+# Hor+ research (NOTES 50): Training in play; where the camera keeps its 16/9 aspect (graw_find_floats).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+36000  snap af_play
++500   set graw_find_floats 1.7777778,0.75,64
++2000  set graw_find_floats 1.42902,2.54048,64
++2000  set graw_find_floats 1.7777778
++3000  quit

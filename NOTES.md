@@ -940,8 +940,8 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
           **vertical** FOV of 0.75 rad (43 degrees), and x = y / (16/9).
         - multiplayer (Red Storm), the world-view-projection c0-c3: x rows' length 1.0408, y 1.8503 (vertical FOV
           56.8 degrees), again x = y / (16/9).
-        - So both engines are Hor+ already: given a wider aspect they show more at the sides at the same height.
-          What is missing is where the 16/9 comes from. Neither image has 16/9 as a float. In the campaign,
+        - Which side is fixed can't be told from one aspect (x = y / aspect either way); see af2 below. What is
+          missing is where the 16/9 comes from. Neither image has 16/9 as a float. In the campaign,
           the cameras' 4/3 default at 0x8209B07C is not it: overwriting it with 1.7778 (`graw_camera_aspect_test`,
           cam2) changed nothing in play (same picture as cam1). Its readers `sub_8216D118` (field +80 x 4/3) and
           `sub_8225F060` sit on the draw path. In multiplayer the camera's constructor `sub_82347568` puts FOV
@@ -950,6 +950,19 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         - Next: read the camera object in memory during play (find its 0.75 / 1.7778 pair; `graw_dump` of the heap
           came out empty in proj1, cause not checked) and the code writing that field. Then: aspect field = the
           picture's aspect, `draw_resolution_scale_x_factor` = aspect / (16/9), as Top Spin 3 (its NOTES 31).
+      - **Where the cameras keep it (af1 / af2, `graw_find_floats` after the level loads, frozen build ff1):**
+        - multiplayer: camera blocks in the heap, e.g. 0x4088FECC: FOV pi/2, aspect 1.7778, 1, frustum at the near
+          plane -0.0961 / +0.0961 / +0.0540 / -0.0540, near 0.1, far 150; others 0x404BD91C / 0x40892E9C (FOV
+          0.7854, +-0.0621 / +-0.0349) and 0x408AFA8C (0.7854, +-0.0414 = 0.1 x tan(0.3927) exactly, far 1000).
+          The height is the width / aspect, and for 0x408AFA8C the width is exactly near x tan(FOV / 2): the
+          **horizontal** FOV is the fixed one (Vert-). The match view's projection pair (1.0408, 1.8503) sits next
+          to its camera at 0x4088FF3C. So Hor+ there = the half-width times aspect / (16/9) with the height kept
+          (or the FOV widened to match), and the aspect field set to the picture's.
+        - campaign: no camera block with 0.75 next to 1.7778 (0 hits); the projection pair (1.42902, 2.54048) shows
+          only in GPU-side copies at 0xBF0E.... (per draw). The camera object is still to find (try the pair 1.7778
+          with 0.375 or 2.54048 alone in the 0x40000000 heap).
+        - Next: the writer of the multiplayer camera's frustum (its object holds FOV at +0 of these blocks; the
+          constructor `sub_82347568` sets FOV at +56 and aspect at +60, so these blocks are camera + 56).
       - **The SDK side is in** (graw f9b8802e: Top Spin 3's squeeze / wide fill / wide HUD / picture draws, off).
       - **2D layer candidates for `ui_squeeze_vs`** (depth-off draws in play and the pause menu): campaign
         0A6D1DD7767FDF27 (point / rect lists, most HUD draws), 6A0F6433B6863B29 (strips), 8A2C9301B699EEB3,

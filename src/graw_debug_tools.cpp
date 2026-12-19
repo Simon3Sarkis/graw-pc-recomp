@@ -1,6 +1,8 @@
 // Research commands for all three programs (test only): find text in guest memory, look at guest memory.
 
 #include <algorithm>
+#include <cmath>
+#include <cstring>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -76,6 +78,64 @@ void FindWide(std::string_view args) {
 }  // namespace
 REXCVAR_DEFINE_COMMAND_ARGS(graw_find_wide, FindWide, "GRAW/Debug",
                             "Find UTF-16 text in guest memory and the words pointing at it ('_' = space)");
+
+// graw_find_floats <a>[,<b>[,<window bytes>]]: finds big-endian floats near a (relative 1e-4), and with b only
+// where b is within the window around it; logs each hit with the 16 floats around it (research: the
+// camera's FOV / aspect pair for Hor+, NOTES 50). Test only.
+namespace {
+void FindFloats(std::string_view args) {
+  auto* runtime = rex::Runtime::instance();
+  if (!runtime || args.empty()) return;
+  std::vector<double> v;
+  std::string text(args);
+  for (size_t at = 0; at <= text.size();) {
+    const size_t comma = std::min(text.find(',', at), text.size());
+    try { v.push_back(std::stod(text.substr(at, comma - at))); } catch (...) { return; }
+    at = comma + 1;
+  }
+  const double a = v[0];
+  const bool pair = v.size() > 1;
+  const double b = pair ? v[1] : 0.0;
+  const uint32_t window = v.size() > 2 ? uint32_t(v[2]) : 32;
+  uint8_t* base = runtime->virtual_membase();
+  auto read = [&](uint32_t addr) {
+    const uint8_t* p = base + addr;
+    const uint32_t bits = uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3];
+    float f;
+    std::memcpy(&f, &bits, 4);
+    return double(f);
+  };
+  auto close_to = [](double x, double y) { return x == x && std::abs(x - y) <= 1e-4 * std::abs(y); };
+  int hits = 0;
+  for (uint64_t r = 0; r < 0x100000000ull && hits < 40;) {
+    MEMORY_BASIC_INFORMATION mbi{};
+    if (!VirtualQuery(base + r, &mbi, sizeof(mbi))) break;
+    const uint64_t start = uint64_t(static_cast<uint8_t*>(mbi.BaseAddress) - base);
+    const uint64_t end = std::min<uint64_t>(start + mbi.RegionSize, 0x100000000ull);
+    r = end;
+    if (mbi.State != MEM_COMMIT || (mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD)) || start >= 0xE0000000ull) continue;
+    for (uint64_t o = start; o + 4 <= end && hits < 40; o += 4) {
+      if (!close_to(read(uint32_t(o)), a)) continue;
+      if (pair) {
+        bool found = false;
+        for (int64_t d = -int64_t(window); d <= int64_t(window) && !found; d += 4) {
+          const int64_t q = int64_t(o) + d;
+          found = d != 0 && q >= int64_t(start) && q + 4 <= int64_t(end) && close_to(read(uint32_t(q)), b);
+        }
+        if (!found) continue;
+      }
+      std::string around;
+      for (int64_t q = int64_t(o) - 32; q < int64_t(o) + 32; q += 4)
+        if (q >= int64_t(start) && q + 4 <= int64_t(end)) around += fmt::format(" {:.5g}", read(uint32_t(q)));
+      REXLOG_INFO("[graw] floats {} at {:08X}: [-32..+32]{}", text, uint32_t(o), around);
+      ++hits;
+    }
+  }
+  REXLOG_INFO("[graw] floats {}: {} hits{}", text, hits, hits >= 40 ? " (first 40)" : "");
+}
+}  // namespace
+REXCVAR_DEFINE_COMMAND_ARGS(graw_find_floats, FindFloats, "GRAW/Debug",
+                            "Find guest floats near a, with b within the window: <a>[,<b>[,<window bytes>]]");
 
 // graw_peek <hex address>,<hex length>: logs guest virtual memory as hex words with text (test only).
 namespace {
