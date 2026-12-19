@@ -8,6 +8,12 @@ REXCVAR_DEFINE_STRING(graw_launched_input_script, "", "GRAW",
                       "Tests: input script for the program this one launches (the own script is not passed on)");
 REXCVAR_DEFINE_BOOL(graw_relaunch, true, "GRAW",
                     "Start the other GRAW program when the game switches to it (front end <-> campaign)");
+REXCVAR_DEFINE_STRING(graw_mp_centroid_patterns, "", "GRAW",
+                      "Testing: the multiplayer program's own vulkan_offline_centroid_patterns (the centre masks "
+                      "prepared for each pixel shader). Empty (default) = the config's list, as the campaign. "
+                      "\"1\" halved the first match load on a cold driver (17.5 -> 9.1 s) but its draws need masks "
+                      "3, 7, F and 1F too: 50 builds while playing, frames of 100-320 ms in the match (NOTES 48)")
+    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 REXCVAR_DEFINE_BOOL(graw_mp_host_half_pixel_offset, false, "GRAW",
                     "Multiplayer program above 1x: keep the SDK's half-HOST-pixel offset "
                     "(draw_resolution_scaled_half_pixel_offset). Off (default): half a guest pixel with the "

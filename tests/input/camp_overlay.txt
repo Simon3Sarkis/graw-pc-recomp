@@ -1,0 +1,15 @@
+# Campaign Training in play with the performance overlay (NOTES 47): New game, Normal, then standing in play.
+# Pictures with the overlay come from --present_capture_interval_ms (present_<ms>.bmp).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+36000  log in play
++0     stick L 0 1 3000
+46000  log pause menu
++0     press START 150
++4000  log pause menu shown
++3000  press START 150
++4000  quit

@@ -1,0 +1,14 @@
+# Front end with the performance overlay (NOTES 47): main menu, then PC Settings > Display (the "Performance
+# overlay" row). Pictures with the overlay come from --present_capture_interval_ms (present_<ms>.bmp).
+0      log boot
+18000  log pressing START until the main menu (Campaign highlight at 450,175)
++0     pressuntil START 2500 450 175 59 41 10 24 40000
++3000  log main menu
++0     press DOWN 120
++1200  press DOWN 120
++1200  press DOWN 120
++1500  press A 120
++3000  log PC Settings
++0     press A 120
++4000  log Display page
++6000  quit

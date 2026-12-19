@@ -335,7 +335,7 @@ void ShowPcRows(PPCContext& ctx, uint8_t* base, int focus) {
 std::u16string PcHelp(int row) {
   if (g_pc.mode == PcMode::kCategories) {
     static const char* const kHelp[] = {
-        "Screen mode, monitor, refresh rate, vsync, picture shape and the FPS counter.",
+        "Screen mode, monitor, refresh rate, vsync, picture shape and the performance overlay.",
         "The resolution the game draws at and texture filtering.",
         "Frame rate, frame pacing and how new shaders are built.",
         "Volume and speakers.",

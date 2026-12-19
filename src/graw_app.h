@@ -52,6 +52,7 @@ REXCVAR_DECLARE(std::string, graw_launch_data);
 REXCVAR_DECLARE(int32_t, graw_launch_flags);
 REXCVAR_DECLARE(std::string, graw_launched_input_script);
 REXCVAR_DECLARE(bool, graw_relaunch);
+REXCVAR_DECLARE(std::string, graw_mp_centroid_patterns);
 
 namespace graw {
 
@@ -155,6 +156,11 @@ class GrawApp : public rex::ReXApp {
     // Multiplayer above 1x: half a guest pixel with the SDK's edge fill (graw_mp_host_half_pixel_offset).
     if (std::string_view(GRAW_APP_NAME) == "graw_mp" && !REXCVAR_QUERY(bool, graw_mp_host_half_pixel_offset)) {
       rex::cvar::SetFlagByName("draw_resolution_scaled_half_pixel_offset", "false");
+    }
+    // Multiplayer: its own centre masks for the offline pipelines (graw_mp_centroid_patterns, NOTES 48).
+    if (std::string_view(GRAW_APP_NAME) == "graw_mp") {
+      const std::string patterns = REXCVAR_GET(graw_mp_centroid_patterns);
+      if (!patterns.empty()) rex::cvar::SetFlagByName("vulkan_offline_centroid_patterns", patterns);
     }
     // Shaders and pipelines from the recipe, before the shader cache loads (graw_shader_prep.cpp).
     graw::PrepareShaders(runtime(), cache_root());

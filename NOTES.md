@@ -829,3 +829,52 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       kept, controller B ended the wait and stayed on Controls; bar "B Back / A Accept" on the PC pages, "A Accept"
       after. mkey3 (tests/input/mp_pause_pc_keys.txt, Start Menu in a match): the same. The input pump runs 60
       times a second (`graw_log_menu_rows`: a line every 600 calls).
+46. **SDK offline-shaders merged into `graw` (2026-12-19, coordinator's night list item 3).** Merge 79fba1e5 of the
+    fork's `offline-shaders` 8876a455 (4048f909 pixel shader branches, 432b1fac 64 vertex fetches, c5e722c1
+    `vulkan_offline_lto_background` (off; AMD), 6306a9e6 29-bit fetch addresses; c98b69de / 354d0e23 were in already).
+    One conflict, `spirv_translator.cpp` StartFragment: offline-shaders replaced the interpolator copy loop; GRAW's
+    `draw_resolution_guest_center_ps` offset (value + ddx * offset_x + ddy * offset_y, NOTES 35) is now in the new
+    loop, right after each interpolator's load, ahead of the new "inputs past the vertex shader's are zero" block.
+    Proofs: key3 / ckey1 / mkey3 (NOTES 45) ran on it; cold shaders cold3_train (NOTES 48): Training as before.
+47. **Performance overlay in GRAW's style (2026-12-19, night list item 5).** SDK `graw`: perf-overlay 5848bb4e
+    (achievement pop-ups and list off, `achievement_overlays`) and a9128003 (the overlay: Off / Basic / Advanced,
+    F2) cherry-picked clean (978ab518, 58387f0b). GRAW's part: `src/graw_perf_overlay.cpp`, in all three programs.
+    - **Row:** PC SETTINGS > Display has "Performance overlay: Off / Basic / Advanced" (the SDK's row; po_fe169).
+    - **Theme** (the HUD's ammunition / stance boxes, sampled from cold1_miss m110 and the front end's frame): box
+      dark teal 101C1E at 75%, edge 5DB0AC 2 px, square corners; values cream F8F8D8, labels cyan 79FAF4; graph
+      cyan; slow frames the menus' highlight orange F0A030. Text 26 / 20 px of 1080 lines.
+    - **HUD map** (fractions of the game's picture, measured on 1280x720 snaps; the SDK maps them onto the output,
+      letterbox / pillarbox included). Play, both engines: stance and health 0.065-0.175 x 0.795-0.895, ammunition
+      0.815-0.935 x 0.795-0.895, Cross-Com icon 0.09-0.15 x 0.16-0.25, objective / tutorial text 0.27-0.72 x
+      0.18-0.32, subtitles 0.10-0.90 x 0.87-0.96; multiplayer adds the drone view 0.12-0.30 x 0.12-0.37, the timer
+      0.785-0.845 x 0.165-0.215, objective messages 0.68-0.925 x 0.42-0.50; the pause / Start Menu panels 0.24-0.77
+      x 0.04-0.89 and the campaign pause frame's right edge (x 0.858). Menus (front end): the panel 0.135-0.865 x
+      0.075-0.935 and its crosshair badge 0.08-0.20 x 0-0.23. Loading: 0.13-0.935 x 0.095-0.985. The thin frame
+      round the play picture is decoration, not an area. Screen kind per program (front end: menus; campaign and
+      multiplayer: play); `graw_overlay_screen` forces one for tests.
+    - **Default corner: top right.** Free in play in both engines, beside the pause panels and in the menus.
+      Pictures (`--present_capture_interval_ms`, `--perf_overlay_show_hud_areas=true`, RTX 4090): po_c169 (Training,
+      1920x1080, Advanced): the column top right, clear of every area; the campaign pause frame's right edge
+      touched it, so that edge is an area now and the text a little smaller. po_fe169 (main menu, Display page): no
+      room for the column beside the panel, so the overlay's one-line layout runs along the top edge, clear of it.
+    - **Font:** the game's is IKE01b (made from IKEc.ttf, not on the disc). Front end and multiplayer: data/magma.glb,
+      "Magma Font" objects "IKE01b Regular 25 / 38 / 48" (at 0x4D982B, 0x4E81B6, 0x4F8851; 60-67 KB each, about 300
+      bytes a glyph: bit-packed outlines quantised per size, not bitmaps). Campaign: Yeti.big (25 / 36 / 38 / 48,
+      and UbisoftTitleTwo Bold 56). Not decoded yet: the loader is the front end's MAGMA font reader (find it from
+      the "Magma Font" string's reader in default.xex). Until then the overlay uses its plain font.
+48. **First multiplayer match load on a cold driver (2026-12-19, night list item 6).** The load held one frame for
+    18 s (cold1_mp): the 67 shaders the multiplayer program compiles from HLSL for the map each got 18 pipeline
+    libraries (none, all and 7 centre masks, each with and without the early-depth hint). Its draws use none / all
+    and mask 1 only, I read from offmp1 (NOTES 38). `graw_mp_centroid_patterns` (test switch, set before the
+    shader prep in graw_app.h): the multiplayer program's own centre mask list.
+    - **Tried and wrong: "1" for multiplayer** (cold3_mp, `tools/proof_cold.ps1 -Prefix cold3 -Only train,mp` on
+      both run slots, frozen build work\bin\mpc1, RTX 4090): the start's prep 816 libraries in 8.9 s (was 1,868 in
+      22 s), the match load's held frame 9.1 s (was 17.5 s), but 50 pixel shader libraries were then built while
+      playing, centre masks 3 (18), F (23), 1F (5), 7, 1 (offmp1 only showed the one mask missing from the list then),
+      with frames of 320, 136, 101 and 101 ms in the match (cold1_mp had none). A longer load once is better than
+      stutters in a match, so the default stays the config's list (switch empty). Dropping only 7F and FF (never
+      seen in multiplayer) would save 2 of 9 masks, about 4 s; not tried.
+    - Open: the remaining fix is building them ahead (the 67 shaders come from the map's HLSL at the load) or
+      while the loading screen shows without holding its frame. For the SDK shader session.
+    - Same run, Training (cold3_train, merge proof, NOTES 46): 7 small fragment shader libraries at the title
+      (94 ms), 0 waits, worst frame 134 ms: as cold1 / quiet1.
