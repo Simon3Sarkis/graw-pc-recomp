@@ -1171,6 +1171,10 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         the next frame had the yaw back where it was (-0.4643 against -0.4649 before). The turn is held
         elsewhere. Next (yrot2): the search with whole numbers too (32-bit, 16-bit binary angles), half-angle pairs
         (a quaternion's z, w) turned by `rotfit`, and `addfit` on whole-number angles.
+      - **yrot2** (frozen build day27): after 4 looks 545 places, the first 80 logged: no 32-bit or 16-bit
+        whole-number angle, no half-angle value; only the cos / sin rows again and single sines at x 1.0017
+        (40126584.., 424E8940.., 424F0ED0..: perhaps the soldier's body, trailing the aim). Next: the code that
+        reads the right stick (sread1), the way in to where the turn is added.
       - SDK 6658bdaf: input scripts' `look DX DY` (raw mouse motion for TakeMouseLook) for the mouse camera's
         tests.
     - **Multiplayer menu signal, tried and wrong** (nprobe1, `graw_probe_navbars`): the visibility bit (+24 bit 7)
