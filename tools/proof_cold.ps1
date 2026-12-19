@@ -33,8 +33,8 @@ try {
   $env:__GL_SHADER_DISK_CACHE_PATH = $saved.path
   $env:__GL_SHADER_DISK_CACHE_SIZE = $saved.size
 }
-$names = $tours.Keys | Where-Object { $Only -contains $_ } | ForEach-Object { "${Prefix}_$_" }
-python (Join-Path $PSScriptRoot 'offline_check.py') @names
+$names = [string[]]@($tours.Keys | Where-Object { $Only -contains $_ } | ForEach-Object { "${Prefix}_$_" })
+python (Join-Path $PSScriptRoot 'offline_check.py') $names
 foreach ($n in $names) {
   $worst = Select-String -Path "work\runs\$n.log" -Pattern 'worst ([\d.]+) ms' | ForEach-Object { [double]$_.Matches[0].Groups[1].Value }
   "$n frame stats lines $($worst.Count), worst frame $(($worst | Measure-Object -Maximum).Maximum) ms"

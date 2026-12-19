@@ -524,6 +524,10 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       pixel shader with the patterns). Second start on that store (cold1_mp2): 0 compiles, 0 waits, worst frame
       74 ms. To improve later (SDK shader session): fewer patterns for the multiplayer program, or a setup step
       that compiles them ahead (GRAW 2's CaptureFrontEndBootShaders).
+    - **Repeated under the run lock** (`quiet1`, `proof` in `_shared/locks/run.lock`; no other game running for
+      Training, front end and multiplayer; Top Spin 3's game ran during the missions tour): the same counts.
+      Training 7 small shader libraries (93 ms) at the title, worst frame 157 ms; front end 5 (57 ms), worst
+      327 ms; mission tour 7 (79 ms), worst 168 ms; multiplayer 9 (743 ms), worst 17.5 s (the match load).
 39. **Campaign pause rows: where the labels come from (2026-12-18 night, owner's item 4, not done).**
     - Run ctexts3 (`camp_texts_all.txt`, `--graw_log_texts=true` from boot): the pause rows' labels are looked up
       by NUMBER at level load, not when the menu opens: 0xBC2 "Play game", 0xBC3 "Statistics", 0xBC4 "Tips",
@@ -543,4 +547,4 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       pressed on a row).
     - Note on the run lock (`_shared/ORDER.md` Round 2, since 19:05): runs 36-38 did not take `run.lock`; other
       sessions may have run games at the same time. Counts (builds during play, brightness, HUD scores) don't
-      depend on that; times may. The cold proof was repeated under the lock (below, if done).
+      depend on that; times may. The cold proof was repeated under the lock: NOTES 38, `quiet1`.
