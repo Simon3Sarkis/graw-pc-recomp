@@ -1138,6 +1138,13 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         0.4 rad (`rotfit:0.4`), then halves (`rotfit:0.4:0:8`): does the view follow and keep it? In parallel,
         scurve1 measures the right stick's turn rate at each deflection (`graw_log_look`), for a mouse camera
         made of exact per-frame stick values if no state can be written.
+      - **scurve1** (frozen build day21, `graw_log_look`, 1.2 s holds): right on the stick turns the yaw down
+        (atan2 of the listener's front). Up to 0.3 nothing (dead zone); 0.5: 0.10 rad/s; 0.7: 0.26; 0.85: 0.43;
+        1.0 ramps up while held (0.3 rad/s at first, 3 rad/s after 1.2 s: 2.54 rad in all); stops within about
+        0.1 s after release; a 100 ms tap at 1.0: 0.09 rad. Pitch: 0.5 for 0.6 s: 0.035 rad; 1.0: stops 0.334 rad
+        from where it started either way (the aim's limit). **So the stick can't carry a mouse**: below full the
+        fastest turn is under 0.5 rad/s, and full is a ramp, not a speed; the mouse camera has to write the
+        orientation itself.
       - SDK 6658bdaf: input scripts' `look DX DY` (raw mouse motion for TakeMouseLook) for the mouse camera's
         tests.
     - **Multiplayer menu signal, tried and wrong** (nprobe1, `graw_probe_navbars`): the visibility bit (+24 bit 7)
