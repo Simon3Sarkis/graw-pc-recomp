@@ -1,0 +1,14 @@
+# Campaign Hor+ (NOTES 51): Training in play; the projection's x scale (1.42902) in the GPU's command memory, and
+# the SDK's write watch on the first place found, logging only the writes that leave that value there, with eight
+# callers (the code that builds the projection). Needs --debug_watch_guest_file=<a path without spaces>.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+36000  snap pw_play
++500   set graw_find_floats 1.42902,2.54048,64,0
++6000  set graw_find_floats 1.42902,2.54048,64,5
++6000  set graw_find_floats 1.42902,2.54048,64,20
++6000  quit

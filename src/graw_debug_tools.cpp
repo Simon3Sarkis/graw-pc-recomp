@@ -141,7 +141,10 @@ void FindFloats(std::string_view args) {
   const std::string file = rex::cvar::Query<std::string>("debug_watch_guest_file");
   if (armed_at && !file.empty()) {
     if (FILE* f = std::fopen(file.c_str(), "wb")) {
-      const std::string watch = fmt::format("{:08X}:4", armed_at);
+      // Only the writes that leave the value found there (a ring rewritten by other data, as the GPU's).
+      const uint8_t* q = base + armed_at;
+      const uint32_t bits = uint32_t(q[0]) << 24 | uint32_t(q[1]) << 16 | uint32_t(q[2]) << 8 | q[3];
+      const std::string watch = fmt::format("{:08X}:4={:08X}", armed_at, bits);
       std::fwrite(watch.data(), 1, watch.size(), f);
       std::fclose(f);
       REXLOG_INFO("[graw] floats: write watch armed on {}", watch);
