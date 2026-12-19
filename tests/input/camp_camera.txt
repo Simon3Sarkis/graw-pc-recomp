@@ -1,0 +1,29 @@
+# Camera research (graw_log_camera, graw_camera_aspect_test): Training in play, right-stick turns and looks;
+# the log names who sets the listener from the camera; pictures show the view's shape.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+36000  snap cam_A
++6000  stick R 0 0.5 500
++3000  snap cam_B
++6000  stick R 0.5 0 800
++3000  snap cam_C
++3000  snap cam_D
++6000  stick R 1 0 800
++3000  snap cam_E
++6000  stick R -0.5 0 800
++3000  snap cam_F
++6000  stick R 0 -0.5 500
++3000  snap cam_G
++6000  stick R -1 0 800
++3000  snap cam_H
++6000  stick R 0 1 300
++3000  snap cam_I
++3000  snap cam_J
++6000  quit

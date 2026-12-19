@@ -1047,3 +1047,76 @@ REX_HOOK_RAW(sub_821B8390) {
     }
   }
 }
+
+REXCVAR_DEFINE_BOOL(graw_log_camera, false, "GRAW/Debug",
+                    "Campaign: log who sets the sound listener from the camera (sub_8239E908, the sound "
+                    "device's slot +92) with the matrix, and who reads the cameras' 4/3 aspect default "
+                    "(sub_8216D118, sub_8225F060): research for the mouse camera and Hor+, once per chain");
+
+namespace {
+bool CameraLogOnce(const char* what, uint8_t* base, uint32_t lr, uint32_t sp) {
+  static std::mutex m;
+  static std::set<std::string> seen;
+  const std::string chain = fmt::format("{:08X}", lr) + GuestChain(base, sp, 12);
+  std::lock_guard<std::mutex> lock(m);
+  if (seen.size() > 64 || !seen.insert(std::string(what) + chain).second) {
+    return false;
+  }
+  REXLOG_INFO("[graw] camera {} chain {}", what, chain);
+  return true;
+}
+}  // namespace
+
+REXCVAR_DEFINE_DOUBLE(graw_camera_aspect_test, 0.0, "GRAW/Debug",
+                      "Campaign test: overwrite the cameras' 4/3 aspect default at 0x8209B07C with this value "
+                      "(0 = leave it): does it shape the 3D view (research for Hor+)");
+
+void ApplyCameraAspectTest(uint8_t* base) {
+  static bool done = false;
+  const double v = REXCVAR_GET(graw_camera_aspect_test);
+  if (done || v <= 0.0) {
+    return;
+  }
+  done = true;
+  const float f = float(v);
+  uint32_t bits;
+  std::memcpy(&bits, &f, 4);
+  rex::memory::store_and_swap<uint32_t>(base + 0x8209B07C, bits);
+  REXLOG_INFO("[graw] camera aspect default 0x8209B07C set to {:.4f} (test)", f);
+}
+
+// sub_8239E908(device, matrix r4): 3x3 rows at +0 / +12 / +24, position at +36 -> the listener.
+REX_HOOK_RAW(sub_8239E908) {
+  ApplyCameraAspectTest(base);
+  if (REXCVAR_GET(graw_log_camera) && ctx.r4.u32) {
+    static std::atomic<int> calls{0};
+    const int n = calls.fetch_add(1);
+    if (CameraLogOnce("listener", base, uint32_t(ctx.lr), ctx.r1.u32) || n % 600 == 0) {
+      float f[12];
+      for (int i = 0; i < 12; ++i) {
+        uint32_t bits = rex::memory::load_and_swap<uint32_t>(base + ctx.r4.u32 + 4 * i);
+        std::memcpy(&f[i], &bits, 4);
+      }
+      REXLOG_INFO("[graw] camera listener call {} matrix {:08X}: {:.3f} {:.3f} {:.3f} | {:.3f} {:.3f} {:.3f} | "
+                  "{:.3f} {:.3f} {:.3f} | pos {:.2f} {:.2f} {:.2f}", n, ctx.r4.u32, f[0], f[1], f[2], f[3], f[4],
+                  f[5], f[6], f[7], f[8], f[9], f[10], f[11]);
+    }
+  }
+  __imp__sub_8239E908(ctx, base);
+}
+
+REX_HOOK_RAW(sub_8216D118) {
+  ApplyCameraAspectTest(base);
+  if (REXCVAR_GET(graw_log_camera)) {
+    CameraLogOnce("aspect-reader-8216D118", base, uint32_t(ctx.lr), ctx.r1.u32);
+  }
+  __imp__sub_8216D118(ctx, base);
+}
+
+REX_HOOK_RAW(sub_8225F060) {
+  ApplyCameraAspectTest(base);
+  if (REXCVAR_GET(graw_log_camera)) {
+    CameraLogOnce("aspect-reader-8225F060", base, uint32_t(ctx.lr), ctx.r1.u32);
+  }
+  __imp__sub_8225F060(ctx, base);
+}
