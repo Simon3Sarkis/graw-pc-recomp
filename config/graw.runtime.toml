@@ -55,6 +55,16 @@ guest_swap_limit_hz = 60
 # default, as on the console (NOTES 36).
 guest_swap_limit_follows_refresh = true
 
+# Shaders prepared ahead of time (owner's item 5): the SDK's offline pipeline mode (from GRAW 2's SDK branch,
+# merged as SDK 633f37fc). Every stored shader gets its pipeline libraries at start on all cores and a draw only
+# links them: no shader compile while playing (NOTES 38). The game sets per-interpolator centroid patterns
+# (interpolators 0-4, 0-6 or 0-7 at the pixel centre, the rest at the centroid; 0, 0-1, 0-2, 0-3 rarely); the SDK
+# predicts only none / all at the centroid, so these centre masks are prepared too (measured: without them 88
+# pixel shader libraries were made in Training, 15 s of compiles). false = the stock pipeline cache with the
+# recorded preparation (graw_prepare_shaders). Needs Vulkan 1.3 with graphics pipeline libraries, else stock.
+vulkan_offline_pipelines = true
+vulkan_offline_centroid_patterns = '1F,7F,FF,F,7,3,1'
+
 # Shaders built on first use wait for the build instead of drawing a placeholder (SDK default: async). With
 # async, the multiplayer match's world stayed black ~55 s on a cold cache: a frame drawn with placeholders
 # left something the game keeps and reuses. Synchronous: right picture at once, same hitches (NOTES boot 23).

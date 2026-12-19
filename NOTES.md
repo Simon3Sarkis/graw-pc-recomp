@@ -501,3 +501,26 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       mp1080 multiplayer, fe1080 front end): the game's 1080p mode draws 720p and the console scaled it. Config
       `game_has_1080p_mode = false` hides 1920 x 1080 in the launcher (the render scale gives the pixels).
     - Summary against 1x: 2x / 3x / 4x Training 1.001, missions 3x 0.998, multiplayer 3x clean, HUD clean everywhere.
+38. **Shaders: the SDK's offline mode, on by default (2026-12-18 night, owner's item 5, nothing else running).**
+    SDK merge 633f37fc brought GRAW 2's offline pipeline mode: every stored shader gets its pipeline libraries at
+    start on all cores, a draw only links them. Config: `vulkan_offline_pipelines = true`,
+    `vulkan_offline_centroid_patterns = '1F,7F,FF,F,7,3,1'`. Scripted runs need
+    `--input_script_clock_from_first_poll=true` in this mode (the start takes longer; off1 lost its menu timing).
+    - **Centroid patterns.** GRAW sets centroid sampling per interpolator, as GRAW 2 does; without the patterns
+      Training made 88 pixel shader libraries while playing (off2, 15 s of compiles, up to 407 ms each). Centre
+      masks seen: 7F, 1F most, then FF, F, 7, 3 (campaign) and 1 (multiplayer). `tools/offline_check.py <runs>`
+      sums up a run: libraries at start, libraries made while playing by type, their centre masks, waits.
+    - **Warm** (work\cache): Training (off3) and the 4-minute mission tour (offm3): 0 shader libraries while
+      playing (6 fragment-output libraries, no shader, ~0 ms), brightness 1.000 of the stock runs; front end
+      (offfe1) 0; multiplayer (offmp1) 6 small ones with mask 1, now in the list. Start: 3,718 libraries for 329
+      shaders in 0.3-1.7 s.
+    - **Fresh install** (`tools/proof_cold.ps1 -Prefix cold1`: each run an empty shader store and an empty NVIDIA
+      driver cache of its own): 0 shader compiles during play in all four tours (Training, missions, front end
+      menus, multiplayer match). Each program first prepares the campaign's 154 .sdf shaders (1,868 libraries,
+      22 s with a cold driver; the driver cache is shared between the programs on a real PC, so only the first
+      start pays). What remains is at the title, menus and loading screens: the game's own small rectangle /
+      clear shaders (7-9 libraries, 6-300 ms), and in multiplayer the 67 shaders it compiles from HLSL for the
+      map: the match load held one loading frame for 18 s on the first start (cold driver, 18 libraries per
+      pixel shader with the patterns). Second start on that store (cold1_mp2): 0 compiles, 0 waits, worst frame
+      74 ms. To improve later (SDK shader session): fewer patterns for the multiplayer program, or a setup step
+      that compiles them ahead (GRAW 2's CaptureFrontEndBootShaders).
