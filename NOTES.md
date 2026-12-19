@@ -613,3 +613,39 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     - Checked: Training's pause in every run; the mission tour (prowm1: rows added once, brightness 1.000 of
       the stock run). Only Training can be reached on a fresh profile, but every mission uses the same
       package (MenuInGame, read once per program start).
+41. **Installer: the setup window on the first start, old launcher removed (2026-12-18 night, owner's round 2;
+    runs inst1, inst1_start2 under `_shared/locks/run.lock`; proof `tools/setup_proof.ps1`).**
+    src/graw_install.cpp, after GRAW 2's graw2_install.cpp, on the SDK's native setup window (Forza 3's 31ea1399
+    + 5d4a28e7 and GRAW 2's d61f7bf0, already on `graw` through the 633f37fc merge: no SDK change).
+    - **Flow** (graw.exe only; the game starts the other two): no playable game, or a port update
+      (`kSetupVersion`), shows the window: the GRAW disc image or an extracted folder (checked by its three
+      programs' SHA-1s and default.xex's title ID; other games and versions refused before anything is copied,
+      in the owner's words), the install folder (default `%LOCALAPPDATA%\Programs\<game>`), shortcuts. Steps:
+      Checking the disc, Installing the game (the port's files, then the disc extracted into game\), Compiling
+      shaders (each installed program with `--build_shaders`: campaign, multiplayer, menus), Creating
+      shortcuts (graw.ico from the disc's XContentThumbnail.png, the same picture as default.xex's title image;
+      Start menu and desktop). Then Play starts the installed graw.exe. setup.txt marks it done, portable.txt
+      keeps saves, settings and shaders in the install folder, gpu.txt holds the graphics card and driver.
+    - **Every later start** of an installed copy compares gpu.txt with the card and driver: on a change a small
+      "Updating shaders for your new graphics driver" window runs the shader step again, then the game. No
+      change: no window. A hand-over start (from the campaign or multiplayer) skips both.
+    - **Removed:** the old launcher / configuration window (`launcher` switch, `OnFinalizePaths`, the LAUNCH
+      flow, tools/setup_test.ps1). PC SETTINGS is the only place for settings (in the game's menus, NOTES 40).
+    - **Window title** = "Tom Clancy's Ghost Recon Advanced Warfighter" (no version or build); the icon on all
+      three programs' windows is the installed graw.ico (a build folder: the one saved from default.xex).
+    - **First start:** borderless fullscreen at the display's own size and refresh rate (config `fullscreen =
+      true`, was false; tests pass `--fullscreen=false`), internal resolution to match the display (1440p ->
+      2x, 4K -> 3x, 800p -> 1x) until the player picks one in PC SETTINGS. Frame rate 60 as before.
+      **Pitfall:** `draw_resolution_scale_x` is the GPU plugin's, registered after OnConfigurePaths, so
+      `SetFlagByName` there was lost (inst1: "1x" on 2560x1440); `SetFlagFromCommandLine` keeps it for the
+      plugin (inst1_start2: 2x). GRAW 2's ApplyDisplayDefaults has the same SetFlagByName.
+    - **Proof inst1** (from a copy of the port's files only, as a release; GRAW 2's disc as the wrong one):
+      GRAW 2's disc refused ("This isn't ... (title ID 555307F0 is another game). It can't be installed.",
+      Install greyed, nothing made). Install from the ISO: 11 s (1038 files, 4.76 GB; shaders: 1,868 pipeline
+      libraries per program in 0.4-1.0 s, driver cache warm on this PC), both shortcuts with the game's name
+      and icon. A later start: no window first, title right, 2560x1440 with no caption. Faked driver line: the
+      update window, then the front end's tour and the campaign's Training: 0 first-use pipelines, 0 waits; 13
+      small libraries at the title (the game's rectangle / clear shaders, 6 ms in all, as NOTES 38).
+      gpu.txt back to the real line afterwards. Setup pages: work/snaps/inst1/{setup,update,wrong}.
+    - Not checked here: a really cold driver cache at install (the cold numbers are NOTES 38: ~22 s for the
+      first program), a real driver update, the update after a port version change (kSetupVersion 2).

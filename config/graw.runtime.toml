@@ -33,9 +33,11 @@ draw_resolution_guest_center_ps = '924643469F5AD755,DCB5C189789E024B,FA570E470AA
 # render scale gives the extra pixels.
 game_has_1080p_mode = false
 
-# Windowed while booting (scripted runs). FIFA Street 3 found NVIDIA blocks submissions in a window
-# (half rate); measure only in fullscreen.
-fullscreen = false
+# A player's first start: borderless fullscreen at the display's own resolution and refresh rate (owner,
+# 2026-12-18; PC SETTINGS changes it). Scripted runs are windowed (tools/run.ps1 passes --fullscreen=false).
+# FIFA Street 3 found NVIDIA blocks submissions in a window (half rate); measure only in fullscreen.
+fullscreen = true
+fullscreen_mode = 'borderless'
 
 # Every 2 s: "[frame stats] N fps, avg, worst, >33ms, frontbuffer WxH" in the log.
 log_frame_stats = true

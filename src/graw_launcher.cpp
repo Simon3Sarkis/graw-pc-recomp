@@ -1,21 +1,21 @@
-// GRAW - setup: where the game is, the player's settings file, and the disc check.
-//
-// The player picks their GRAW disc image once; it is read in place (no extraction). The choice and the
-// settings go to graw.user.toml next to the exe, read by all three programs. Based on Top Spin 3's
-// launcher; the difference: GRAW has three recompiled programs on the disc, and all three must be the
-// ones this port was made from (config/supported-discs.json). Other discs are refused.
+// GRAW - where the game is, the player's settings file, and the disc check (used by the setup window,
+// graw_install.cpp). The settings go to graw.user.toml next to the exe, read by all three programs. GRAW has
+// three recompiled programs on the disc, and all three must be the ones this port was made from
+// (config/supported-discs.json). Other discs are refused.
 
 #include "graw_launcher.h"
 #include "graw_pc_menu.h"
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <functional>
 #include <mutex>
 #include <span>
+#include <string_view>
 #include <vector>
 
 #include <fmt/format.h>
@@ -30,9 +30,9 @@
 
 #include "../third_party/rexglue-sdk/thirdparty/crypto/TinySHA1.hpp"
 
-REXCVAR_DEFINE_BOOL(launcher, true, "GRAW",
-                    "Show the setup window (game disc image, shader preparation, settings) before the game "
-                    "starts. Set to false after the first setup; scripted runs skip it.");
+#if defined(_WIN32)
+#include <windows.h>
+#endif
 
 namespace graw {
 
@@ -89,15 +89,16 @@ template <typename Read>
 rex::ui::LauncherDialog::GameCheck CheckPrograms(Read read) {
   std::vector<uint8_t> xex = read(kPrograms[0].name);
   if (xex.size() < 4 || std::memcmp(xex.data(), "XEX2", 4) != 0) {
-    return {false, "This has no Xbox 360 game executable (default.xex)."};
+    return {false, fmt::format("This isn't {} for Xbox 360: it has no default.xex. It can't be installed.",
+                               kGameName)};
   }
   uint32_t title_id, version;
   ReadExecutionInfo(xex, title_id, version);
   if (title_id != kTitleId) {
     REXLOG_WARN("Game check: not GRAW: title {:08X}", title_id);
-    return {false, fmt::format("This isn't Ghost Recon Advanced Warfighter (title {:08X}). Select your GRAW "
-                               "disc image.",
-                               title_id)};
+    return {false, fmt::format("This isn't {} for Xbox 360 (title ID {:08X} is another game). It can't be "
+                               "installed.",
+                               kGameName, title_id)};
   }
   for (const Program& p : kPrograms) {
     std::vector<uint8_t> data = &p == &kPrograms[0] ? std::move(xex) : read(p.name);
@@ -106,9 +107,9 @@ rex::ui::LauncherDialog::GameCheck CheckPrograms(Read read) {
       // Logged so a report says which disc it was.
       REXLOG_WARN("Game check: unsupported disc: {} {} bytes, SHA-1 {} (version {:08X})", p.name, data.size(),
                   sha1, version);
-      return {false, fmt::format("This GRAW disc (version {:08X}) isn't supported yet: its {} differs from the "
-                                 "one this port was made from.",
-                                 version, p.name)};
+      return {false, fmt::format("This isn't {} version 0.0.0.1, the version this port was made from (its {} "
+                                 "differs). It can't be installed.",
+                                 kGameName, p.name)};
     }
   }
   return {true, "Ready: Ghost Recon Advanced Warfighter (Xbox 360), the disc this port was made and tested "
@@ -127,6 +128,42 @@ std::vector<uint8_t> ReadHostFile(const std::filesystem::path& path) {
 }
 
 }  // namespace
+
+namespace {
+std::string g_display_defaults_note;  // logged by LogDisplayDefaults (the log isn't up yet at the start)
+}
+
+void LogDisplayDefaults() {
+  REXLOG_INFO("[graw] internal resolution {}x ({})", REXCVAR_QUERY(int32_t, draw_resolution_scale_x),
+              g_display_defaults_note.empty() ? std::string("chosen in PC SETTINGS or given")
+                                              : g_display_defaults_note);
+}
+
+void ApplyDisplayDefaults(const std::filesystem::path& user_settings) {
+#if defined(_WIN32)
+  if (FILE* f = rex::filesystem::OpenFile(user_settings, "rb")) {
+    std::string text;
+    char buffer[4096];
+    for (size_t n; (n = std::fread(buffer, 1, sizeof(buffer), f)) > 0;) text.append(buffer, n);
+    std::fclose(f);
+    if (text.find("draw_resolution_scale_x") != std::string::npos) return;
+  }
+  // The primary display's mode in pixels (not DPI-scaled).
+  DEVMODEW mode{};
+  mode.dmSize = sizeof(mode);
+  if (!EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &mode) || !mode.dmPelsHeight) return;
+  const int scale = std::clamp(int(std::ceil(double(mode.dmPelsHeight) / 720.0 - 0.15)), 1, 4);
+  // A GPU plugin cvar, registered after this: given as a command-line value, which waits for it (a plain set
+  // was lost: run inst1). A scale on the real command line wins.
+  if (std::wstring_view(GetCommandLineW()).find(L"draw_resolution_scale") != std::wstring_view::npos) return;
+  g_display_defaults_note =
+      fmt::format("matches the {}x{} display; not chosen in PC SETTINGS yet", mode.dmPelsWidth, mode.dmPelsHeight);
+  rex::cvar::SetFlagFromCommandLine("draw_resolution_scale_x", std::to_string(scale));
+  rex::cvar::SetFlagFromCommandLine("draw_resolution_scale_y", std::to_string(scale));
+#else
+  (void)user_settings;
+#endif
+}
 
 std::filesystem::path UserSettingsPath() {
   return rex::filesystem::GetExecutableFolder() / "graw.user.toml";
@@ -161,7 +198,8 @@ std::filesystem::path FindGame(const std::filesystem::path& exe_dir) {
 rex::ui::LauncherDialog::GameCheck CheckGame(const std::filesystem::path& path) {
   std::error_code ec;
   if (path.empty() || !std::filesystem::exists(path, ec)) {
-    return {false, "The game can't be found. Select your GRAW disc image (.iso) or extracted game folder."};
+    return {false, fmt::format("Select your {} (Xbox 360) disc image (.iso), or the folder it was extracted to.",
+                               kGameName)};
   }
   if (std::filesystem::is_directory(path, ec)) {
     if (!std::filesystem::is_regular_file(path / "default.xex", ec)) {
