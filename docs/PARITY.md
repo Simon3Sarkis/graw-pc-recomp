@@ -11,6 +11,11 @@ Every difference from the console, found or suspected, and every switch that cha
 | `vsync`, `vblank_from_display` | true | - | Real 60 Hz guest vblank (the SDK's vsync off fires vblank at 1000 Hz) | FIFA Street 3 / Skate 1 findings |
 | `async_shader_compilation` (config/graw.runtime.toml) | false | true | Async placeholder draws left the MP world black ~55 s on a cold cache; sync draws it right at once, same hitches | Runs mp8-mp10 (NOTES boot 23) |
 | `graw_pc_menu_rows` (src/graw_pc_menu.cpp) | on | off | Owner's item 3: PC Settings and Exit Game in the game's own main menu (rows 4 and 5, with descriptions) and the multiplayer pause menu (last rows); Exit Game asks with the game's own ACCEPT/CANCEL popup and closes the game | pcrow1, mppause2 snaps; Multiplayer row unchanged (pcrow_mp1) |
+| `guest_swap_limit_follows_refresh` (config) | true | - | The 60 cap rises to the frame rate the player picks (120 / 144); 60 stays the default | Runs hz120a-d / hz144a-d: same place at the same times as 60 (NOTES 36) |
+| `draw_resolution_scaled_pixel_position_center`, `draw_resolution_guest_center_ps` (config) | on / 4 exposure shaders | off / empty | Above 1x only: no tile-end seams; exposure computed at the console's pixel centres (was 15% darker) | 1x runs, same spots: 2x/3x/4x 1.001 (NOTES 35-36) |
+| `graw_mp_host_half_pixel_offset` (src/graw_cvars.cpp) | off | SDK on | Above 1x, multiplayer only: half a guest pixel (console) instead of half a host pixel; the latter gave coloured noise at the bottom/right edges | 1x runs (NOTES 37) |
+| `game_has_1080p_mode` (config) | false | true | Launcher hides 1920 x 1080: the game draws 1280x720 in its 1080p mode too | Frontbuffer size in all three programs (NOTES 37) |
+| `vulkan_offline_pipelines`, `vulkan_offline_centroid_patterns` (config) | true / '1F,7F,FF,F,7,3,1' | false | Shader libraries made at start, no compile while playing | Fresh-install proof, brightness 1.000 of stock runs (NOTES 38) |
 
 ## Known or suspected differences
 
@@ -24,7 +29,7 @@ Every difference from the console, found or suspected, and every switch that cha
 | Save-name keyboard | pad works (SDK f48ea0d3) | console's is a full-screen pad keyboard (0:51); ours is a host dialog with a key grid: same buttons (A, X backspace, Y space, START done, B back), different look |
 | New game returns to the Campaign menu after the name | fixed (SDK 324d6bd2, headless keyboard byte swap) | now reaches Difficulty selection like the console 0:54 (NOTES boot 14) |
 | Multiplayer exe (GR3Xenon_Release) | runs: menus, Local Play co-op match at 60 fps | System Link: "Network Connection Unplugged", as a console without a cable (NOTES boot 21) |
-| First play of a scene with a cold shader cache | fixed (switch above) | world was black ~55 s with async placeholder draws; first-use build hitches (130-420 ms) remain until Stage B builds all shaders first |
+| First play of a scene with a cold shader cache | fixed (switches above) | world was black ~55 s with async placeholder draws (sync now); offline shaders: 0 compiles while playing on a fresh install; the first multiplayer match load freezes its loading screen ~18 s once (NOTES 38) |
 | Plugging in a controller mid-game | 1.6 s stall | SDL device add on the game's input thread (soak2); not seen on console |
 | Audio | produced at real speed, 6 channels, no dropouts (NOTES boot 22) | not listened to by a person |
 | Saves | New game writes GRAW.sav, "Saving content" box, mission starts by itself (console 1:09); Load game works | save dates were UTC: fixed (SDK 4b7bd063) |
