@@ -427,6 +427,55 @@ void Peek(std::string_view args) {
 REXCVAR_DEFINE_COMMAND_ARGS(graw_peek, Peek, "GRAW/Debug",
                             "Log guest memory: <hex address>,<hex length> (address P, *P+O or **P+O)");
 
+// graw_rotate_z <address>,<count>,<hex stride>,<radians>: turns count 3-vectors (x y z floats, stride bytes apart)
+// at the address (P, *P+O, **P+O or a path P>O1>O2) about the vertical axis z (test only: is it the aim's state?).
+namespace {
+void RotateZ(std::string_view args) {
+  auto* runtime = rex::Runtime::instance();
+  if (!runtime) return;
+  std::vector<std::string> parts;
+  std::string text(args);
+  for (size_t at = 0; at <= text.size();) {
+    const size_t comma = std::min(text.find(',', at), text.size());
+    parts.push_back(text.substr(at, comma - at));
+    at = comma + 1;
+  }
+  if (parts.size() < 4) return;
+  uint8_t* base = runtime->virtual_membase();
+  const uint32_t address = ResolveAddr(base, parts[0]);
+  const int count = std::atoi(parts[1].c_str());
+  const uint32_t stride = uint32_t(std::stoul(parts[2], nullptr, 16));
+  const double angle = std::atof(parts[3].c_str());
+  if (!address) return;
+  auto load = [&](uint32_t a) {
+    uint32_t w;
+    std::memcpy(&w, base + a, 4);
+    w = _byteswap_ulong(w);
+    float f;
+    std::memcpy(&f, &w, 4);
+    return double(f);
+  };
+  auto store = [&](uint32_t a, double v) {
+    const float f = float(v);
+    uint32_t w;
+    std::memcpy(&w, &f, 4);
+    w = _byteswap_ulong(w);
+    std::memcpy(base + a, &w, 4);
+  };
+  const double c = std::cos(angle), sn = std::sin(angle);
+  for (int i = 0; i < count; ++i) {
+    const uint32_t v = address + uint32_t(i) * stride;
+    const double x = load(v), y = load(v + 4);
+    store(v, x * c - y * sn);
+    store(v + 4, x * sn + y * c);
+    REXLOG_INFO("[graw] rotate z: {:08X} ({:.4f}, {:.4f}, {:.4f}) -> ({:.4f}, {:.4f})", v, x, y, load(v + 8),
+                load(v), load(v + 4));
+  }
+}
+}  // namespace
+REXCVAR_DEFINE_COMMAND_ARGS(graw_rotate_z, RotateZ, "GRAW/Debug",
+                            "Turn 3-vectors about z: <address>,<count>,<hex stride>,<radians> (test only)");
+
 // graw_watch <address>,<hex length>: the SDK's write watch (debug_watch_guest_file) on that address (P, *P+O or
 // **P+O), to find the code that writes a value found by peeking (test only).
 namespace {

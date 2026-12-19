@@ -1091,6 +1091,16 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         `828F1804>1C>0>24>4>28>CC`.
       - aim1's write test and yaw search did nothing: input scripts cut a `set` value at its first space
         ("add 0.3" arrived as "add"); graw_affine_scan now takes `start:yaw`, `add:0.3`, `arm:1` (aim2).
+      - **aim2** (frozen build day12): the path gives the aim block (425CED80) and the scan the same pitch at its
+        +0xCC. **Tried and wrong: writing the pitch there** (+0.3, then -0.3): the view didn't move (snaps
+        aim_pitch_before / added / later) and the field was back at 0.18 later: it is worked out each frame from
+        the aim's real state. **No linear yaw** (`start:yaw`: 86 floats after two turns, none after the third):
+        the yaw lives in a direction, not an angle; the block's matrix at +8 (right, forward at +0x18, up) turned
+        with the view. Next (amat1): turn that matrix (`graw_rotate_z`) and watch who writes it.
+      - The menu input lists *(0x8264BA54) + 0x1F0..0x210 (vectors) hold 4 entries at the title menu and 8 in
+        play: no menu signal there either.
+      - SDK 6658bdaf: input scripts' `look DX DY` (raw mouse motion for TakeMouseLook) for the mouse camera's
+        tests.
     - **Multiplayer menu signal, tried and wrong** (nprobe1, `graw_probe_navbars`): the visibility bit (+24 bit 7)
       of the button bars' "A_navbar" objects. The lobby's bar stays set on the match's Setup Equipment panel, a
       Start Menu bar is set in play before START and stays set after B closes the menu. The page areas' +24

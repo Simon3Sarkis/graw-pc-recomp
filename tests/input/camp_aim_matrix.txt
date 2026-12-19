@@ -1,0 +1,25 @@
+# Mouse camera (NOTES 51): Training in play. The aim block (828F1804>1C>0>24>4>28) holds a 3x4 matrix at +8
+# (right, forward at +0x18, up; rows 16 bytes apart): turning it about z by 0.5 rad, does the view turn and stay?
+# Then the SDK's write watch on its forward x (--debug_watch_guest_file=<a path without spaces>).
+0      log campaign start
+7000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+36000  snap am_before
++0     set graw_peek 828F1804>1C>0>24>4>28>0,40
++0     log turn the aim matrix 0.5 rad
++0     set graw_rotate_z 828F1804>1C>0>24>4>28>8,3,10,0.5
++300   snap am_turned
++1500  snap am_later
++0     set graw_peek 828F1804>1C>0>24>4>28>0,40
++300   log watch on its forward x
++0     set graw_watch 828F1804>1C>0>24>4>28>18,4
++300   stick R 1 0 250
++1500  stick R 0 1 250
++1500  snap am_end
++300   quit
