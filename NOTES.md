@@ -1130,6 +1130,14 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         stack (7018ED60); others are big numbers (14000-71000, x 355-800: not angles) and GPU memory. Next
         (yaww1): bigger turns against the angle, its sine and cosine (a direction or quaternion), and a write of
         +0.4 rad to each one-for-one float (`graw_affine_scan addfit:0.4`).
+      - **yaww2** (frozen build day18b, turns up to 0.56 rad; yaww1 lost its time to a 65 s cold pipeline prep):
+        **no float follows the yaw as an angle** (addfit wrote 0); all that follow it are cosines and sines side by
+        side (x = cos, y = sin, or their negatives: the rows of yaw matrices, e.g. 41DE78D8 / 41DE7904,
+        424E8010, 424F44D0, 4023E0D0 / 4023E0E0), plus the 5E37F7xx-like ones of ymenu1 gone at bigger turns
+        (sines). So the game keeps the turn as an orientation, not an angle. Next (yrot1): turn every such pair by
+        0.4 rad (`rotfit:0.4`), then halves (`rotfit:0.4:0:8`): does the view follow and keep it? In parallel,
+        scurve1 measures the right stick's turn rate at each deflection (`graw_log_look`), for a mouse camera
+        made of exact per-frame stick values if no state can be written.
       - SDK 6658bdaf: input scripts' `look DX DY` (raw mouse motion for TakeMouseLook) for the mouse camera's
         tests.
     - **Multiplayer menu signal, tried and wrong** (nprobe1, `graw_probe_navbars`): the visibility bit (+24 bit 7)

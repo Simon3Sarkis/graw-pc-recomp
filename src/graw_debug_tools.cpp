@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <set>
 #include <cstdlib>
 #include <cstring>
 #include <cstdint>
@@ -322,7 +323,7 @@ void AffineScanCommand(std::string_view args) {
   // front's y and x, at 0x826514A0 / A4).
   static bool yaw = false;
   std::string a(args);  // "start:yaw", "add:0.3", "arm:1" (input scripts cut a value at its first space)
-  if (const size_t colon = a.find(':'); colon != std::string::npos) a[colon] = ' ';
+  std::replace(a.begin(), a.end(), ':', ' ');  // script values stop at a space: "add:0.3", "rotfit:0.4:0:8"
   if (a.rfind("start", 0) == 0) yaw = a == "start yaw";
   const float sine = as_float(word(0x826514A8));
   const double r = yaw ? std::atan2(double(as_float(word(0x826514A4))), double(as_float(word(0x826514A0))))
@@ -432,6 +433,38 @@ void AffineScanCommand(std::string_view args) {
     const uint32_t stored = _byteswap_ulong(bits);
     std::memcpy(base + at, &stored, 4);
     REXLOG_INFO("[graw] affine scan: {:08X} set to {:.4f}", at, v);
+    return;
+  }
+  if (a.rfind("rotfit ", 0) == 0) {
+    // rotfit <radians>[ <first> <count>]: every pair of float candidates side by side (x at A, y at A+4) that
+    // follow the angle's cosine and sine (a unit vector turning about z: the rows of a yaw matrix) is turned by
+    // that angle; optionally only pairs first .. first+count-1 in address order (to narrow down which one the
+    // camera keeps).
+    double d = 0;
+    int first = 0, count = 1 << 30;
+    std::sscanf(a.c_str() + 7, "%lf %d %d", &d, &first, &count);
+    std::set<uint32_t> trig;
+    for (const auto& c : g_affine.candidates)
+      if (!c.is_double && (c.shapes & 6) && c.addr < 0xA0000000u) trig.insert(c.addr);
+    int index = 0, n = 0;
+    const double cs = std::cos(d), sn = std::sin(d);
+    for (uint32_t at : trig) {
+      if (!trig.count(at + 4)) continue;
+      const double x = as_float(word(at)), y = as_float(word(at + 4));
+      if (std::abs(x * x + y * y - 1.0) > 0.02) continue;
+      if (index++ < first || index > first + count) continue;
+      const float nx = float(x * cs - y * sn), ny = float(x * sn + y * cs);
+      for (const auto& [where, v] : {std::pair{at, nx}, std::pair{at + 4, ny}}) {
+        uint32_t bits;
+        std::memcpy(&bits, &v, 4);
+        const uint32_t stored = _byteswap_ulong(bits);
+        std::memcpy(base + where, &stored, 4);
+      }
+      REXLOG_INFO("[graw] affine scan: pair {} at {:08X} ({:.4f}, {:.4f}) -> ({:.4f}, {:.4f})", index - 1, at, x, y,
+                  nx, ny);
+      ++n;
+    }
+    REXLOG_INFO("[graw] affine scan: rotfit {:.4f}: {} pairs turned", d, n);
     return;
   }
   if (a.rfind("addfit ", 0) == 0) {
