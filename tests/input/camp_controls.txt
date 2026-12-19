@@ -1,0 +1,46 @@
+# Campaign (Training): pause > Options, then each Options row opened in turn (A, snap, B), to read the console's
+# controller layout and options (docs/CONTROLS.md).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+42000  press START 150
++2500  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  snap pause_options
++0     press A 150
++2500  snap options
++0     press A 150
++2500  snap row0
++0     press DOWN 120
++1000  snap row0_down
++0     press B 150
++2000  press DOWN 120
++1000  snap options_1
++0     press A 150
++2500  snap row1
++0     press B 150
++2000  press DOWN 120
++1000  snap options_2
++0     press A 150
++2500  snap row2
++0     press B 150
++2000  press DOWN 120
++1000  snap options_3
++0     press A 150
++2500  snap row3
++0     press B 150
++2000  press DOWN 120
++1000  snap options_4
++0     press A 150
++2500  snap row4
++0     press B 150
++2000  press DOWN 120
++1000  snap options_5
++0     press A 150
++2500  snap row5
++500   quit

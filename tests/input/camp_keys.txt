@@ -1,0 +1,35 @@
+# Campaign (Training), keyboard proof (round 3, NOTES 42): into Training with the pad, then the shipped key binds through
+# the keyboard driver (the script's key command): W held 2 s (forward), C (stance), R (reload), Escape (pause menu),
+# Down twice, Backspace (back). A snap every second.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+46000  log keys now
++0     snap k00
++1000  snap k01
++500   log key W (forward, 2 s)
++0     key W 2000
++500   snap k02
++1000  snap k03
++1000  snap k04
++500   log key C (stance)
++0     key C 120
++1500  snap k05
++500   log key R (reload)
++0     key R 120
++800   snap k06
++1000  snap k07
++500   log key Escape (pause menu)
++0     key Escape 120
++1500  snap k08
++0     log key Down twice
++0     key Down 120
++800   key Down 120
++1000  snap k09
++0     log key Backspace (back)
++0     key Backspace 120
++1500  snap k10
++500   quit

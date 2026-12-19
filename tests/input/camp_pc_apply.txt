@@ -1,0 +1,50 @@
+# Campaign (Training), with --hid_virtual_pad=xbox360 (the pages read pads through SDL, like a real one): pause >
+# PC settings (focus starts on BACK TO GAME); UP x3 to Screen mode (UP skips the greyed Display row into the tabs), A DOWN A (the next value), B -> "Apply these
+# settings?" (changes not applied), RIGHT to NO, A -> old settings back. A on PC settings again; UP to FPS counter,
+# A DOWN A, X -> "Apply these settings?", A (YES).
+# Pictures through the presenter (--present_capture_interval_ms=1000).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+42000  press START 150
++2500  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  log pressing A on PC settings
++0     press A 150
++2500  log UP x3 to Screen mode, A DOWN A
++0     press UP 150
++800   press UP 150
++800   press UP 150
++1000  snap screen_mode_focus
++0     press A 150
++1200  press DOWN 150
++1200  press A 150
++1200  snap screen_mode_changed
++0     log B: leave with a change
++0     press B 150
++1500  snap leave_question
++0     log RIGHT, A: No
++0     press RIGHT 150
++1000  press A 150
++2000  snap after_no
++0     log A: PC settings again
++0     press A 150
++2500  log UP to FPS counter, A DOWN A, X: apply
++0     press UP 150
++1000  press A 150
++1200  press DOWN 150
++1200  press A 150
++1200  snap fps_changed
++0     press X 150
++1500  snap apply_question
++0     log A: Yes
++0     press A 150
++2000  snap after_yes
++0     log done
++1000  quit

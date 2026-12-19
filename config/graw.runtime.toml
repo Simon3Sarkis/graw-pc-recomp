@@ -71,3 +71,34 @@ vulkan_offline_centroid_patterns = '1F,7F,FF,F,7,3,1'
 # async, the multiplayer match's world stayed black ~55 s on a cold cache: a frame drawn with placeholders
 # left something the game keeps and reuses. Synchronous: right picture at once, same hitches (NOTES boot 23).
 async_shader_compilation = false
+
+# Keyboard and mouse (owner's round 3): GRIN's GRAW PC keys (2006 PC manual, sections 3.1-3.4) on the console's
+# Controller configuration A (pause menu > Options > Controller; run ctl1). docs/CONTROLS.md has the tables. Every key
+# can be changed in PC SETTINGS > Controls. The mouse turns the camera through the right stick (mnk_mouse_to_stick).
+mnk_mode = true
+mnk_mouse = true
+mnk_modifiers_exact = false            # bare Ctrl is a stance key, and keys still work with Shift held
+keybind_lstick_up = "W"
+keybind_lstick_down = "S"
+keybind_lstick_left = "A"
+keybind_lstick_right = "D"
+keybind_lstick_press = "C,Control,V"   # stance (GRIN: C stance down, V stance up, Ctrl prone)
+keybind_left_trigger = "RMB"           # aim (GRIN: right button, mini-zoom)
+keybind_right_trigger = "LMB"          # fire (GRIN: left button)
+keybind_a = "R,Z,Return,Space"         # reload / fire mode (GRIN: R reload); Enter / Space confirm in menus
+keybind_b = "F,Backspace"              # select weapon (GRIN: F weapon list); Backspace goes back in menus
+keybind_x = "N"                        # vision (night / thermal)
+keybind_y = "E,X"                      # action / use (owner: E; GRIN: X)
+keybind_left_shoulder = "T"            # engagement mode
+keybind_right_shoulder = "Q,G"         # switch camera side (GRIN: Q / E peek, G Cross-Com view)
+keybind_rstick_press = "MMB"           # scope
+keybind_dpad_up = "Up,F5"              # give orders
+keybind_dpad_down = "Down,F6"
+keybind_dpad_left = "Left,1,WheelUp"   # cycle speaker (GRIN: the wheel scrolls the support list)
+keybind_dpad_right = "Right,2,WheelDown"
+keybind_rstick_up = ""                 # the mouse looks; the arrows are the d-pad
+keybind_rstick_down = ""
+keybind_rstick_left = ""
+keybind_rstick_right = ""
+keybind_back = "Tab"                   # tactical map (GRIN: Tab)
+keybind_start = "Escape"               # pause menu

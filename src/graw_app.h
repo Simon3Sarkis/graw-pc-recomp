@@ -204,6 +204,33 @@ class GrawApp : public rex::ReXApp {
     options.in_game = true;
     options.in_game_note = "B: back to the game";
     options.game_menus_note.clear();
+    // A new render scale applies at once (the GPU's host state rebuilt) instead of at the next start.
+    options.reset_gpu_context = [this]() {
+      auto* gs = runtime() ? runtime()->graphics_system() : nullptr;
+      return gs && gs->RequestContextReset();
+    };
+    // Controls tab: the game's actions (Controller configuration A, docs/CONTROLS.md), in the order a player
+    // reads them.
+    options.key_bindings = {{"Move forward", "keybind_lstick_up"},
+                            {"Move back", "keybind_lstick_down"},
+                            {"Move left", "keybind_lstick_left"},
+                            {"Move right", "keybind_lstick_right"},
+                            {"Stance", "keybind_lstick_press"},
+                            {"Fire", "keybind_right_trigger"},
+                            {"Aim", "keybind_left_trigger"},
+                            {"Reload / fire mode", "keybind_a"},
+                            {"Select weapon", "keybind_b"},
+                            {"Action", "keybind_y"},
+                            {"Vision", "keybind_x"},
+                            {"Scope", "keybind_rstick_press"},
+                            {"Engagement mode", "keybind_left_shoulder"},
+                            {"Switch camera side", "keybind_right_shoulder"},
+                            {"Give orders (up)", "keybind_dpad_up"},
+                            {"Give orders (down)", "keybind_dpad_down"},
+                            {"Cycle speaker (left)", "keybind_dpad_left"},
+                            {"Cycle speaker (right)", "keybind_dpad_right"},
+                            {"Tactical map", "keybind_back"},
+                            {"Pause menu", "keybind_start"}};
     settings_ = std::make_unique<rex::ui::LauncherDialog>(
         imgui_drawer(), window(), std::move(options), graw::CheckGame,
         [this](const std::filesystem::path&) { OnPcSettingsClosed(); },

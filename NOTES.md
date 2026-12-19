@@ -649,3 +649,44 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       gpu.txt back to the real line afterwards. Setup pages: work/snaps/inst1/{setup,update,wrong}.
     - Not checked here: a really cold driver cache at install (the cold numbers are NOTES 38: ~22 s for the
       first program), a real driver update, the update after a port version change (kSetupVersion 2).
+42. **Settings and input layers in, keyboard and mouse binds (2026-12-18 night, owner's round 3 B and C; runs
+    keys2, apply1-8, ctl1 under `_shared/locks/run.lock`).**
+    - **SDK `graw` (dfbfa344, pushed):** cherry-picks of GRAW 2's input layer 08eec254 (440a6b8b: automatic
+      controller / keyboard-mouse switching, prompt sets, paddles, Controls tab bindings list), Forza 3's
+      settings f7a63af5 (78938beb: changes wait for APPLY with a Yes / No question, No puts the old ones back,
+      Restore defaults asks, render scale live), Top Spin 3's d1bf389d (d27206f3: the input script's `key`
+      command; GRAW 2's wheel code kept, Top Spin 3's copy dropped), and two fixes: 70b45b74 (below) and dfbfa344 (`mnk_invert_y`: 08eec254's Invert mouse row had no
+      setting behind it, so it did nothing; now a bool for the stick and native mouse aim; built and started,
+      run invy1, not felt with a real mouse).
+      Conflicts and how they were resolved: `_shared/SDK-FIXES.md`.
+    - **GRAW side:** keyboard and mouse on by default (config `mnk_mode`, `mnk_mouse`), binds after GRAW PC's
+      manual where an action matches (docs/CONTROLS.md: WASD, LMB fire, RMB aim, R reload, C stance, Tab map,
+      Esc pause); the right stick's keys are empty, the mouse turns the camera. PC SETTINGS > CONTROLS lists the
+      20 binds by the game's own action names (`key_bindings` in graw_app.h); `reset_gpu_context` makes the
+      render scale live.
+    - **The console's layout** (ctl1, pause > Options > Controller): configuration A as in docs/CONTROLS.md;
+      B and C exist; Options rows Controller, Brightness, Camera view (over the shoulder / first person),
+      Music, Change device.
+    - **Proof keys2** (Training, script `key` lines, tests/input/camp_keys.txt): W held 2 s walks the soldier
+      up to the container; C crouches (stance icon); Esc opens the pause menu; Down twice moves Statistics to
+      Skip the training; Backspace closes it. R: no visible change (the magazine is full).
+    - **Proof apply8** (tests/input/camp_pc_apply.txt, `--hid_virtual_pad=xbox360`): Screen mode changed and
+      B: "Apply these settings? Some changes aren't applied yet. No puts the old settings back."; No closed
+      the pages and Screen mode was Windowed again on reopening. FPS counter changed, X: "Apply these
+      settings? The changed settings take effect now.", Yes: APPLY greyed, the counter on, and
+      `show_fps_counter = true` saved in the run's own graw.user.toml (fullscreen stayed false). The save logs
+      "unknown cvar 'smooth_frame_pacing'" (a Forza 3 row; it checks for the setting and stays hidden) and
+      "'mnk_invert_y'" (fixed in dfbfa344).
+    - **Tried and wrong (test method):** keys posted to the window (WM_KEYDOWN, GRAW 2's proof_input.ps1)
+      do nothing in a test started from a script: the window never gets keyboard focus, the keyboard driver
+      ignores keys without focus (keys1) and SDL drops them for the pages (apply4); SetForegroundWindow from
+      the test is refused (apply5). The virtual pad had the same hole: SDL drops pad events while none of our
+      windows has focus (SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS = 0), so apply1/apply2 sat in the campaign
+      menu; prow4 (NOTES 40) passed only because its window was in front. **Fix:** SDK 70b45b74 sets that hint
+      when `hid_virtual_pad` is set (tests only; real pads keep SDL's default, no input in the background),
+      and keyboard tests use the script's `key` command. Plain scripted presses (no virtual pad) reach the
+      game but not the PC SETTINGS pages (apply3: B unpaused the game behind the pages).
+    - **Not done yet:** the mouse straight into the game's camera (`mnk_mouse_to_stick` off + TakeMouseLook
+      needs the campaign's and multiplayer's camera yaw / pitch found; today the mouse plays as the right
+      stick), the mouse in the game's own menus, key names in the game's prompts, and a check on a real
+      controller of another family (PlayStation prompts).
