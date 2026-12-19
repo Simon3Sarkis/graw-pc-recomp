@@ -234,10 +234,141 @@ void ArmPitchWatch(std::string_view args) {
 REXCVAR_DEFINE_COMMAND_ARGS(graw_arm_pitch_watch, ArmPitchWatch, "GRAW/Debug",
                             "Campaign: find the camera's pitch angle and move the SDK's write watch onto it: [n]");
 
+// graw_affine_scan start|step|arm [n]: the campaign's aim state for the mouse camera (NOTES 51), whatever its form
+// (an angle, a normalised blend, a degree value). "start" copies the heap's floats (0x40000000-0x80000000) with the
+// pitch angle r (asin of the listener's front height at 0x826514A8); the first "step" after a look keeps the floats
+// that changed, with their two values; each later "step" keeps those still on the line through them, v = v0 + (v1 -
+// v0) (r - r0) / (r1 - r0), within 0.5% of their change (sines of the pitch fall off it after a look of 15 degrees
+// or more). Logs the survivors; "arm [n]" writes the n-th to debug_watch_guest_file (the SDK's write watch). Test only.
+namespace {
+struct AffineCandidate {
+  uint32_t addr;
+  float v0, v1;
+};
+struct AffineScan {
+  std::vector<std::pair<uint32_t, std::vector<uint32_t>>> copy;  // region start, words (big-endian as stored)
+  double r0 = 0, r1 = 0;
+  int steps = 0;
+  std::vector<AffineCandidate> candidates;
+};
+AffineScan g_affine;
+
+void AffineScanCommand(std::string_view args) {
+  auto* runtime = rex::Runtime::instance();
+  if (!runtime) return;
+  uint8_t* base = runtime->virtual_membase();
+  auto word = [&](uint64_t addr) {
+    uint32_t w;
+    std::memcpy(&w, base + addr, 4);
+    return w;
+  };
+  auto as_float = [](uint32_t stored) {
+    const uint32_t bits = _byteswap_ulong(stored);
+    float f;
+    std::memcpy(&f, &bits, 4);
+    return f;
+  };
+  const float sine = as_float(word(0x826514A8));
+  const double r = std::asin(std::clamp(double(sine), -1.0, 1.0));
+  const std::string a(args);
+  if (a == "start") {
+    g_affine = AffineScan{};
+    g_affine.r0 = r;
+    size_t bytes = 0;
+    for (uint64_t at = 0x40000000ull; at < 0x80000000ull;) {
+      MEMORY_BASIC_INFORMATION mbi{};
+      if (!VirtualQuery(base + at, &mbi, sizeof(mbi))) break;
+      const uint64_t start = uint64_t(static_cast<uint8_t*>(mbi.BaseAddress) - base);
+      const uint64_t end = std::min<uint64_t>(start + mbi.RegionSize, 0x80000000ull);
+      at = end;
+      if (mbi.State != MEM_COMMIT || (mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD))) continue;
+      std::vector<uint32_t> words((end - start) / 4);
+      std::memcpy(words.data(), base + start, words.size() * 4);
+      bytes += words.size() * 4;
+      g_affine.copy.emplace_back(uint32_t(start), std::move(words));
+    }
+    REXLOG_INFO("[graw] affine scan: start at pitch {:.4f}, {} MB copied", r, bytes >> 20);
+    return;
+  }
+  if (a == "step") {
+    if (g_affine.steps == 0) {
+      if (g_affine.copy.empty() || std::abs(r - g_affine.r0) < 0.05) {
+        REXLOG_INFO("[graw] affine scan: no start, or the look was too small ({:.4f} -> {:.4f})", g_affine.r0, r);
+        return;
+      }
+      g_affine.r1 = r;
+      for (const auto& [start, words] : g_affine.copy) {
+        for (size_t i = 0; i < words.size(); ++i) {
+          const uint32_t now = word(uint64_t(start) + i * 4);
+          if (now == words[i]) continue;
+          const float v0 = as_float(words[i]), v1 = as_float(now);
+          if (!std::isfinite(v0) || !std::isfinite(v1) || std::abs(v0) > 1e5f || std::abs(v1) > 1e5f ||
+              std::abs(v1 - v0) < 1e-4f)
+            continue;
+          g_affine.candidates.push_back({uint32_t(start + i * 4), v0, v1});
+        }
+      }
+      g_affine.copy.clear();
+      g_affine.copy.shrink_to_fit();
+    } else {
+      std::vector<AffineCandidate> kept;
+      for (const auto& c : g_affine.candidates) {
+        const double predicted = c.v0 + (double(c.v1) - c.v0) * (r - g_affine.r0) / (g_affine.r1 - g_affine.r0);
+        const double v = as_float(word(c.addr));
+        if (std::abs(v - predicted) <= 0.005 * std::abs(double(c.v1) - c.v0) + 1e-6) kept.push_back(c);
+      }
+      g_affine.candidates.swap(kept);
+    }
+    ++g_affine.steps;
+    REXLOG_INFO("[graw] affine scan: step {} at pitch {:.4f}: {} candidates", g_affine.steps, r,
+                g_affine.candidates.size());
+    if (g_affine.steps >= 2) {
+      int logged = 0;
+      for (const auto& c : g_affine.candidates) {
+        if (logged++ >= 40) break;
+        const double k = (double(c.v1) - c.v0) / (g_affine.r1 - g_affine.r0);
+        REXLOG_INFO("[graw] affine scan: {:08X} now {:.5f} (per radian {:.4f}, at level {:.4f})", c.addr,
+                    as_float(word(c.addr)), k, c.v0 - k * g_affine.r0);
+      }
+    }
+    return;
+  }
+  if (a.rfind("arm", 0) == 0) {
+    const size_t n = a.size() > 4 ? size_t(std::atoi(a.c_str() + 4)) : 0;
+    const std::string file = rex::cvar::Query<std::string>("debug_watch_guest_file");
+    if (n >= g_affine.candidates.size() || file.empty()) return;
+    const std::string watch = fmt::format("{:08X}:4", g_affine.candidates[n].addr);
+    if (FILE* f = std::fopen(file.c_str(), "wb")) {
+      std::fwrite(watch.data(), 1, watch.size(), f);
+      std::fclose(f);
+      REXLOG_INFO("[graw] affine scan: write watch armed on {}", watch);
+    }
+  }
+}
+}  // namespace
+REXCVAR_DEFINE_COMMAND_ARGS(graw_affine_scan, AffineScanCommand, "GRAW/Debug",
+                            "Campaign: floats that follow the camera's pitch on a line: start | step | arm [n]");
+
 // graw_peek <hex address>,<hex length>: logs guest virtual memory as hex words with text (test only).
 namespace {
-// "P", "*P+O" (the pointer stored at P, plus O) or "**P+O" (one more pointer step); hex.
+// "P", "*P+O" (the pointer stored at P, plus O), "**P+O" (one more pointer step) or "P>O1>O2..." (a path); hex.
 uint32_t ResolveAddr(uint8_t* base, std::string where) {
+  // "P>O1>O2...": a pointer path, each step the pointer stored at the address so far, plus the next offset.
+  if (where.find('>') != std::string::npos) {
+    size_t at = where.find('>');
+    uint32_t a = uint32_t(std::stoul(where.substr(0, at), nullptr, 16));
+    while (at != std::string::npos) {
+      const size_t next = where.find('>', at + 1);
+      const uint32_t off = uint32_t(std::stoul(where.substr(at + 1, next - at - 1), nullptr, 16));
+      const uint8_t* q = base + (a & ~3u);
+      const uint32_t ptr = uint32_t(q[0]) << 24 | uint32_t(q[1]) << 16 | uint32_t(q[2]) << 8 | q[3];
+      REXLOG_INFO("[peek] *{:08X} = {:08X}", a, ptr);
+      if (ptr < 0x10000) return 0;
+      a = ptr + off;
+      at = next;
+    }
+    return a & ~3u;
+  }
   size_t stars = 0;
   while (stars < where.size() && where[stars] == '*') ++stars;
   const size_t plus = where.find('+');

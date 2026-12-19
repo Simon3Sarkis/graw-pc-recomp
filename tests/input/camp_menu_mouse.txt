@@ -1,0 +1,24 @@
+# Campaign (NOTES 51): the mouse in the menus before a mission (no scene camera for 300 ms = a menu) and in the
+# pause menu. Title menu: wheel up x3 (as the pad's UP x3) to New game, left click, left click on Normal; the
+# mission loads; in play the mouse buttons are the play binds again; Esc: pause; wheel down, right click: back.
+0      set graw_log_menu_mouse true
+7000   snap mm_title
++500   key WheelUp 60
++700   key WheelUp 60
++700   key WheelUp 60
++900   snap mm_new_game
++300   log left click on New game
++0     key LMB 120
++5000  snap mm_difficulty
++1000  log left click on Normal
++0     key LMB 120
+36000  snap mm_play
++500   log Esc: pause
++0     key Escape 150
++3000  snap mm_pause
++500   key WheelDown 60
++1200  snap mm_pause_down
++500   log right click: back to play
++0     key RMB 120
++3000  snap mm_back
++500   quit

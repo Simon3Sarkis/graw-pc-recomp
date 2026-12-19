@@ -1,0 +1,28 @@
+# Mouse camera (NOTES 51): Training in play. The camera's forward vector comes from sub_822513C0, which copies
+# +16 of the object at +16 of the first entry of the array at +0x1C of *(0x828F1804) (the player's view): peek
+# it before and after looks, then the SDK's write watch on it (--debug_watch_guest_file=<a path without spaces>).
+0      log campaign start
+7000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+36000  snap vw_A
++300   log view object, level
++0     set graw_peek 828F1804>1C>0>0,40
++0     set graw_peek 828F1804>1C>0>10>0,100
++300   stick R 0 1 300
++1500  log view object, after a look up
++0     set graw_peek 828F1804>1C>0>10>0,100
++300   stick R 1 0 300
++1500  log view object, after a turn right
++0     set graw_peek 828F1804>1C>0>10>0,100
++300   log watch on its +16
++0     set graw_watch 828F1804>1C>0>10>10,4
++500   stick R 0 -1 300
++2000  stick R -1 0 300
++2000  snap vw_B
++300   quit

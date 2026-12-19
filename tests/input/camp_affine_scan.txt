@@ -1,0 +1,29 @@
+# Mouse camera (NOTES 51): Training in play. graw_affine_scan: the heap's floats that follow the camera's pitch on
+# a line through several looks (any scale and offset: an angle, a blend, degrees), then the SDK's write watch on the
+# first (--debug_watch_guest_file=<a path without spaces>); the looks after it log its writer.
+0      log campaign start
+7000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+36000  snap as_A
++300   set graw_affine_scan start
++800   stick R 0 1 300
++1500  set graw_affine_scan step
++300   stick R 0 -1 700
++1500  set graw_affine_scan step
++300   stick R 0 1 350
++1500  set graw_affine_scan step
++300   stick R 0 1 300
++1500  set graw_affine_scan step
++300   stick R 0 -1 250
++1500  set graw_affine_scan step
++300   set graw_affine_scan arm 0
++300   stick R 0 1 300
++1500  stick R 0 -1 300
++1500  snap as_B
++300   quit

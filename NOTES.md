@@ -1066,6 +1066,18 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         sub_82371608 copies 12 bytes from +24 of the first entry of the list at 0x8264E568 (begin pointer at +4):
         that entry is the next lead for the camera (cwatch1: peeks and a watch on its +24, `graw_watch`, which takes
         `**P+O` like `graw_peek`).
+      - **cwatch1** (frozen build day5): that entry (5D3E4EE0 in the run) is the scene's camera: position at +0,
+        forward at +0x18 (a look up of 13 degrees: z 0.227; a turn right: x 0.905, y -0.360), right at +0x24, up at
+        +0x30. The camera's update sub_82374178 asks its controller through four virtual calls for +0, +12, the
+        forward (+24) and +36 and makes the right vector from them; the forward call is sub_822513C0, which copies
+        +16 of the object at +16 of the first entry of the array at +0x1C of *(0x828F1804) (the player).
+      - **vwatch1** (frozen build day6, path form `828F1804>1C>0>10>10` in graw_peek / graw_watch): that object
+        (424F3F90) is a 3x4 matrix (right, forward at +0x10, up, position at +0x30). Its writer is sub_8222D818 <
+        sub_8222ADF0 < sub_8222AD60 (recursive: parents first) < sub_822451D0: a scene node's world matrix, made
+        from the parent's and a 64-byte entry of a pose array (index at node +20): the camera hangs on a bone of
+        the soldier's skeleton, so the look is in the soldier's aim (animation) state, which needn't be an angle.
+        Next (ascan1): `graw_affine_scan`, the heap floats that follow the pitch on a line through five looks
+        (any scale and offset).
     - **Campaign Hor+:** the projection isn't kept in the heap: the 40 places holding its x and y scales together
       (1.429 / 2.5405, graw_find_floats) are all in the GPU's command memory (BF0xxxxx), rewritten each frame by
       the draws' constant uploads (pwatch3's watch on the first: memcpy-like writers sub_8237EAE8 / sub_823F1CF0,

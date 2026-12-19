@@ -1126,9 +1126,17 @@ void ArmCameraWatch(std::string_view args) {
 REXCVAR_DEFINE_COMMAND_ARGS(graw_arm_camera_watch, ArmCameraWatch, "GRAW/Debug",
                             "Campaign: the SDK's write watch onto the sound listener's camera matrix: [hex offset]");
 
+// When the scene last handed the sound listener a camera (steady-clock ms): the menu mouse's "no play" signal.
+static std::atomic<int64_t> g_listener_ms{0};
+static int64_t NowMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch())
+      .count();
+}
+
 REX_HOOK_RAW(sub_8239E908) {
   ApplyCameraAspectTest(base);
   if (ctx.r4.u32) g_listener_matrix.store(ctx.r4.u32);
+  g_listener_ms.store(NowMs());
   if (REXCVAR_GET(graw_log_camera) && ctx.r4.u32) {
     static std::atomic<int> calls{0};
     const int n = calls.fetch_add(1);
@@ -1165,10 +1173,13 @@ REX_HOOK_RAW(sub_8225F060) {
 // The menu mouse (graw_menu_mouse.cpp): the game object's "paused" byte, *(0x828F179C) + 0x146: the script native
 // sub_820FCDD0 sets it as it starts a pause (the list at +0x184), sub_820E52F8 / sub_820E5320 act only while it is
 // set, and the menus' tick sub_821D68D8 skips the play-only updates while it is. Run pwatch1 checks it in play,
-// in the pause menu and in the menus before a mission (NOTES 51).
+// in the pause menu and in the menus before a mission (NOTES 51). Those menus (title, New game, difficulty) don't
+// set it: there no scene hands the sound listener a camera, so 300 ms without one counts as a menu too (GRAW 2's
+// "no play" signal); loading screens with it.
 bool graw::MenuShown() {
   auto* runtime = rex::Runtime::instance();
   if (!runtime) return false;
+  if (NowMs() - g_listener_ms.load() > 300) return true;
   const uint8_t* base = runtime->virtual_membase();
   const uint8_t* p = base + 0x828F179C;
   const uint32_t game = uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3];
