@@ -1,0 +1,30 @@
+# Multiplayer (NOTES 51): a "menu shown" signal for the menu mouse. graw_probe_navbars logs the visibility bytes of
+# every button bar seen, in the lobby, on the match's Setup Equipment panel, after Confirm (A) closes it, in the
+# match's START menu and after B.
+0      log multiplayer start
+6000   press DOWN 120
++800   log pressing A on Local Play
++0     press A 150
++4000  press A 150
++2500  press A 150
++3000  log lobby
++0     set graw_probe_navbars 1
++0     snap np_lobby
++1000  log pressing START in the lobby
++0     press START 150
+40000  log match, Setup Equipment
++0     set graw_probe_navbars 1
++0     snap np_equipment
++500   press A 150
++3000  log after Confirm
++0     set graw_probe_navbars 1
++0     snap np_play
++500   press START 150
++3000  log START menu
++0     set graw_probe_navbars 1
++0     snap np_start_menu
++500   press B 150
++3000  log after B
++0     set graw_probe_navbars 1
++0     snap np_back
++500   quit

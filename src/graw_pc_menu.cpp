@@ -21,6 +21,7 @@
 #include <cstring>
 #include <functional>
 #include <mutex>
+#include <array>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -819,31 +820,59 @@ std::string MenuKey(const char* cvar, std::initializer_list<const char*> prefer)
 }
 }  // namespace
 
+// Every button bar seen (its page area and "A_navbar" object): graw_probe_navbars logs their flags, to find a
+// "menu shown" signal for multiplayer's menu mouse (NOTES 51).
+namespace {
+std::array<std::atomic<uint64_t>, 32> g_navbars{};
+void RememberNavbar(uint32_t area, uint32_t navbar) {
+  if (!area || !navbar) return;
+  const uint64_t entry = uint64_t(area) << 32 | navbar;
+  for (auto& slot : g_navbars) {
+    uint64_t seen = slot.load();
+    if (seen == entry) return;
+    if (!seen && slot.compare_exchange_strong(seen, entry)) return;
+  }
+}
+void ProbeNavbars(std::string_view) {
+  auto* runtime = rex::Runtime::instance();
+  if (!runtime) return;
+  uint8_t* base = runtime->virtual_membase();
+  for (auto& slot : g_navbars) {
+    const uint64_t entry = slot.load();
+    if (!entry) break;
+    const uint32_t area = uint32_t(entry >> 32), navbar = uint32_t(entry);
+    const uint32_t inner = REX_LOAD_U32(navbar + 8);
+    REXLOG_INFO("[graw] navbar {:08X} in area {:08X}: area +24 {:02X}, navbar +24 {:02X}, inner {:08X} +24 {:02X}",
+                navbar, area, REX_LOAD_U8(area + 24), REX_LOAD_U8(navbar + 24), inner,
+                inner >= 0x40000000u && inner < 0xA0000000u ? REX_LOAD_U8(inner + 24) : 0);
+  }
+}
+}  // namespace
+REXCVAR_DEFINE_COMMAND_ARGS(graw_probe_navbars, ProbeNavbars, "GRAW/Debug",
+                            "Log the visibility bytes of every button bar seen (menu mouse research)");
+
 REX_HOOK_RAW(FN_BAR_SLOT) {
   const uint32_t area = ctx.r4.u32, slot = ctx.r5.u32, text = ctx.r6.u32;
-  if (rex::input::PromptFamily() != rex::input::InputFamily::kKeyboardMouse || slot > 3 || !text ||
-      !REX_LOAD_U16(text)) {
-    IMP_BAR_SLOT(ctx, base);
-    return;
-  }
-  static const char* const kBind[4] = {"keybind_b", "keybind_a", "keybind_x", "keybind_y"};
-  const std::string key = slot == 0   ? MenuKey(kBind[0], {"Backspace", "Escape"})
-                          : slot == 1 ? MenuKey(kBind[1], {"Return", "Space"})
-                                      : MenuKey(kBind[slot], {});
-  if (key.empty()) {
-    IMP_BAR_SLOT(ctx, base);
-    return;
+  std::string key;
+  if (rex::input::PromptFamily() == rex::input::InputFamily::kKeyboardMouse && slot <= 3 && text &&
+      REX_LOAD_U16(text)) {
+    static const char* const kBind[4] = {"keybind_b", "keybind_a", "keybind_x", "keybind_y"};
+    key = slot == 0   ? MenuKey(kBind[0], {"Backspace", "Escape"})
+          : slot == 1 ? MenuKey(kBind[1], {"Return", "Space"})
+                      : MenuKey(kBind[slot], {});
   }
   static uint32_t buffers = 0;  // one 256-byte UTF-16 text per slot (the widget may keep the pointer)
   if (!buffers) buffers = rex::Runtime::instance()->memory()->SystemHeapAlloc(4 * 256 + 16);
-  const uint32_t out = buffers + slot * 256;
-  uint32_t p = out;
-  for (char c : "[" + key + "] ") REX_STORE_U16(p, uint16_t(uint8_t(c))), p += 2;
-  for (uint32_t q = text; REX_LOAD_U16(q) && p < out + 254; q += 2) REX_STORE_U16(p, REX_LOAD_U16(q)), p += 2;
-  REX_STORE_U16(p, 0);
-  ctx.r6.u64 = out;
+  if (!key.empty()) {
+    const uint32_t out = buffers + slot * 256;
+    uint32_t p = out;
+    for (char c : "[" + key + "] ") REX_STORE_U16(p, uint16_t(uint8_t(c))), p += 2;
+    for (uint32_t q = text; REX_LOAD_U16(q) && p < out + 254; q += 2) REX_STORE_U16(p, REX_LOAD_U16(q)), p += 2;
+    REX_STORE_U16(p, 0);
+    ctx.r6.u64 = out;
+  }
   IMP_BAR_SLOT(ctx, base);
-  // Hide the slot's pad picture: area > "A_navbar" > its +8 object's +48 container > "<button>_image".
+  // The slot's pad picture: area > "A_navbar" > its +8 object's +48 container > "<button>_image".
   const uint32_t scratch = buffers + 4 * 256;
   auto find = [&](uint32_t container, uint32_t name) -> uint32_t {
     if (!container) return 0;
@@ -851,6 +880,8 @@ REX_HOOK_RAW(FN_BAR_SLOT) {
     return CallGuest(ctx, base, FN_FIND_CHILD, {container, REX_LOAD_U32(id_at)});
   };
   const uint32_t navbar = find(area, kNavbarName);
+  RememberNavbar(area, navbar);
+  if (key.empty()) return;
   const uint32_t inner = navbar ? REX_LOAD_U32(navbar + 8) : 0;
   const uint32_t container = inner ? REX_LOAD_U32(inner + 48) : 0;
   const uint32_t image = find(container, REX_LOAD_U32(kBarImageNames + 4 * slot));

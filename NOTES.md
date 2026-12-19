@@ -1097,6 +1097,16 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         c13.x 75), so its own draws must have the depth test on (skipped by depth-off only), and the depth-off
         ones are the markers in the world, which are already right in the Hor+ frame. Next (wide_mp219f):
         C2BAA63F with depth on too; the extents log now names the pixel shader and the depth state.
+      - wide_mp219f (C2BAA63F, depth on too, frozen build day5): the extents log shows the HUD's draws are all
+        depth on (ps 9567C79307ACC6F5 58, E2E92E827728FCF0 10, 46E16128D157D50B 7, 891FE2310533D068 5). Squeezed,
+        but around a point far to the right (the panel slid into the right half): these draws are in the frame's
+        own pixels (no viewport transform), so the host viewport is the guard band and its centre isn't the frame's.
+      - **SDK 05fd8d06: `ui_squeeze_vs` mode r** squeezes about the render target's centre (pitch x the x scale /
+        2). **wide_mp219g** (C2BAA63F with those four pixel shaders, `:r`, depth on too, frozen build day7): **the
+        HUD keeps its shape at 21:9** (the presented picture: letters and the round grenade icon as at 16:9, the
+        panel centred) over the Hor+ world; the team's diamond markers stay on the soldiers. Left: the HUD's frame
+        and corner boxes stay in the middle 16:9 (`ui_wide_hud` needs where each draw lands: the shader's own
+        transform, from `dump_shaders` in nprobe1).
     - Font: GRAW's disc has no TrueType file (GRAW 2's media\Ike.ttf has no match here); IKE01b exists only as
       the packed glyphs in magma.glb / Yeti.big (records "41 <char>" or "9E <char>", a few bytes each: a packed
       stream). Decoding needs the MAGMA font reader; not started.
