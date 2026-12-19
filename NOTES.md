@@ -1112,6 +1112,13 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         title, then "play" in the mission.
       - graw_affine_scan now also reads doubles and looks in the program's own data (0x82...) and the physical
         heap (0xA0000000..), and takes a turn past +-pi or +-180 as going on; ymenu1 searches the yaw again.
+      - **Campaign Hor+, projw1** (frozen build day16, the same exe; `graw_find_floats ...,64,n` arms the SDK's
+        write watch with the value found, so only writes that leave 1.42902 there are logged): the projection
+        reaches the GPU's ring from sub_824D8C38 (copies the D3D device's dirty shadow vertex constants: ring r3,
+        mask r4, first register r5, shadow r6) < sub_824D9E98 < sub_824C4E38 (a draw) < the renderer's
+        sub_821879B8 / sub_82189C70 < sub_82180A68 / sub_82189948 < sub_82181C08 / sub_821A5110 < sub_8217FF90 <
+        sub_821F3680. Next (vsw1): `graw_find_vs_shadow` finds the projection in the shadow at a draw and watches
+        who writes it there (the SetVertexShaderConstantF caller, from the game's camera code).
       - **ymenu1's yaw search** (636 MB, turns of about 0.2 rad): after 5 looks 178 places; the ones that follow
         the yaw one for one are 6 floats at 5E37F76C.. (x -0.996, at level +0.046; pairs 0x30 apart) and one on a
         stack (7018ED60); others are big numbers (14000-71000, x 355-800: not angles) and GPU memory. Next
@@ -1132,7 +1139,8 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       (1.429 / 2.5405, graw_find_floats) are all in the GPU's command memory (BF0xxxxx), rewritten each frame by
       the draws' constant uploads (pwatch3's watch on the first: memcpy-like writers sub_8237EAE8 / sub_823F1CF0,
       then other draws' data in the same ring). The 16:9 value isn't a constant in the program (0.75 at 0x8209B548
-      is read by sub_8239D4A8, an angle helper, not the camera). Next: the camera object above, whose FOV and
+      is read by sub_8239D4A8, an angle helper, not the camera; it reads the sound listener's object through
+      0x82651414). Next: the camera object above, whose FOV and
       aspect feed the projection.
     - **Multiplayer HUD at the edges** (hudlog1, all depth-off draws of frames 2628-2635 in a match): per frame
       about 64; the full-screen ones are the post-processing chain (vs 27F00887E8F880CC with ps AA33A002 (viewport

@@ -1193,3 +1193,41 @@ bool graw::MenuShown() {
   if (game < 0x40000000u || game >= 0xA0000000u) return false;
   return base[game + 0x146] != 0;
 }
+
+// Campaign Hor+ research (NOTES 51): sub_824D8C38(ring r3, dirty mask r4, first register r5, shadow r6) copies the
+// D3D device's shadow vertex constants into the GPU ring at a draw. graw_find_vs_shadow arms once: at the next such
+// copy whose shadow holds the projection (x scale 0x3FB6EA1C, y scale 20 bytes on at 0x4022973x), the place is logged
+// and the SDK's write watch (debug_watch_guest_file) is set on it, for writes that leave that value: the writer and
+// its callers are the code that sets the projection.
+namespace {
+std::atomic<bool> g_find_vs_shadow{false};
+void FindVsShadow(std::string_view) { g_find_vs_shadow = true; }
+}  // namespace
+REXCVAR_DEFINE_COMMAND_ARGS(graw_find_vs_shadow, FindVsShadow, "GRAW/Debug",
+                            "Campaign: find the projection in the D3D device's shadow constants at the next draw and "
+                            "watch its writer (needs debug_watch_guest_file; test only)");
+
+REX_HOOK_RAW(sub_824D8C38) {
+  if (g_find_vs_shadow.load(std::memory_order_relaxed)) {
+    const uint32_t shadow = ctx.r6.u32, first = ctx.r5.u32, lr = uint32_t(ctx.lr);
+    for (uint32_t o = 0; o + 24 <= 256 * 16; o += 4) {
+      const uint32_t x = REX_LOAD_U32(shadow + o), y = REX_LOAD_U32(shadow + o + 20);
+      if ((x & 0xFFFFFFF0u) != 0x3FB6EA10u || (y & 0xFFFFFFF0u) != 0x40229730u) continue;
+      g_find_vs_shadow = false;
+      REXLOG_INFO("[graw] vs shadow: projection at {:08X} (shadow {:08X} +{:X}, first register {}, mask {:016X}, lr "
+                  "{:08X}): {:08X}",
+                  shadow + o, shadow, o, first, ctx.r4.u64, lr, x);
+      const std::string file = rex::cvar::Query<std::string>("debug_watch_guest_file");
+      if (!file.empty()) {
+        if (FILE* f = std::fopen(file.c_str(), "wb")) {
+          const std::string watch = fmt::format("{:08X}:4={:08X}", shadow + o, x);
+          std::fwrite(watch.data(), 1, watch.size(), f);
+          std::fclose(f);
+          REXLOG_INFO("[graw] vs shadow: write watch armed on {}", watch);
+        }
+      }
+      break;
+    }
+  }
+  __imp__sub_824D8C38(ctx, base);
+}

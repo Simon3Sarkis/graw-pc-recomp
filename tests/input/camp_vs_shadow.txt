@@ -1,0 +1,13 @@
+# Campaign Hor+ (NOTES 51): Training in play; the projection in the D3D device's shadow constants, and the code that
+# writes it there (graw_find_vs_shadow + the SDK's write watch; --debug_watch_guest_file=<a path without spaces>).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+36000  snap vs_play
++500   set graw_find_vs_shadow 1
++4000  stick R 1 0 300
++3000  set graw_find_vs_shadow 1
++4000  quit
