@@ -27,6 +27,7 @@ Every difference from the console, found or suspected, and every switch that cha
 | `vulkan_offline_pipelines`, `vulkan_offline_centroid_patterns` (config) | true / '1F,7F,FF,F,7,3,1' | false | Shader libraries made at start, no compile while playing | Fresh-install proof, brightness 1.000 of stock runs (NOTES 38) |
 | `video_mode_follows_window` (SDK 215a7f06, config) | false | true (SDK's) | A 21:9 / 16:10 / 32:9 window kept the 1280x720 picture stretched; false keeps the 720p mode, so the picture keeps its 16:9 shape with bars. A wider view (Hor+) is not done yet | uw_c219 / uw_mp219 (stretched), po_fe329 (bars); NOTES 50 |
 | `graw_wide_aspect_test` (src/graw_mp_hooks.cpp, test only) | 0 (off) | - | Multiplayer Hor+ trial: the cameras' FOV widened for the frustum call, wider render target; HUD not placed yet | wide_mp219 / wide_mp329 guest frames; NOTES 50 |
+| `graw_mp_centroid_patterns` (src/graw_cvars.cpp, multiplayer) | "1" | the config's 7 masks | First match load on a cold driver held 17.5 s; with "1" plus the SDK's stored masks its longest frame is 365 ms and nothing is built in play. Shaders only: the picture is the same | cold4_mp; NOTES 48 |
 
 ## Known or suspected differences
 

@@ -877,10 +877,17 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       22 s), the match load's held frame 9.1 s (was 17.5 s), but 50 pixel shader libraries were then built while
       playing, centre masks 3 (18), F (23), 1F (5), 7, 1 (offmp1 only showed the one mask missing from the list then),
       with frames of 320, 136, 101 and 101 ms in the match (cold1_mp had none). A longer load once is better than
-      stutters in a match, so the default stays the config's list (switch empty). Dropping only 7F and FF (never
+      stutters in a match, so the default stayed the config's list then. Dropping only 7F and FF (never
       seen in multiplayer) would save 2 of 9 masks, about 4 s; not tried.
-    - Open: the remaining fix is building them ahead (the 67 shaders come from the map's HLSL at the load) or
-      while the loading screen shows without holding its frame. For the SDK shader session.
+    - **Fixed: "1" plus the SDK's stored centre masks** (offline-shaders 05aba247, `vulkan_offline_stored_centroid_
+      masks`, default on: each pixel shader also gets a library for every mixed mask its stored pipelines had,
+      and the shaders the game makes at the map load get them too). cold4_mp (`proof_cold.ps1 -Prefix cold4 -Only
+      mp -Extra @('--graw_mp_centroid_patterns=1')`, both run slots, frozen build mpc1 with SDK 54f87b1e, RTX
+      4090, 12:48): the start's prep 976 libraries / 154 shaders in 11.6 s; after START the match load's longest
+      frame is 365 ms (was 17.5 s with all masks, 9.1 s with "1" before the stored masks); the last library is
+      built at 12:49:29, still on the loading screen; in play nothing is built and the worst frame is ~31 ms.
+      The few libraries built at the front end are as before (7 small fragment ones). So the switch's default is
+      now "1" (empty = the old list). One run; the owner's own first match on a fresh driver is the real check.
     - Same run, Training (cold3_train, merge proof, NOTES 46): 7 small fragment shader libraries at the title
       (94 ms), 0 waits, worst frame 134 ms: as cold1 / quiet1.
 49. **Input C, night list item 4 (2026-12-19): keys as GRIN, leads for the mouse camera.**
