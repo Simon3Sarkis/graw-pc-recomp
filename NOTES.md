@@ -963,6 +963,20 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
           with 0.375 or 2.54048 alone in the 0x40000000 heap).
         - Next: the writer of the multiplayer camera's frustum (its object holds FOV at +0 of these blocks; the
           constructor `sub_82347568` sets FOV at +56 and aspect at +60, so these blocks are camera + 56).
+      - **Multiplayer Hor+ test switch `graw_wide_aspect_test`** (off; src/graw_mp_hooks.cpp). `sub_823464B8`
+        builds each camera's frustum and its projection (into camera+172, `bl 0x82687b10` inside the same call)
+        from FOV +56, aspect +60, near +84, far +88: right = near x tan(FOV x 0.5) at +72, left = -right, top =
+        right / aspect at +76, bottom = -top; the orthographic branch (camera +4 != 0) uses FOV x 0.5 directly.
+        The hook widens the FOV for that call so the right edge moves k = aspect / (16/9) further and sets the
+        aspect x k, so the top stays; both go back afterwards. It also sets `draw_resolution_scale_x_factor` = k
+        and `present_display_aspect` = the shape (graw_app.h, multiplayer only).
+        - wide_mp219 (2520x1080 window, 2.3704) / wide_mp329 (2560x720, 3.5556), frozen build wide1: the cameras
+          log FOV 0.7854 -> 1.0092 / 1.3837 with the aspect 2.3704 / 3.5556. The guest frames (snaps, 1280x720)
+          show the wider view squeezed into 16:9: at the same moment as uw_mp219's m061 the soldier is narrower
+          and the steps at the left come into view. 
+        - **Not seen yet: the presented picture.** `present_capture_interval_ms` wrote no files in these two runs
+          (it did in uw_mp219 with the same window), cause not checked. The 2D layer is drawn stretched (no
+          `ui_squeeze_vs` yet). The campaign is not done (its camera object not found).
       - **The SDK side is in** (graw f9b8802e: Top Spin 3's squeeze / wide fill / wide HUD / picture draws, off).
       - **2D layer candidates for `ui_squeeze_vs`** (depth-off draws in play and the pause menu): campaign
         0A6D1DD7767FDF27 (point / rect lists, most HUD draws), 6A0F6433B6863B29 (strips), 8A2C9301B699EEB3,

@@ -26,6 +26,7 @@ Every difference from the console, found or suspected, and every switch that cha
 | `game_has_1080p_mode` (config) | false | true | Launcher hides 1920 x 1080: the game draws 1280x720 in its 1080p mode too | Frontbuffer size in all three programs (NOTES 37) |
 | `vulkan_offline_pipelines`, `vulkan_offline_centroid_patterns` (config) | true / '1F,7F,FF,F,7,3,1' | false | Shader libraries made at start, no compile while playing | Fresh-install proof, brightness 1.000 of stock runs (NOTES 38) |
 | `video_mode_follows_window` (SDK 215a7f06, config) | false | true (SDK's) | A 21:9 / 16:10 / 32:9 window kept the 1280x720 picture stretched; false keeps the 720p mode, so the picture keeps its 16:9 shape with bars. A wider view (Hor+) is not done yet | uw_c219 / uw_mp219 (stretched), po_fe329 (bars); NOTES 50 |
+| `graw_wide_aspect_test` (src/graw_mp_hooks.cpp, test only) | 0 (off) | - | Multiplayer Hor+ trial: the cameras' FOV widened for the frustum call, wider render target; HUD not placed yet | wide_mp219 / wide_mp329 guest frames; NOTES 50 |
 
 ## Known or suspected differences
 
