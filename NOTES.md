@@ -1099,6 +1099,16 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         with the view. Next (amat1): turn that matrix (`graw_rotate_z`) and watch who writes it.
       - The menu input lists *(0x8264BA54) + 0x1F0..0x210 (vectors) hold 4 entries at the title menu and 8 in
         play: no menu signal there either.
+      - **amat1** (frozen build day14, the same exe): **tried and wrong: turning the aim block's matrix** by 0.5
+        rad (`graw_rotate_z 828F1804>1C>0>24>4>28>8,3,10,0.5`): the view didn't move (am_before / am_turned /
+        am_later the same) and the next peek had it back. Its write watch: every frame from the YETI
+        interpreter sub_820D5FC8 < sub_820CA318 < sub_820D7890, the same as the pitch: the block is the
+        script's output. The aim's own state is held somewhere the script reads (not found yet).
+      - **amat1's title peeks: the player list *(0x828F1804) has no player at +0x1C at the title** (0; in play
+        40A18900): `graw::MenuShown` now counts that as a menu (the title has a 3D scene, so the listener test
+        alone missed it). Check: ymenu1 (wheel and left clicks at the title).
+      - graw_affine_scan now also reads doubles and looks in the program's own data (0x82...) and the physical
+        heap (0xA0000000..), and takes a turn past +-pi or +-180 as going on; ymenu1 searches the yaw again.
       - SDK 6658bdaf: input scripts' `look DX DY` (raw mouse motion for TakeMouseLook) for the mouse camera's
         tests.
     - **Multiplayer menu signal, tried and wrong** (nprobe1, `graw_probe_navbars`): the visibility bit (+24 bit 7)

@@ -1181,8 +1181,15 @@ bool graw::MenuShown() {
   if (!runtime) return false;
   if (NowMs() - g_listener_ms.load() > 300) return true;
   const uint8_t* base = runtime->virtual_membase();
-  const uint8_t* p = base + 0x828F179C;
-  const uint32_t game = uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3];
+  auto load = [base](uint32_t a) {
+    const uint8_t* q = base + a;
+    return uint32_t(q[0]) << 24 | uint32_t(q[1]) << 16 | uint32_t(q[2]) << 8 | q[3];
+  };
+  // No player yet: the title and the menus before a mission (the title menu has a 3D scene, so the
+  // listener keeps going; NOTES 51, amat1: the player list *(0x828F1804) holds no player at +0x1C there).
+  const uint32_t players = load(0x828F1804);
+  if (players >= 0x40000000u && players < 0xA0000000u && load(players + 0x1C) == 0) return true;
+  const uint32_t game = load(0x828F179C);
   if (game < 0x40000000u || game >= 0xA0000000u) return false;
   return base[game + 0x146] != 0;
 }

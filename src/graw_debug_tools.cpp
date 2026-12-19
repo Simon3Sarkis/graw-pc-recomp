@@ -243,7 +243,8 @@ REXCVAR_DEFINE_COMMAND_ARGS(graw_arm_pitch_watch, ArmPitchWatch, "GRAW/Debug",
 namespace {
 struct AffineCandidate {
   uint32_t addr;
-  float v0, v1;
+  double v0, v1;  // v1 unwrapped (a turn past +-pi or +-180 counts as going on)
+  bool is_double;
 };
 struct AffineScan {
   std::vector<std::pair<uint32_t, std::vector<uint32_t>>> copy;  // region start, words (big-endian as stored)
@@ -252,6 +253,35 @@ struct AffineScan {
   std::vector<AffineCandidate> candidates;
 };
 AffineScan g_affine;
+
+// A value that went past +-pi (radians) or +-180 (degrees) is taken as going on: the nearest of v, v +- 2 pi
+// (or 360) to the one it is compared with.
+double Unwrap(double ref, double v) {
+  for (const double period : {6.283185307179586, 360.0}) {
+    if (std::abs(v) <= period * 0.5 + 1e-3 && std::abs(ref) <= period * 2.0 && std::abs(v - ref) > period * 0.5) {
+      return v + period * std::round((ref - v) / period);
+    }
+  }
+  return v;
+}
+
+double ReadValue(const AffineCandidate& c) {
+  uint8_t* base = rex::Runtime::instance()->virtual_membase();
+  uint32_t hi, lo;
+  std::memcpy(&hi, base + c.addr, 4);
+  hi = _byteswap_ulong(hi);
+  if (!c.is_double) {
+    float f;
+    std::memcpy(&f, &hi, 4);
+    return f;
+  }
+  std::memcpy(&lo, base + c.addr + 4, 4);
+  lo = _byteswap_ulong(lo);
+  const uint64_t bits = uint64_t(hi) << 32 | lo;
+  double d;
+  std::memcpy(&d, &bits, 8);
+  return d;
+}
 
 void AffineScanCommand(std::string_view args) {
   auto* runtime = rex::Runtime::instance();
@@ -281,11 +311,15 @@ void AffineScanCommand(std::string_view args) {
     g_affine = AffineScan{};
     g_affine.r0 = r;
     size_t bytes = 0;
-    for (uint64_t at = 0x40000000ull; at < 0x80000000ull;) {
+    // The virtual heaps, the program's own data (0x82...) and the 64 KB physical heap.
+    static const std::pair<uint64_t, uint64_t> kRanges[] = {{0x40000000ull, 0x90000000ull},
+                                                            {0xA0000000ull, 0xC0000000ull}};
+    for (const auto& [range_start, range_end] : kRanges)
+    for (uint64_t at = range_start; at < range_end;) {
       MEMORY_BASIC_INFORMATION mbi{};
       if (!VirtualQuery(base + at, &mbi, sizeof(mbi))) break;
-      const uint64_t start = uint64_t(static_cast<uint8_t*>(mbi.BaseAddress) - base);
-      const uint64_t end = std::min<uint64_t>(start + mbi.RegionSize, 0x80000000ull);
+      const uint64_t start = std::max<uint64_t>(uint64_t(static_cast<uint8_t*>(mbi.BaseAddress) - base), at);
+      const uint64_t end = std::min<uint64_t>(uint64_t(static_cast<uint8_t*>(mbi.BaseAddress) - base) + mbi.RegionSize, range_end);
       at = end;
       if (mbi.State != MEM_COMMIT || (mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD))) continue;
       std::vector<uint32_t> words((end - start) / 4);
@@ -307,11 +341,29 @@ void AffineScanCommand(std::string_view args) {
         for (size_t i = 0; i < words.size(); ++i) {
           const uint32_t now = word(uint64_t(start) + i * 4);
           if (now == words[i]) continue;
-          const float v0 = as_float(words[i]), v1 = as_float(now);
-          if (!std::isfinite(v0) || !std::isfinite(v1) || std::abs(v0) > 1e5f || std::abs(v1) > 1e5f ||
-              std::abs(v1 - v0) < 1e-4f)
-            continue;
-          g_affine.candidates.push_back({uint32_t(start + i * 4), v0, v1});
+          // As a float at this word, and as a double at this (8-aligned) word and the next.
+          for (int as_double = 0; as_double < 2; ++as_double) {
+            double v0, v1;
+            if (!as_double) {
+              v0 = as_float(words[i]);
+              v1 = as_float(now);
+            } else {
+              if ((start + i * 4) % 8 != 0 || i + 1 >= words.size()) continue;
+              auto as_d = [](uint32_t hi, uint32_t lo) {
+                const uint64_t bits = uint64_t(_byteswap_ulong(hi)) << 32 | _byteswap_ulong(lo);
+                double d;
+                std::memcpy(&d, &bits, 8);
+                return d;
+              };
+              v0 = as_d(words[i], words[i + 1]);
+              v1 = as_d(now, word(uint64_t(start) + i * 4 + 4));
+            }
+            if (!std::isfinite(v0) || !std::isfinite(v1) || std::abs(v0) > 1e5 || std::abs(v1) > 1e5 ||
+                std::abs(v1 - v0) < 1e-4)
+              continue;
+            v1 = Unwrap(v0, v1);
+            g_affine.candidates.push_back({uint32_t(start + i * 4), v0, v1, as_double != 0});
+          }
         }
       }
       g_affine.copy.clear();
@@ -319,9 +371,9 @@ void AffineScanCommand(std::string_view args) {
     } else {
       std::vector<AffineCandidate> kept;
       for (const auto& c : g_affine.candidates) {
-        const double predicted = c.v0 + (double(c.v1) - c.v0) * (r - g_affine.r0) / (g_affine.r1 - g_affine.r0);
-        const double v = as_float(word(c.addr));
-        if (std::abs(v - predicted) <= 0.005 * std::abs(double(c.v1) - c.v0) + 1e-6) kept.push_back(c);
+        const double predicted = c.v0 + (c.v1 - c.v0) * (r - g_affine.r0) / (g_affine.r1 - g_affine.r0);
+        const double v = Unwrap(predicted, ReadValue(c));
+        if (std::abs(v - predicted) <= 0.005 * std::abs(c.v1 - c.v0) + 1e-6) kept.push_back(c);
       }
       g_affine.candidates.swap(kept);
     }
@@ -332,9 +384,9 @@ void AffineScanCommand(std::string_view args) {
       int logged = 0;
       for (const auto& c : g_affine.candidates) {
         if (logged++ >= 40) break;
-        const double k = (double(c.v1) - c.v0) / (g_affine.r1 - g_affine.r0);
-        REXLOG_INFO("[graw] affine scan: {:08X} now {:.5f} (per radian {:.4f}, at level {:.4f})", c.addr,
-                    as_float(word(c.addr)), k, c.v0 - k * g_affine.r0);
+        const double k = (c.v1 - c.v0) / (g_affine.r1 - g_affine.r0);
+        REXLOG_INFO("[graw] affine scan: {:08X} {} now {:.5f} (per radian {:.4f}, at level {:.4f})", c.addr,
+                    c.is_double ? "double" : "float", ReadValue(c), k, c.v0 - k * g_affine.r0);
       }
     }
     return;

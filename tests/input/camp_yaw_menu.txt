@@ -1,0 +1,26 @@
+# Campaign (NOTES 51): the title menu by the mouse (no player at the title = a menu), then in play the yaw search
+# again with doubles and the program's own data and the physical heap (graw_affine_scan), small turns.
+0      set graw_log_menu_mouse true
+7000   snap ym_title
++500   key WheelUp 60
++700   key WheelUp 60
++700   key WheelUp 60
++900   snap ym_new_game
++300   log left click on New game
++0     key LMB 120
++5000  snap ym_difficulty
++1000  log left click on Normal
++0     key LMB 120
+36000  snap ym_play
++0     set graw_affine_scan start:yaw
++500   stick R 1 0 150
++1800  set graw_affine_scan step
++300   stick R -1 0 300
++1800  set graw_affine_scan step
++300   stick R 1 0 200
++1800  set graw_affine_scan step
++300   stick R 1 0 120
++1800  set graw_affine_scan step
++300   stick R -1 0 250
++1800  set graw_affine_scan step
++300   quit
