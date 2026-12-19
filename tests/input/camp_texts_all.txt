@@ -1,0 +1,15 @@
+# Campaign (Training): every language text from boot to the pause menu (research for the pause rows).
+0      log campaign start
++0     set graw_log_texts true
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++6000  log pressing A on Normal
++0     press A 150
+42000  log pause
++0     log pressing START to pause
++0     press START 150
++3000  snap pause
++500   quit

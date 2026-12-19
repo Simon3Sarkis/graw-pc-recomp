@@ -67,6 +67,8 @@ inline std::string HostExeFor(const std::string& guest_path) {
   return "";
 }
 
+void StartDebugTimers();  // graw_debug_tools.cpp
+
 class GrawApp : public rex::ReXApp {
  public:
   using rex::ReXApp::ReXApp;
@@ -167,6 +169,7 @@ class GrawApp : public rex::ReXApp {
 
   // Launch data handed over by the other program (written by it just before it ended).
   void OnPreLaunchModule() override {
+    graw::StartDebugTimers();  // test switches (graw_debug_tools.cpp)
     // Shaders and pipelines from the recipe, before the shader cache loads (graw_shader_prep.cpp).
     graw::PrepareShaders(runtime(), cache_root());
     // Exit Game > ACCEPT (graw_pc_menu.cpp): close the game the way the window's close does.

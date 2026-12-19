@@ -1,0 +1,26 @@
+# Multiplayer tour: Local Play -> lobby -> START; in the match: snaps every 3 s standing, then turning (resolution checks).
+0      log multiplayer start
+6000   press DOWN 120
++800   log pressing A on Local Play
++0     press A 150
++4000  press A 150
++2500  press A 150
++4000  log pressing START in the lobby
++0     press START 150
+40000  snap m040
+43000  snap m043
+46000  snap m046
+49000  snap m049
+52000  snap m052
++0     stick R 1 0 1500
+55000  snap m055
+58000  snap m058
+61000  snap m061
++0     stick R -1 0 3000
+64000  snap m064
+67000  snap m067
+70000  snap m070
++0     stick L 0 1 4000
+74000  snap m074
+76000  snap m076
++1000  quit

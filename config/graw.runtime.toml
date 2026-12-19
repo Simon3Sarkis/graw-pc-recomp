@@ -47,6 +47,9 @@ input_backend = "sdl"
 # 60 different frames a second on a 60 Hz TV, and Xenia caps such titles at 60 too (framerate_limit,
 # "defaults to 60 when vsync is on"). 0 = off (stock: no cap).
 guest_swap_limit_hz = 60
+# The cap follows the frame rate the player picks (video_mode_refresh_rate, e.g. 120 / 144): 60 stays the
+# default, as on the console (NOTES 36).
+guest_swap_limit_follows_refresh = true
 
 # Shaders built on first use wait for the build instead of drawing a placeholder (SDK default: async). With
 # async, the multiplayer match's world stayed black ~55 s on a cold cache: a frame drawn with placeholders

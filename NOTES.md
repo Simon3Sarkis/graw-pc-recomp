@@ -457,3 +457,30 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       physical allocation. Runs fa120a-c (120 Hz, no swap cap) and fa60u (60 Hz, no cap): 4 of 4 clean
       (`tools/hud_garbage.py`, max 0.5), was 1 of 4; fa2c (2x): HUD frame back.
     - One 1x run (fa1) ended by itself at 23 s with no error in its log; its rerun fa1b was fine. Watch for it.
+36. **4K tours, 120/144 Hz, a deadlock (2026-12-18 night, nothing else running).**
+    - **Resolution tours against 1x** (all with the exposure / VPOS settings of 35 as config defaults):
+      Training walk at 4x = 5120x2880 (gc4): brightness 1.001 of 1x over 17 snaps, tile ends 0.99-1.02, HUD
+      clean, no edge artifacts on a 1:1 crop (more detail, nothing else). Only ~46 fps here at 4x (GPU).
+      Multiplayer at 3x (mpt3 vs mpt1, front end > Local Play > lobby): front end and lobby pages identical,
+      brightness 1.000 over 47 snaps. The script stayed in the lobby (no START), so no 3D match yet:
+      `tests/input/mp_tour.txt` (based on mp_pause.txt) starts the match. Campaign missions at 3x (cmt3): 5
+      snaps, then the run hung (below); 2x / 3x Training are gc2 / gc3 (35).
+    - **120 / 144 Hz** (`video_mode_refresh_rate`, `vblank_from_display=false`, Training walk): the game
+      steps by real time, so the soldier stands at the same place at the same times as at 60 (res_compare
+      against the 60 Hz run fa1b: brightness 0.998-1.003, same-spot differences like two 60 Hz runs).
+      HUD clean in 8 of 8 runs (hz120a-d, hz144b-d; max 0.5). Frame rate in play here 85-144 (144.0 held for
+      seconds in hz144a, CPU-bound elsewhere). New SDK switch `guest_swap_limit_follows_refresh` (on in
+      config): the guest swap cap (60, the console's limit, boot 11) rises to the chosen rate, so 120 / 144
+      are not held at 60. No cap at all (`guest_swap_limit_hz=0`) is clean too now (35), but the launcher
+      offers no "unlimited" row (fixed rates and display rate only); left so.
+    - **Deadlock, 1 run in ~15** (sv6, cmt3, hz144a; fa1 of 35 likely too): the run stopped responding,
+      log cut at an error line (only error lines flush the log; `--log_flush_interval=1` for tests). New
+      test switch `graw_dump_stacks_at_s` (src/graw_debug_tools.cpp: every thread's call stack into the log
+      at N s, dbghelp) caught it in hz144a: the main thread in `PhysicalHeap::AllocRange` (holding the heap
+      lock) waited for the global lock inside the GPU invalidation callback that SDK a0602971 added; a game
+      thread in `PhysicalHeap::Release` held the global lock and waited for the heap lock (`QuerySize`).
+      Fixed in SDK f7d439f5 (allocations take the global lock first: 16 of 16 runs fine), then replaced by
+      the merge below, whose `InvalidateCommittedRange` runs after both locks are released.
+    - **SDK merge of `graw2` into `graw`** (633f37fc): GRAW 2's offline shaders, front-end and setup work, and
+      forza3's debug tools. 17 files conflicted; resolved as listed in 01f05d29. `invalidate_gpu_caches_on_alloc`
+      is gone: GRAW 2's `physical_invalidate_unwatched` (on by default) does the same at each commit.

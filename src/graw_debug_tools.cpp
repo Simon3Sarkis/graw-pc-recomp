@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -130,3 +131,87 @@ void Dump(std::string_view args) {
 }
 }  // namespace
 REXCVAR_DEFINE_COMMAND_ARGS(graw_dump, Dump, "GRAW/Debug", "Write guest memory to a file: <hex address>,<hex length>");
+
+// graw_dump_stacks_at_s N: N seconds after the game starts, log every thread's call stack (test only: to see
+// where a hung run waits). Each thread is suspended only while its frames are unwound (no allocation then);
+// names are looked up after it runs again.
+#include <dbghelp.h>
+#include <tlhelp32.h>
+#pragma comment(lib, "dbghelp.lib")
+REXCVAR_DEFINE_INT32(graw_dump_stacks_at_s, 0, "GRAW/Debug",
+                     "Seconds after the start at which every thread's call stack is logged (0 = never; test only)");
+namespace {
+void DumpAllStacks() {
+  HANDLE proc = GetCurrentProcess();
+  SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS);
+  SymInitialize(proc, nullptr, TRUE);
+  const DWORD pid = GetCurrentProcessId(), self = GetCurrentThreadId();
+  std::vector<DWORD> ids;
+  HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+  THREADENTRY32 te{};
+  te.dwSize = sizeof(te);
+  for (BOOL ok = Thread32First(snap, &te); ok; ok = Thread32Next(snap, &te)) {
+    if (te.th32OwnerProcessID == pid && te.th32ThreadID != self) ids.push_back(te.th32ThreadID);
+  }
+  CloseHandle(snap);
+  REXLOG_INFO("[stacks] {} threads", ids.size());
+  for (DWORD id : ids) {
+    HANDLE th = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_LIMITED_INFORMATION, FALSE, id);
+    if (!th) continue;
+    uint64_t pcs[48];
+    int n = 0;
+    if (SuspendThread(th) != DWORD(-1)) {
+      CONTEXT c{};
+      c.ContextFlags = CONTEXT_FULL;
+      if (GetThreadContext(th, &c)) {
+        for (; n < 48 && c.Rip; ++n) {
+          pcs[n] = c.Rip;
+          DWORD64 image_base = 0;
+          PRUNTIME_FUNCTION f = RtlLookupFunctionEntry(c.Rip, &image_base, nullptr);
+          if (!f) {  // leaf function
+            c.Rip = *reinterpret_cast<DWORD64*>(c.Rsp);
+            c.Rsp += 8;
+          } else {
+            void* handler_data = nullptr;
+            DWORD64 establisher = 0;
+            RtlVirtualUnwind(UNW_FLAG_NHANDLER, image_base, c.Rip, f, &c, &handler_data, &establisher, nullptr);
+          }
+        }
+      }
+      ResumeThread(th);
+    }
+    std::string name;
+    PWSTR desc = nullptr;
+    if (SUCCEEDED(GetThreadDescription(th, &desc)) && desc) {
+      for (const wchar_t* w = desc; *w; ++w) name.push_back(*w < 128 ? char(*w) : '?');
+      LocalFree(desc);
+    }
+    CloseHandle(th);
+    std::string frames;
+    alignas(SYMBOL_INFO) char buf[sizeof(SYMBOL_INFO) + 256];
+    for (int i = 0; i < n; ++i) {
+      auto* sym = reinterpret_cast<SYMBOL_INFO*>(buf);
+      sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+      sym->MaxNameLen = 255;
+      DWORD64 disp = 0;
+      if (SymFromAddr(proc, pcs[i], &disp, sym)) {
+        frames += fmt::format(" < {}+{:X}", sym->Name, disp);
+      } else {
+        frames += fmt::format(" < {:X}", pcs[i]);
+      }
+    }
+    REXLOG_INFO("[stacks] thread {} '{}':{}", id, name, frames);
+  }
+  SymCleanup(proc);
+}
+}  // namespace
+namespace graw {
+void StartDebugTimers() {
+  const int32_t at = REXCVAR_GET(graw_dump_stacks_at_s);
+  if (at <= 0) return;
+  std::thread([at]() {
+    Sleep(DWORD(at) * 1000);
+    DumpAllStacks();
+  }).detach();
+}
+}  // namespace graw

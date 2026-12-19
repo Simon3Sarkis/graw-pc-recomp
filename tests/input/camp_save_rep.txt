@@ -1,0 +1,13 @@
+# Campaign: New game -> Normal (profile save), then 12 s of the first scene and quit (repeat runs for the stop after XamUserWriteProfileSettings).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+34000  log walking forward
+30000  snap s030
++500   quit
