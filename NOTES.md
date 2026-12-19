@@ -1148,8 +1148,9 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         right, the Setup Equipment panel stays in the middle; all at their own shape (present captures at 45, 75,
         80 s). The name markers stay on their soldiers.
       - **Now the default with a wide picture:** `graw_mp_wide_hud` (on; graw_app.h) sets those four SDK
-        settings when `graw_wide_aspect_test` is on (x = (16/9) / the shape). Check run wide_mp219i (no other
-        flags). Still stretched: the Start Menu and other menus over the match, the lobby and the front end.
+        settings when `graw_wide_aspect_test` is on (x = (16/9) / the shape). **wide_mp219i** (frozen build
+        day13, mp_tour with only `--graw_wide_aspect_test=2.3333`): the same picture as wide_mp219h (present
+        captures at 50 and 75 s: the frame at the sides, the boxes in the corners, the round sign round). Still stretched: the Start Menu and other menus over the match, the lobby and the front end.
     - Font: GRAW's disc has no TrueType file (GRAW 2's media\Ike.ttf has no match here); IKE01b exists only as
       the packed glyphs in magma.glb / Yeti.big (records "41 <char>" or "9E <char>", a few bytes each: a packed
       stream). Decoding needs the MAGMA font reader; not started.
