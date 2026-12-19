@@ -20,6 +20,14 @@ render_target_path_vulkan = 'host'
 resolution = '720p'
 draw_resolution_scale_x = 1
 draw_resolution_scale_y = 1
+# Above 1x (NOTES 35, SDK graw branch; no effect at 1x):
+# - Pixel position (VPOS) at the host pixel's centre (GRAW 2's fix for the dark line at the tile ends).
+draw_resolution_scaled_pixel_position_center = true
+# - The campaign's exposure passes (YETI: scene -> 128x760 -> 128x80 -> one texel, then blended with the last
+#   frame's 64x80) evaluated at the console's pixel centres. Without it each host pixel reads a shifted block,
+#   the exposure average comes out wrong and the picture is 15% darker at 2x and 3x (same-spot brightness
+#   0.84 -> 1.00 of 1x).
+draw_resolution_guest_center_ps = '924643469F5AD755,DCB5C189789E024B,FA570E470AA60F90,F86C4FE4BB9A5956'
 
 # Windowed while booting (scripted runs). FIFA Street 3 found NVIDIA blocks submissions in a window
 # (half rate); measure only in fullscreen.

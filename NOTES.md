@@ -323,6 +323,10 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
 - Expecting `REX_HOOK_RAW` hooks on the "production failed" checks to fire: they did not, because the message
   came from a fourth copy (0x8229EEC0) in the compiler's back end. Hook the error reporter first (0x8222D3A0),
   it names the caller.
+- Uncapped HUD garbage: re-protecting GPU-written pages the CPU took back, at the next write-pointer hand-over
+  (SDK WIP 971881d8): the pages are freed by then and a free page can't be protected, so the HUD texture
+  writes after the re-allocation still went unseen (1 of 4 runs clean). The allocation invalidation fixed it.
+- `draw_resolution_scaled_half_pixel_offset = false` for the 2x darkening: still 0.85 (it was the exposure).
 
 30. **Setup window (2026-12-18).** graw.exe opens the SDK's launcher (after Top Spin 3's) before the game:
     pick the disc image (read in place) or a folder -> check against config/supported-discs.json (title
@@ -427,3 +431,29 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     content changed since. Then: campaign pause rows (NOTES 32), exposure darkening at x2/x3 (33), the
     4K/1440p/4x same-spot tours against 1x (owner, RECOMP_BRIEF item 4), 1080p.
     Research commands kept (test only): `graw_find_wide <text>`, `graw_peek <addr>,<len>`.
+35. **Above 1x: exposure, HUD and seams fixed (2026-12-18 evening, nothing else running).** Training walk
+    `train1.txt`, same-spot snaps against 1x (`tools/res_compare.py <1x run> <runs>`: brightness ratio and
+    mean difference per snap, box-filtered to 1280x720; `tools/seam_rows.py <scale> <runs>`: rows at the
+    predicated tile ends 256/512, from GRAW 2).
+    - The 15% darkening at 2x/3x (33) is the exposure. Skipping its last pass (`debug_skip_draws_ps`) made 1x
+      and 2x match (0.999). The chain (pixel shaders, `debug_log_draws_ps=*` + `dump_shaders`): BB9A5956
+      sums 12 horizontal taps of the scene (7e3 resolved as 2_10_10_10, read as bits: a log average) into
+      128x760; 789E024B / 0AA60F90 reduce it with constant offsets to one texel (0,0) of 128x80;
+      9F5AD755 blends that texel into last frame's 64x80 exposure. With `readback_resolve=full` and
+      `graw_dump` (new, src/graw_debug_tools.cpp) the scene and the 128x760 sums match between 1x and 2x,
+      the final texel doesn't (156 vs 164, exposure 156 vs 181). Cause: the vertex shader passes the texture
+      coordinate through; at 2x each host pixel interpolates it a quarter guest pixel off the console's
+      centre, and in the last reductions one guest pixel covers ~13 texels, so the host pixels read
+      blocks shifted by ~3 texels. Fix: SDK `draw_resolution_guest_center_ps` (these 4 shaders' interpolants
+      evaluated at the guest pixel centre), set in config/graw.runtime.toml. Runs gc2 / gc3: brightness 1.001
+      of 1x at 2x and 3x (was 0.84), detail kept elsewhere.
+    - `draw_resolution_scaled_pixel_position_center = true` (GRAW 2's VPOS fix, cherry-picked as 0038b1fe):
+      no seam at the tile ends at 2x/3x (0.99-1.01). The SDK's default half-pixel offset stays on: edges
+      (last host row/column) 0.98-1.01 of their neighbours, as at 1x. Turning it off (GRAW 2's setting)
+      didn't help here (rv2ch 0.85, before the exposure fix).
+    - HUD frame missing at 2x and HUD garbage uncapped: the game frees the menu picture and allocates the
+      HUD texture in the same memory; freed pages carry no write watch, so the SDK never saw those writes.
+      SDK `invalidate_gpu_caches_on_alloc` (Top Spin 3's fix, alloc part) tells the GPU caches about each
+      physical allocation. Runs fa120a-c (120 Hz, no swap cap) and fa60u (60 Hz, no cap): 4 of 4 clean
+      (`tools/hud_garbage.py`, max 0.5), was 1 of 4; fa2c (2x): HUD frame back.
+    - One 1x run (fa1) ended by itself at 23 s with no error in its log; its rerun fa1b was fine. Watch for it.

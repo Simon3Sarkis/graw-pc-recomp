@@ -102,3 +102,31 @@ void Peek(std::string_view args) {
 }
 }  // namespace
 REXCVAR_DEFINE_COMMAND_ARGS(graw_peek, Peek, "GRAW/Debug", "Log guest memory: <hex address>,<hex length>");
+
+// graw_dump <hex address>,<hex length>: writes guest virtual memory to graw_dump_<address>_<n>.bin in the
+// current folder (test only; with readback_resolve, GPU results can be compared between runs).
+namespace {
+void Dump(std::string_view args) {
+  auto* runtime = rex::Runtime::instance();
+  const size_t comma = args.find(',');
+  if (!runtime || comma == std::string_view::npos) return;
+  const uint32_t address = uint32_t(std::stoul(std::string(args.substr(0, comma)), nullptr, 16));
+  const uint32_t length = std::min<uint32_t>(uint32_t(std::stoul(std::string(args.substr(comma + 1)), nullptr, 16)), 0x4000000);
+  uint8_t* base = runtime->virtual_membase();
+  MEMORY_BASIC_INFORMATION mbi{};
+  if (!VirtualQuery(base + address, &mbi, sizeof(mbi)) || mbi.State != MEM_COMMIT) {
+    REXLOG_INFO("[dump] {:08X}: not mapped", address);
+    return;
+  }
+  static int count = 0;
+  const std::string name = fmt::format("graw_dump_{:08X}_{}.bin", address, count++);
+  if (FILE* f = fopen(name.c_str(), "wb")) {
+    fwrite(base + address, 1, length, f);
+    fclose(f);
+    char cwd[MAX_PATH] = {};
+    GetCurrentDirectoryA(MAX_PATH, cwd);
+    REXLOG_INFO("[dump] {:08X}+{:X} -> {}\\{}", address, length, cwd, name);
+  }
+}
+}  // namespace
+REXCVAR_DEFINE_COMMAND_ARGS(graw_dump, Dump, "GRAW/Debug", "Write guest memory to a file: <hex address>,<hex length>");

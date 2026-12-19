@@ -1,0 +1,17 @@
+# Training: walk forward to the first objective (yellow square ~29 m ahead), snaps every 2 s.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+34000  log walking forward
++0     stick L 0 1 14000
+48000  snap e048
+50000  set graw_dump B2397000,5000
++0     set graw_dump BFAEC000,A000
++0     set graw_dump BFAF8000,5F000
++0     set graw_dump BCDCC000,3D0000
