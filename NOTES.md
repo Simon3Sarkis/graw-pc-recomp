@@ -1124,6 +1124,10 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         108-119, 252-255); but in 34000 copies the projection pair was never in the vertex shadow, and from
         BF200000 up the pair shows only in more ring copies (each after a row ending 0 0 0 1: c4 follows a
         world-view row block). Next (vsw3): log what c0-c11 of the shadow hold at the copies.
+      - **vsw3** (frozen build day26): the projection is in the vertex shadow: c4 = (1.429, 0, 0, 0), c5 =
+        (0, 0, 2.54, 0), c6 = (0, 1, 0, -0.1), c7 = (0, 1, 0, 0) (the y scale on z: the game's z is up), after
+        c0-c2 = the view's rows; the 2D pages use c4 = c5.z = 0.0035-0.094 (orthographic). vsw2 missed it by
+        looking for the y scale at c5.y. Next (vsw4): the same finder at c5.z, and its writer.
       - **Campaign keyboard prompts, pfind1** (frozen build day19, title menu, `graw_find_wide`, which now logs
         the bytes around each hit): the prompt words are in a little-endian UTF-16 table in the heap ("...Back,
         Select, Accept, Ca(ncel)" at 4000EAF0; other tables hold "Select weapon", "Select teammate", "Back to
