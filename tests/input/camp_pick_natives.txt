@@ -1,0 +1,30 @@
+# Campaign (Training): log the natives the script calls around A on Quit game and on Options (graw_log_natives;
+# research for the pause rows, NOTES 39).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++6000  log pressing A on Normal
++0     press A 150
+42000  log pressing START to pause
++0     press START 150
++2500  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  log natives before A on Quit game
++0     set graw_log_natives 1500
++300   log pressing A on Quit game
++0     press A 150
++2500  snap quit_popup
++0     press B 150
++2000  press UP 120
++1000  log natives before A on Options
++0     set graw_log_natives 1501
++300   log pressing A on Options
++0     press A 150
++2500  snap options
++500   quit

@@ -1,0 +1,30 @@
+# Campaign (Training): the pause menu's added rows (graw_pause_rows): look at them, Exit game, its popup, Yes.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++6000  log pressing A on Normal
++0     press A 150
+42000  log pressing START to pause
++0     press START 150
++2500  snap pause
++0     press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  snap on_pc_settings
++0     press DOWN 120
++800   press DOWN 120
++1000  snap on_exit_game
++0     log pressing A on Exit game
++0     press A 150
++2500  snap exit_popup
++0     press UP 120
++1000  snap popup_yes
++0     log pressing A on Yes
++0     press A 150
++3000  snap after_yes
++500   quit

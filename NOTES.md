@@ -571,3 +571,45 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     - Note on the run lock (`_shared/ORDER.md` Round 2, since 19:05): runs 36-38 did not take `run.lock`; other
       sessions may have run games at the same time. Counts (builds during play, brightness, HUD scores) don't
       depend on that; times may. The cold proof was repeated under the lock: NOTES 38, `quiet1`.
+40. **Campaign pause menu: PC settings and Exit game rows, done (2026-12-18 night, owner's item 4; runs prow1-5,
+    prowr1, prowm1, fepc5-7, feex1-2, mppc1, mpex1; every run under `_shared/locks/run.lock`).**
+    Switch `graw_pause_rows` (on), src/graw_campaign_hooks.cpp.
+    - **How the menu works** (runs qpick1, qev1; debug switches `graw_log_natives = N` logs the next N natives
+      the script calls with their results, settable from an input script; `graw_log_menu_events` logs the
+      menu's events): the native side posts 16-byte events {kind, ?, id, parameter} to the script's list at
+      0x8266B3DC through sub_821B8390. Kind 12 / 13 = pad button down / up (id 0x2F A, 0x30 B); kind 1 / 2 =
+      row focus gained / lost and kind 0 = row picked, parameter = the row's key; kind 3 when a popup closes.
+      The script reads them with natives 0x5BE (count), 0x5BF (kind), 0x93E (id), 0x5C1 (parameter) and acts on
+      the keys it knows (it also opens the Quit popup itself).
+    - **Rows:** in the read hook (sub_8236CCB0) the pause page 0x9318C61F gets 10 objects instead of 8; after
+      its 8th object two class-2 rows are served from bytes of ours (copies of the Options and Quit game rows'
+      reads with new keys 0x50435345 / 0x45584954, y and focus links); the six stock rows move up: y = 165 +
+      53 * slot (was 175 + 60 * slot), so 8 rows end above the B Back / A Select bar. Focus: Options > PC
+      settings > Quit game > Exit game. Appended at the end, the stock rows keep their object numbers, so the
+      script's handles 0x000N0706 still name them.
+    - **Labels:** after the script sets Quit game's text (native sub_82104B40, handle 0x00060706), the hook
+      finds objects 8 and 9 (sub_821B7AD8(*(0x8264BA54), handle); checked by their key in the object) and sets
+      "PC settings" / "Exit game" with the game's own sub_8216E568(component, text) (a copy of our big-endian
+      UTF-16). The script sets them again at each level load (Restart mission: run prowr1, rows and texts
+      there after the reload). English for now, in the game's sentence-case style ("Quit game").
+    - **Picks:** PC settings: its pick event is not posted (the script knows no such row) and the app opens the
+      SDK's PC SETTINGS pages in their in-game form over the paused game (`GrawApp::OpenPcSettings`, game input
+      held back; B / BACK TO GAME closes them, QUIT GAME closes the game; run prow4 with the virtual pad: B
+      closed the pages and did not reach the game, then UP moved the game's focus). Exit game: posted as a
+      pick of Quit game, so the game shows its own WARNING popup ("You are about to quit the game. If you quit
+      the game, you will lose your current progress. QUIT THE GAME?" Yes / No, No first); while it is up, Yes
+      (key 0x34BDDAF6) closes the game instead of quitting to the menu (run prow2: closed 10 ms after Yes); No,
+      B or any other pick disarms it. **Decision:** the popup's text is the game's own, unchanged (it is true
+      for closing the game too); no text of ours in it.
+    - **Front end and multiplayer pause** (graw_pc_menu.cpp): PC Settings now opens the same PC SETTINGS pages
+      (was a "not ready yet" popup). Runs fepc7, mppc1: opened; feex1, feex2, mpex1: Exit Game > ACCEPT closes,
+      CANCEL keeps the menu.
+    - **Scripted input passes the pages' input hold** (it feeds the guest pad directly; only
+      `--input_backend=sdl --hid_virtual_pad=xbox360` goes the way a real pad does, and that backend does not
+      skip the front end's intro movie). Driving the front end's menu behind open PC SETTINGS and asking for
+      the Exit Game popup crashed in the game's popup code once (fepc6, read past a heap page in sub_820D4730);
+      a real pad or keyboard cannot do that (no game input while the pages are up), and Exit Game as the first
+      popup or after B works (feex1, feex2). Tests stop after the pages open (fe_pc_rows.txt, mp_pause_pc.txt).
+    - Checked: Training's pause in every run; the mission tour (prowm1: rows added once, brightness 1.000 of
+      the stock run). Only Training can be reached on a fresh profile, but every mission uses the same
+      package (MenuInGame, read once per program start).

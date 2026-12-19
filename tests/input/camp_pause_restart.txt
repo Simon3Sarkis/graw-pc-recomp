@@ -1,0 +1,31 @@
+# Campaign (Training): pause > Restart mission (its popup > Yes), then pause again: the added rows and their
+# texts after a level reload (graw_pause_rows).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+42000  press START 150
++2500  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  snap on_restart
++0     log pressing A on Restart mission
++0     press A 150
++2500  snap restart_popup
++0     press UP 120
++1000  log pressing A on Yes
++0     press A 150
++30000 log pressing START to pause after the restart
++0     press START 150
++2500  snap pause_after_restart
++0     press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  snap on_exit_after_restart
++500   quit

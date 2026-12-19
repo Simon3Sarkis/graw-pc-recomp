@@ -1,0 +1,19 @@
+# Front end main menu: B on the main menu, then Exit Game > ACCEPT (the crash of run fepc6 without PC Settings).
+0      log boot
+18000  log pressing START until the main menu (Campaign highlight at 450,175)
++0     pressuntil START 2500 450 175 59 41 10 24 40000
++2000  log pressing B on the main menu
++0     press B 120
++2000  snap after_b
++0     press DOWN 120
++1200  press DOWN 120
++1200  press DOWN 120
++1200  press DOWN 120
++1500  snap menu_exit_game
++0     log pressing A on Exit Game
++0     press A 120
++2000  snap popup_exit
++0     log pressing ACCEPT: the game should close
++0     press A 120
++5000  log still running after ACCEPT
++1000  quit

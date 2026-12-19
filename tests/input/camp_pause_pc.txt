@@ -1,0 +1,23 @@
+# Campaign (Training): pause menu > PC settings: the PC SETTINGS pages over the paused game, B back to the game.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+42000  press START 150
++2500  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  log pressing A on PC settings
++0     press A 150
++2500  snap pc_settings
++1000  log pressing B to close PC SETTINGS
++0     press B 150
++2000  snap after_b
++0     log pressing UP in the pause menu (game input back)
++0     press UP 120
++1000  snap after_up
++500   quit

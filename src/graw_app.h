@@ -183,6 +183,8 @@ class GrawApp : public rex::ReXApp {
         if (auto* w = window()) w->RequestClose();
       });
     });
+    // Pause menu > PC settings (graw_campaign_hooks.cpp): the PC SETTINGS pages over the paused game.
+    graw::SetPcSettingsHandler([this]() { app_context().CallInUIThreadDeferred([this]() { OpenPcSettings(); }); });
 #if defined(GRAW_HAS_LAUNCHER)
     // The game's icon from the player's default.xex (title image), once.
     if (graw::SaveGameIcon(runtime()->virtual_membase(), user_data_root())) {
@@ -225,6 +227,38 @@ class GrawApp : public rex::ReXApp {
     }
   }
 
+  // PC SETTINGS: the SDK's settings pages in their in-game form over the paused game (game input held back
+  // while they are up). B or BACK TO GAME closes them; QUIT GAME closes the game.
+  void OnPcSettingsClosed() {
+    app_context().CallInUIThreadDeferred([this]() {
+      settings_.reset();
+      SetGuestInputBlocked(false);
+    });
+  }
+  void OpenPcSettings() {
+    if (settings_ || !imgui_drawer()) return;
+    rex::ui::LauncherDialog::Options options;
+    options.title = "PC SETTINGS";
+    options.subtitle = "Ghost Recon Advanced Warfighter";
+    options.settings_path = graw::IsScriptedRun() && !user_data_root_.empty() ? user_data_root_ / "graw.user.toml"
+                                                                             : graw::UserSettingsPath();
+    options.defaults_path = rex::filesystem::GetExecutableFolder() / (std::string(GRAW_APP_NAME) + ".toml");
+    options.in_game = true;
+    options.in_game_note = "B: back to the game";
+    options.game_menus_note.clear();
+    settings_ = std::make_unique<rex::ui::LauncherDialog>(
+        imgui_drawer(), window(), std::move(options), graw::CheckGame,
+        [this](const std::filesystem::path&) { OnPcSettingsClosed(); },
+        [this]() {
+          app_context().CallInUIThreadDeferred([this]() {
+            settings_.reset();
+            if (auto* w = window()) w->RequestClose();
+          });
+        });
+    SetGuestInputBlocked(true);
+    REXLOG_INFO("[graw] PC SETTINGS opened over the game");
+  }
+
   void OnShutdown() override {
     if (next_exe_.empty() || !REXCVAR_GET(graw_relaunch)) return;
     StartNext();
@@ -234,6 +268,7 @@ class GrawApp : public rex::ReXApp {
 #if defined(GRAW_HAS_LAUNCHER)
   std::unique_ptr<rex::ui::LauncherDialog> launcher_;
 #endif
+  std::unique_ptr<rex::ui::LauncherDialog> settings_;  // PC SETTINGS over the game
   void StartNext() {
 #if defined(_WIN32)
     // This program's own arguments, minus the hand-over ones, plus the hand-over for the next one.

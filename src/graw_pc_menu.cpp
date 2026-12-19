@@ -10,6 +10,7 @@
 // added after them, with their own descriptions, and their accept is handled here. EXIT GAME asks with
 // the game's own confirmation popup (the dialog manager sub_8218C4F8, request sub_8218CD30, style 2 =
 // ACCEPT / CANCEL as in "Leave Multiplayer?"); ACCEPT closes the game the way the window's close does.
+// PC SETTINGS opens the SDK's settings pages in their in-game form over the game (graw_app.h).
 // Switch: graw_pc_menu_rows (on). Texts are English for now.
 
 #include <atomic>
@@ -83,14 +84,14 @@ REXCVAR_DEFINE_BOOL(graw_pc_menu_rows, true, "GRAW/PC",
 namespace {
 constexpr int kStockRows = 3;  // Campaign, Multiplayer, Instant Action
 constexpr int kRowPcSettings = 3, kRowExitGame = 4;
-constexpr uint32_t kDialogExitGame = 0x45584954, kDialogPcSettings = 0x50435345;  // dialog ids (ours)
+constexpr uint32_t kDialogExitGame = 0x45584954;  // dialog id (ours)
 
 // Guest memory for the texts, their string objects ({1, characters}: the game's copies read +4 only),
 // and the popup's listener (an object whose method table points at two functions that return at once;
 // the first, ACCEPT, is hooked below for this listener only).
 struct Guest {
   uint32_t pc_settings = 0, exit_game = 0, pc_settings_desc = 0, exit_game_desc = 0;
-  uint32_t exit_title = 0, exit_message = 0, pc_title = 0, pc_message = 0, empty = 0;
+  uint32_t exit_title = 0, exit_message = 0, empty = 0;
   uint32_t listener = 0;
 };
 Guest g;
@@ -120,8 +121,6 @@ void Setup(uint8_t* base) {
     g.exit_game_desc = PutText(base, at, u"Close the game and return to Windows.");
     g.exit_title = PutText(base, at, u"Exit Game?");
     g.exit_message = PutText(base, at, u"Are you sure you want to exit the game?");
-    g.pc_title = PutText(base, at, u"PC Settings");
-    g.pc_message = PutText(base, at, u"The PC settings pages are not ready yet.");
     g.empty = PutText(base, at, u"");
     // Listener: {method table}; method 0 (ACCEPT) = FN_RET0 (li r3,0; blr), 1-7 = FN_RET_ADDR (blr).
     const uint32_t table = at;
@@ -209,7 +208,7 @@ REX_HOOK_RAW(FN_ACCEPT) {
     ShowPopup(ctx, base, kDialogExitGame, g.exit_title, g.exit_message, 2);
   } else {
     REXLOG_INFO("[graw] main menu: PC Settings");
-    ShowPopup(ctx, base, kDialogPcSettings, g.pc_title, g.pc_message, 3);
+    graw::RequestPcSettings();  // the PC SETTINGS pages over the game (graw_app.h)
   }
 }
 
@@ -290,7 +289,7 @@ REX_HOOK_RAW(sub_82185528) {
     ShowPopup(ctx, base, kDialogExitGame, g.exit_title, g.exit_message, 2);
   } else if (tag == kTagPcSettings) {
     REXLOG_INFO("[graw] pause menu: PC Settings");
-    ShowPopup(ctx, base, kDialogPcSettings, g.pc_title, g.pc_message, 3);
+    graw::RequestPcSettings();  // the PC SETTINGS pages over the game (graw_app.h)
   }
 }
 #endif

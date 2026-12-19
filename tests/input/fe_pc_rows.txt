@@ -1,5 +1,6 @@
-# Front end main menu: PC Settings and Exit Game rows (graw_pc_menu_rows). PC Settings shows its popup (OK),
-# Exit Game > CANCEL keeps the menu, Exit Game > ACCEPT closes the game (the run ends by itself).
+# Front end main menu: the PC Settings row opens the PC SETTINGS pages over the game (graw_pc_menu_rows).
+# Scripted input reaches the game around the pages' input hold, so the run stops there (driving the game's menu
+# behind open pages crashed its popup once: NOTES 40). Exit Game: fe_exit_first.txt, fe_b_then_exit.txt.
 0      log boot
 18000  log pressing START until the main menu (Campaign highlight at 450,175)
 +0     pressuntil START 2500 450 175 59 41 10 24 40000
@@ -8,22 +9,7 @@
 +1200  press DOWN 120
 +1200  press DOWN 120
 +1500  snap menu_pc_settings
++0     log pressing A on PC Settings
 +0     press A 120
-+2000  snap popup_pc_settings
-+0     press A 120
-+2000  snap back_from_pc
-+0     press DOWN 120
-+1500  snap menu_exit_game
-+0     press A 120
-+2000  snap popup_exit
-+0     press DOWN 120
-+1000  snap popup_exit_cancel_focus
-+0     press A 120
-+2000  snap after_cancel
-+0     press A 120
-+2000  snap popup_exit2
-+0     log pressing ACCEPT: the game should close
-+0     press A 120
-+5000  log still running after ACCEPT
-+0     snap still_running
-+1000  quit
++2000  snap pc_settings
++500   quit

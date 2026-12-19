@@ -1,0 +1,22 @@
+# Campaign (Training): pause menu > Exit game > Yes: the game closes (graw_pause_rows).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+42000  press START 150
++2500  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  log pressing A on Exit game
++0     press A 150
++2500  press UP 120
++1000  log pressing A on Yes
++0     press A 150
++8000  log still running 8 s after Yes
++0     quit

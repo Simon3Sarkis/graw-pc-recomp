@@ -1,0 +1,21 @@
+# Multiplayer match pause menu: the PC Settings row opens the PC SETTINGS pages over the game (graw_pc_menu_rows).
+# The run stops there (scripted input reaches the game around the pages' input hold: NOTES 40).
+0      log multiplayer start
+6000   press DOWN 120
++800   log pressing A on Local Play
++0     press A 150
++4000  press A 150
++2500  press A 150
++4000  log pressing START in the lobby
++0     press START 150
+40000  log pressing START to pause
++0     press START 150
++2500  snap pause
++0     press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1200  snap pause_pc
++0     log pressing A on PC Settings
++0     press A 150
++2000  snap pc_settings
++500   quit
