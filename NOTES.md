@@ -857,7 +857,9 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       1920x1080, Advanced): the column top right, clear of every area; the campaign pause frame's right edge
       touched it, so that edge (x 0.852-0.863) is an area now, the text a little smaller (26 / 20 px), margin 10 px, graph
       160 px. po_c219 (21:9) and po_c1610 (16:10) pictures were taken stretched (NOTES 50); at 16:10 the column went
-      top left (clear of the HUD) before that narrowing. po_fe169 (main menu, Display page): no
+      top left (clear of the HUD) before that narrowing. After it: po_mp169 (match, 1920x1080, Advanced): the column
+      top right, clear of the timer and every area; po_csmall (960x540, Basic): "60 FPS" top right, in play and beside
+      the pause frame; po_fe329 (2560x720, picture kept 16:9): the column in the right-hand bar. po_fe169 (main menu, Display page): no
       room for the column beside the panel, so the overlay's one-line layout runs along the top edge, clear of it.
     - **Font:** the game's is IKE01b (made from IKEc.ttf, not on the disc). Front end and multiplayer: data/magma.glb,
       "Magma Font" objects "IKE01b Regular 25 / 38 / 48" (at 0x4D982B, 0x4E81B6, 0x4F8851; 60-67 KB each, about 300
@@ -901,6 +903,9 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       - **0x826514A4: sin of the yaw** (-0.0008, -0.074 after half right, -0.994 after full right, back to -0.006
         after full left); its cos at 0x826514A0 moved under the scan's 0.005 threshold in the first steps, so it was
         not tracked. 0x826514B8 / BC / C0: the camera's position (-97.9, 10.4, -2.0), swinging with the turn.
+      - Readers: `sub_823A8108` copies 12 words from 0x826514A0 and normalises the two 3-vectors at +0 and +12
+        (`sub_8240EEB0`); `sub_823A8A78` reads the position (+24..+44). So 0x826514A0 holds the camera's basis
+        vectors and position (pitch at +8 is a vector component, close to the angle while it is small).
       - This looks like the camera's output for the frame (written from the player's aim each frame). Next: the
         writer of 0x826514A0..AC (a write watch or the stores near the 0x82650000 + 0x14A0 base), then the player's
         yaw / pitch it reads; `TakeMouseLook` deltas go there (mnk_mouse_to_stick=false). GRAW 2's scan found pitch
@@ -917,7 +922,8 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       false keeps the guest's mode at the resolution preset when a window size is set), and GRAW sets it false
       (config, comment there). The presenter then letterboxes / pillarboxes the 16:9 picture (its 16:9 mode against
       the window's shape); HUD, menus and movies stay in their 16:9 places. A borderless window at the display's
-      size without `window_width` already kept the preset's mode. Proof: po_fe329 (2560x720 window, front end).
+      size without `window_width` already kept the preset's mode. Proof: po_fe329 (2560x720 window, front end,
+      a2f2f5e3): the menu 16:9 in the middle with bars at the sides, its round badge round.
     - **Not done: filling the sides.** Neither engine has a 16:9 constant to widen: the campaign keeps 4/3 and its
       camera defaults at 0x8209B070 (near 0.1, aspect 1.333, 5 degrees, pi / 2) and the HUD's 1280x720 frame with
       its 90 % / 85 % safe frames (1152x648, 1088x584) at 0x8209B1C0; the Red Storm programs ask XGetVideoMode /

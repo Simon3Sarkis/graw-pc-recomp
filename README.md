@@ -19,7 +19,8 @@ Paris, 2006) into native Windows programs, built with a fork of the
 - **Mouse, keyboard and controllers:** the PC version's keys (WASD, mouse aim, R to reload).
   Xbox, PlayStation, Switch and Steam controllers, with prompts that match the device in use.
 - **60 FPS by default**, and higher frame rates at the right game speed.
-- Later: ultra-wide screens and the Steam Deck.
+- **A performance overlay** in the style of the game's HUD (Off / Basic / Advanced, F2), kept clear of the HUD.
+- Later: a wider view on ultra-wide screens (today the picture keeps its 16:9 shape with bars) and the Steam Deck.
 
 ## Where it stands
 

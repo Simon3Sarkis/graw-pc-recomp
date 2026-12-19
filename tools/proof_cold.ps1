@@ -4,10 +4,11 @@
 # proof_cold.ps1: the Vulkan driver honours the path, not __GL_SHADER_DISK_CACHE=0), so the driver compiles
 # everything as on a new PC. Then tools/offline_check.py counts what was built while playing.
 # usage: tools\proof_cold.ps1 -Prefix pc1 [-Only train,miss,fe,mp] [-Bin work\bin\<folder>] (run.ps1's frozen copy)
-param([string]$Prefix = 'pc', [string[]]$Only = @('train', 'miss', 'fe', 'mp'), [string]$Bin = '')
+#        [-Extra @('--x=y')] (more switches for every run)
+param([string]$Prefix = 'pc', [string[]]$Only = @('train', 'miss', 'fe', 'mp'), [string]$Bin = '', [string[]]$Extra = @())
 $root = Split-Path $PSScriptRoot -Parent
 Set-Location $root
-$common = @('--log_flush_interval=1', '--input_script_clock_from_first_poll=true')
+$common = @('--log_flush_interval=1', '--input_script_clock_from_first_poll=true') + $Extra
 $tours = [ordered]@{
   train = @('graw_campaign', 'tests\input\train1.txt', 170, @('--headless=true'))
   miss  = @('graw_campaign', 'tests\input\camp_missions.txt', 330, @('--headless=true'))
