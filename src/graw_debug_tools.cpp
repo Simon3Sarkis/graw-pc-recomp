@@ -268,10 +268,16 @@ void AffineScanCommand(std::string_view args) {
     std::memcpy(&f, &bits, 4);
     return f;
   };
+  // The reference: the pitch (asin of the listener's front height), or with "start yaw" the yaw (atan2 of the
+  // front's y and x, at 0x826514A0 / A4).
+  static bool yaw = false;
+  std::string a(args);  // "start:yaw", "add:0.3", "arm:1" (input scripts cut a value at its first space)
+  if (const size_t colon = a.find(':'); colon != std::string::npos) a[colon] = ' ';
+  if (a.rfind("start", 0) == 0) yaw = a == "start yaw";
   const float sine = as_float(word(0x826514A8));
-  const double r = std::asin(std::clamp(double(sine), -1.0, 1.0));
-  const std::string a(args);
-  if (a == "start") {
+  const double r = yaw ? std::atan2(double(as_float(word(0x826514A4))), double(as_float(word(0x826514A0))))
+                       : std::asin(std::clamp(double(sine), -1.0, 1.0));
+  if (a.rfind("start", 0) == 0) {
     g_affine = AffineScan{};
     g_affine.r0 = r;
     size_t bytes = 0;
@@ -287,7 +293,7 @@ void AffineScanCommand(std::string_view args) {
       bytes += words.size() * 4;
       g_affine.copy.emplace_back(uint32_t(start), std::move(words));
     }
-    REXLOG_INFO("[graw] affine scan: start at pitch {:.4f}, {} MB copied", r, bytes >> 20);
+    REXLOG_INFO("[graw] affine scan: start at {} {:.4f}, {} MB copied", yaw ? "yaw" : "pitch", r, bytes >> 20);
     return;
   }
   if (a == "step") {
@@ -320,7 +326,7 @@ void AffineScanCommand(std::string_view args) {
       g_affine.candidates.swap(kept);
     }
     ++g_affine.steps;
-    REXLOG_INFO("[graw] affine scan: step {} at pitch {:.4f}: {} candidates", g_affine.steps, r,
+    REXLOG_INFO("[graw] affine scan: step {} at {} {:.4f}: {} candidates", g_affine.steps, yaw ? "yaw" : "pitch", r,
                 g_affine.candidates.size());
     if (g_affine.steps >= 2) {
       int logged = 0;
@@ -331,6 +337,17 @@ void AffineScanCommand(std::string_view args) {
                     as_float(word(c.addr)), k, c.v0 - k * g_affine.r0);
       }
     }
+    return;
+  }
+  if (a.rfind("add ", 0) == 0 && !g_affine.candidates.empty()) {
+    // add <delta>: the first candidate += delta (does the camera follow a write there?).
+    const uint32_t at = g_affine.candidates[0].addr;
+    const float v = as_float(word(at)) + float(std::atof(a.c_str() + 4));
+    uint32_t bits;
+    std::memcpy(&bits, &v, 4);
+    const uint32_t stored = _byteswap_ulong(bits);
+    std::memcpy(base + at, &stored, 4);
+    REXLOG_INFO("[graw] affine scan: {:08X} set to {:.4f}", at, v);
     return;
   }
   if (a.rfind("arm", 0) == 0) {
@@ -347,7 +364,7 @@ void AffineScanCommand(std::string_view args) {
 }
 }  // namespace
 REXCVAR_DEFINE_COMMAND_ARGS(graw_affine_scan, AffineScanCommand, "GRAW/Debug",
-                            "Campaign: floats that follow the camera's pitch on a line: start | step | arm [n]");
+                            "Campaign: floats that follow the camera's pitch (or yaw) on a line: start[:yaw] | step | arm[:n] | add:<d>");
 
 // graw_peek <hex address>,<hex length>: logs guest virtual memory as hex words with text (test only).
 namespace {

@@ -1,0 +1,47 @@
+# Mouse camera (NOTES 51): Training in play. The pitch is a script object's float (radians, up +; found by
+# graw_affine_scan, written by the YETI interpreter sub_820D5FC8). Here: the pitch again, then a write to it (add 0.3:
+# does the camera follow and keep it?), then the same search for the yaw (atan2 of the listener's front) and a write
+# to that; peeks of the listener block and of the player's entity (for a pointer path to these floats).
+0      log campaign start
+7000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+36000  snap aim_A
++0     set graw_peek 826514A0,40
++0     set graw_peek 828F1804>1C>0>0,40
++0     log the aim block (pitch at +0xCC)
++0     set graw_peek 828F1804>1C>0>24>4>28>0,140
++300   set graw_affine_scan start
++800   stick R 0 1 300
++1500  set graw_affine_scan step
++300   stick R 0 -1 700
++1500  set graw_affine_scan step
++300   stick R 0 1 350
++1500  set graw_affine_scan step
++300   snap aim_pitch_before
++0     log add 0.3 to the pitch
++0     set graw_affine_scan add:0.3
++300   snap aim_pitch_added
++1500  snap aim_pitch_later
++0     set graw_affine_scan add:-0.3
++1000  set graw_affine_scan start:yaw
++500   stick R 1 0 250
++1500  set graw_affine_scan step
++300   stick R -1 0 500
++1500  set graw_affine_scan step
++300   stick R 1 0 300
++1500  set graw_affine_scan step
++300   stick R 1 0 200
++1500  set graw_affine_scan step
++0     set graw_peek 828F1804>1C>0>24>4>28>0,140
++300   snap aim_yaw_before
++0     log add 0.5 to the yaw
++0     set graw_affine_scan add:0.5
++300   snap aim_yaw_added
++1500  snap aim_yaw_later
++300   quit

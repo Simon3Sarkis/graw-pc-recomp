@@ -1078,6 +1078,28 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         the soldier's skeleton, so the look is in the soldier's aim (animation) state, which needn't be an angle.
         Next (ascan1): `graw_affine_scan`, the heap floats that follow the pitch on a line through five looks
         (any scale and offset).
+      - **The pitch, found** (ascan1, frozen build day9; again in aim1, day10): one float follows the camera's
+        pitch exactly through five looks, **in radians, up positive, 0 at level** (1.0000 per radian): 424F486C in
+        ascan1, 424F487C in aim1. 103 thousand floats changed after the first look, 65 / 48 stayed on the line
+        after the second, 1 after the third. Its writer (write watch) is the YETI script interpreter
+        sub_820D5FC8 (< the script runner sub_820CA318 < sub_820D7890): **the aim is game script**, which keeps
+        the pitch in a script object's field. (pwatch3 missed it: its track step compared one frame's listener
+        against the field while the look was still easing.)
+      - Where it sits (aim1 peeks): the player's entity `828F1804>1C>0` (424F4590) > +0x24 > +4 > +0x28 = an aim
+        block (424F47B0: 1.5, the aim's 3x4 matrix, 0.1, 2100, 250, ...) whose +0xCC is the pitch; just before it
+        -1.46 and 0.21 twice (perhaps the pitch's limits) and 0.3454 / -0.2763. Path in the tools:
+        `828F1804>1C>0>24>4>28>CC`.
+      - aim1's write test and yaw search did nothing: input scripts cut a `set` value at its first space
+        ("add 0.3" arrived as "add"); graw_affine_scan now takes `start:yaw`, `add:0.3`, `arm:1` (aim2).
+    - **Multiplayer menu signal, tried and wrong** (nprobe1, `graw_probe_navbars`): the visibility bit (+24 bit 7)
+      of the button bars' "A_navbar" objects. The lobby's bar stays set on the match's Setup Equipment panel, a
+      Start Menu bar is set in play before START and stays set after B closes the menu. The page areas' +24
+      doesn't change either. So no signal there; multiplayer's menus keep the play binds.
+    - **Campaign menus before a mission, tried and wrong** (cmouse1, frozen build day8): "300 ms without a scene
+      camera" never fires there: the campaign's title menu draws a 3D scene (the soldier behind the menu), so
+      the listener gets a camera every frame; the wheel and clicks did nothing. The game object *(0x828F179C) is
+      another object there (4029D280, word +0x148 = 5; in play 41D85000, 0x3F): a possible signal, not checked.
+      The no-camera test stays (loading screens) but isn't the menus' signal.
     - **Campaign Hor+:** the projection isn't kept in the heap: the 40 places holding its x and y scales together
       (1.429 / 2.5405, graw_find_floats) are all in the GPU's command memory (BF0xxxxx), rewritten each frame by
       the draws' constant uploads (pwatch3's watch on the first: memcpy-like writers sub_8237EAE8 / sub_823F1CF0,

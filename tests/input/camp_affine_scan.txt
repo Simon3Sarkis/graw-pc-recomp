@@ -2,7 +2,9 @@
 # a line through several looks (any scale and offset: an angle, a blend, degrees), then the SDK's write watch on the
 # first (--debug_watch_guest_file=<a path without spaces>); the looks after it log its writer.
 0      log campaign start
-7000   press UP 120
+6500   set graw_peek *828F179C+0,20
++0     set graw_peek *828F179C+140,10
++500   press UP 120
 +600   press UP 120
 +600   press UP 120
 +800   log pressing A on New game
@@ -11,6 +13,8 @@
 +1000  log pressing A on Normal
 +0     press A 150
 36000  snap as_A
++0     set graw_peek *828F179C+0,20
++0     set graw_peek *828F179C+140,10
 +300   set graw_affine_scan start
 +800   stick R 0 1 300
 +1500  set graw_affine_scan step
