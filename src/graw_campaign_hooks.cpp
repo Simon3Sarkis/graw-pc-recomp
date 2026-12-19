@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -194,10 +195,24 @@ REXCVAR_DEFINE_STRING(graw_log_read_find, "", "GRAW/Debug",
 
 // sub_82406508: ReadFile(handle r3, buffer r4, length r5, &read r6, overlapped r7). Research log: which
 // code reads a given MAGMA package (graw_log_read_find).
+REXCVAR_DEFINE_INT32(graw_log_slow_reads_ms, 0, "GRAW/Debug",
+                     "Campaign: log each ReadFile that takes longer than this many ms (length, caller; 0 = off), "
+                     "to match the game's long frames in play with its file reads");
+
 REX_HOOK_RAW(sub_82406508) {
   const uint32_t buf = ctx.r4.u32, len = ctx.r5.u32, ov = ctx.r7.u32, lr = uint32_t(ctx.lr), sp = ctx.r1.u32;
   const uint32_t up = REX_LOAD_U32(REX_LOAD_U32(sp) - 8), up2 = REX_LOAD_U32(REX_LOAD_U32(REX_LOAD_U32(sp)) - 8);
+  const int32_t slow_ms = REXCVAR_GET(graw_log_slow_reads_ms);
+  const auto t0 = std::chrono::steady_clock::now();
   __imp__sub_82406508(ctx, base);
+  if (slow_ms > 0) {
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    if (ms > slow_ms) {
+      const uint64_t offset = ov ? (uint64_t(REX_LOAD_U32(ov + 12)) << 32 | REX_LOAD_U32(ov + 8)) : ~0ull;
+      REXLOG_INFO("[graw] slow read {:.1f} ms: length {:X} file offset {:X} lr {:08X} up {:08X} {:08X}", ms, len,
+                  offset, lr, up, up2);
+    }
+  }
   const std::string& want = REXCVAR_GET(graw_log_read_find);
   if (want.empty() || !buf || !len) return;
   const std::string_view data(reinterpret_cast<const char*>(base + buf), std::min<uint32_t>(len, 64u << 20));

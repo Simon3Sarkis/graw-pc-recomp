@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <cstdint>
@@ -98,6 +99,9 @@ void FindFloats(std::string_view args) {
   const bool pair = v.size() > 1;
   const double b = pair ? v[1] : 0.0;
   const uint32_t window = v.size() > 2 ? uint32_t(v[2]) : 32;
+  // A fourth number n >= 0: the n-th hit gets the SDK's write watch (debug_watch_guest_file), 4 bytes.
+  const int arm = v.size() > 3 ? int(v[3]) : -1;
+  uint32_t armed_at = 0;
   uint8_t* base = runtime->virtual_membase();
   auto read = [&](uint32_t addr) {
     const uint8_t* p = base + addr;
@@ -129,14 +133,24 @@ void FindFloats(std::string_view args) {
       for (int64_t q = int64_t(o) - 32; q < int64_t(o) + 32; q += 4)
         if (q >= int64_t(start) && q + 4 <= int64_t(end)) around += fmt::format(" {:.5g}", read(uint32_t(q)));
       REXLOG_INFO("[graw] floats {} at {:08X}: [-32..+32]{}", text, uint32_t(o), around);
+      if (hits == arm) armed_at = uint32_t(o);
       ++hits;
     }
   }
   REXLOG_INFO("[graw] floats {}: {} hits{}", text, hits, hits >= 40 ? " (first 40)" : "");
+  const std::string file = rex::cvar::Query<std::string>("debug_watch_guest_file");
+  if (armed_at && !file.empty()) {
+    if (FILE* f = std::fopen(file.c_str(), "wb")) {
+      const std::string watch = fmt::format("{:08X}:4", armed_at);
+      std::fwrite(watch.data(), 1, watch.size(), f);
+      std::fclose(f);
+      REXLOG_INFO("[graw] floats: write watch armed on {}", watch);
+    }
+  }
 }
 }  // namespace
 REXCVAR_DEFINE_COMMAND_ARGS(graw_find_floats, FindFloats, "GRAW/Debug",
-                            "Find guest floats near a, with b within the window: <a>[,<b>[,<window bytes>]]");
+                            "Find guest floats near a, with b within the window: <a>[,<b>[,<window bytes>[,<arm n>]]]");
 
 // graw_arm_pitch_watch [n]: the campaign camera's pitch angle for the mouse camera (NOTES 49). The sound listener's
 // copy at 0x826514A8 holds the front vector's height (the sine of the pitch, by the listener reading, NOTES 49); the angle
@@ -222,24 +236,29 @@ REXCVAR_DEFINE_COMMAND_ARGS(graw_arm_pitch_watch, ArmPitchWatch, "GRAW/Debug",
 
 // graw_peek <hex address>,<hex length>: logs guest virtual memory as hex words with text (test only).
 namespace {
+// "P", "*P+O" (the pointer stored at P, plus O) or "**P+O" (one more pointer step); hex.
+uint32_t ResolveAddr(uint8_t* base, std::string where) {
+  size_t stars = 0;
+  while (stars < where.size() && where[stars] == '*') ++stars;
+  const size_t plus = where.find('+');
+  uint32_t a = uint32_t(std::stoul(where.substr(stars, plus - stars), nullptr, 16));
+  for (size_t i = 0; i < stars; ++i) {
+    const uint8_t* q = base + (a & ~3u);
+    const uint32_t ptr = uint32_t(q[0]) << 24 | uint32_t(q[1]) << 16 | uint32_t(q[2]) << 8 | q[3];
+    REXLOG_INFO("[peek] *{:08X} = {:08X}", a, ptr);
+    a = ptr;
+    if (a < 0x10000) return 0;
+  }
+  if (plus != std::string::npos) a += uint32_t(std::stoul(where.substr(plus + 1), nullptr, 16));
+  return a & ~3u;
+}
+
 void Peek(std::string_view args) {
   auto* runtime = rex::Runtime::instance();
   const size_t comma = args.find(',');
   if (!runtime || comma == std::string_view::npos) return;
   uint8_t* base = runtime->virtual_membase();
-  // "*P+O": the pointer stored at P, plus O (both hex).
-  std::string where(args.substr(0, comma));
-  uint32_t address = 0;
-  if (!where.empty() && where[0] == '*') {
-    const size_t plus = where.find('+');
-    const uint32_t p = uint32_t(std::stoul(where.substr(1, plus - 1), nullptr, 16));
-    const uint8_t* q = base + p;
-    const uint32_t ptr = uint32_t(q[0]) << 24 | uint32_t(q[1]) << 16 | uint32_t(q[2]) << 8 | q[3];
-    address = (ptr + (plus == std::string::npos ? 0 : uint32_t(std::stoul(where.substr(plus + 1), nullptr, 16)))) & ~3u;
-    REXLOG_INFO("[peek] *{:08X} = {:08X}", p, ptr);
-  } else {
-    address = uint32_t(std::stoul(where, nullptr, 16)) & ~3u;
-  }
+  const uint32_t address = ResolveAddr(base, std::string(args.substr(0, comma)));
   const uint32_t length = std::min<uint32_t>(uint32_t(std::stoul(std::string(args.substr(comma + 1)), nullptr, 16)), 0x2000);
   MEMORY_BASIC_INFORMATION mbi{};
   if (!VirtualQuery(base + address, &mbi, sizeof(mbi)) || mbi.State != MEM_COMMIT) {
@@ -257,7 +276,29 @@ void Peek(std::string_view args) {
   }
 }
 }  // namespace
-REXCVAR_DEFINE_COMMAND_ARGS(graw_peek, Peek, "GRAW/Debug", "Log guest memory: <hex address>,<hex length>");
+REXCVAR_DEFINE_COMMAND_ARGS(graw_peek, Peek, "GRAW/Debug",
+                            "Log guest memory: <hex address>,<hex length> (address P, *P+O or **P+O)");
+
+// graw_watch <address>,<hex length>: the SDK's write watch (debug_watch_guest_file) on that address (P, *P+O or
+// **P+O), to find the code that writes a value found by peeking (test only).
+namespace {
+void Watch(std::string_view args) {
+  auto* runtime = rex::Runtime::instance();
+  const size_t comma = args.find(',');
+  const std::string file = rex::cvar::Query<std::string>("debug_watch_guest_file");
+  if (!runtime || comma == std::string_view::npos || file.empty()) return;
+  const uint32_t address = ResolveAddr(runtime->virtual_membase(), std::string(args.substr(0, comma)));
+  if (!address) return;
+  const std::string watch = fmt::format("{:08X}:{}", address, std::stoul(std::string(args.substr(comma + 1)), nullptr, 16));
+  if (FILE* f = std::fopen(file.c_str(), "wb")) {
+    std::fwrite(watch.data(), 1, watch.size(), f);
+    std::fclose(f);
+    REXLOG_INFO("[graw] watch armed on {}", watch);
+  }
+}
+}  // namespace
+REXCVAR_DEFINE_COMMAND_ARGS(graw_watch, Watch, "GRAW/Debug",
+                            "Write watch: <address>,<hex length> (P, *P+O or **P+O; needs debug_watch_guest_file)");
 
 // graw_dump <hex address>,<hex length>: writes guest virtual memory to graw_dump_<address>_<n>.bin in the
 // current folder (test only; with readback_resolve, GPU results can be compared between runs).

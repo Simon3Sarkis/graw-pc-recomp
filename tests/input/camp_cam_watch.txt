@@ -1,0 +1,28 @@
+# Mouse camera (NOTES 51): Training in play. The sound listener copies 12 bytes from +24 of the first entry of
+# the list at 0x8264E568 (begin pointer at +4; sub_82371608): peek that object before and after looks, then the
+# SDK's write watch on its +24 (--debug_watch_guest_file=<a path without spaces>); the looks after it log its writer.
+0      log campaign start
+7000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+36000  snap cw_A
++300   log camera object, level
++0     set graw_peek *8264E56C+0,10
++0     set graw_peek **8264E56C+0,140
++300   stick R 0 1 300
++1500  log camera object, after a look up
++0     set graw_peek **8264E56C+0,140
++300   stick R 1 0 300
++1500  log camera object, after a turn right
++0     set graw_peek **8264E56C+0,140
++300   log watch on its +24
++0     set graw_watch **8264E56C+18,4
++500   stick R 0 -1 300
++2000  stick R -1 0 300
++2000  snap cw_B
++300   quit

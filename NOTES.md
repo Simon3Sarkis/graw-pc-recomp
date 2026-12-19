@@ -1018,7 +1018,19 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         (B5932EFE1579C399, 60E4A9CEFC76DE1B, 1DA0E82A5033F289 x2: the map's game-made shaders, mask F) were built on
         the GPU thread, one frame of 1415 ms, and a 328 ms one at START + 17 s. cold4 had only the 0DB7ADE1 one
         (365 ms): the background reached the others first there. A race, not the list; sent to the SDK shader
-        session (prepare first what a screen is about to use). Testing "1,F" next (day2f).
+        session (prepare first what a screen is about to use).
+      - **"1,F" for multiplayer: tried and wrong** (day2f_mp, cold, both slots, frozen build day3): the start's prep
+        1148 libraries in 15.2 s (976 / 11.6 s with "1"), and the match load still built them (worst 1088 ms). The
+        map's game-made shaders were all prepared in the background before the first match frame; what the draws
+        then build are the **fragment libraries of particular pairs** (vs 60E4A9CE / ps 29171ADD, vs 1DA0E82A with
+        ps C9437C62 and 2447DB28, vs 0DB7ADE1 / ps 915F2527): a game-made pixel shader's libraries don't serve it
+        with a game-made vertex shader of another output mask (vs key low byte 3F / FF / 0F). An SDK fix (prepare
+        each new game-made shader's pairs); sent to the shader session. Default stays "1".
+      - **Warm Training with the work split** (day2_warmtrain, both slots, frozen build day3): play is 60 FPS; 3
+        frames over 25 ms in the walk (34.3, 34.1, 50.1 ms). Their CP time: draws 3.6-6.0 ms (2249-2801 draws,
+        textures 0.1-0.3, pipelines 0.0), copies 0.2-0.6, and the rest waiting for the game: wait_reg_mem 15 ms
+        (normal frames 7) or no commands 28.9 ms. So these are the game's own CPU work running past a 60 Hz frame
+        (GRAW runs at 30 on the console), not shaders or GPU work.
     - **Mouse in the menus** (`src/graw_menu_mouse.cpp`, switch `graw_menu_mouse`, on; GRAW 2's design through the
       SDK's keyboard-driver hooks, picked from Top Spin 3: 3a523a1f HoldButtons / TakeKey / KeyDown, 476f03ca
       KeyboardLastUsed): while a menu is up the cursor is free, LMB = A, RMB = B, the wheel = D-pad up / down,
@@ -1045,6 +1057,34 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       no writes logged. Now `find` after a look up and `track` after a look down keep only the floats that
       followed (pwatch2). pwatch1's watch-file path had spaces and was cut at the first (a 10-byte file F:\Xbox
       was written; delete it); test paths without spaces now.
+      - **Tried and wrong (pwatch2, pwatch3):** no heap float follows the pitch as an angle (radians or degrees,
+        either sign): pwatch3 had 1326 candidates after the look up and none after the look down. So the camera
+        keeps no pitch angle (as GRAW 2's aim vectors: the camera turns a matrix or a direction).
+      - **The listener's source** (pwatch3, `graw_arm_camera_watch 20`, frozen build day4; host addresses by
+        llvm-symbolizer on the same code): the listener matrix +20 is written each frame by sub_823F2680 (a copy)
+        < sub_82371608 < sub_82378490 < sub_82384200 (the frame's scene update) < sub_821DBC48 < sub_821D6A80.
+        sub_82371608 copies 12 bytes from +24 of the first entry of the list at 0x8264E568 (begin pointer at +4):
+        that entry is the next lead for the camera (cwatch1: peeks and a watch on its +24, `graw_watch`, which takes
+        `**P+O` like `graw_peek`).
+    - **Campaign Hor+:** the projection isn't kept in the heap: the 40 places holding its x and y scales together
+      (1.429 / 2.5405, graw_find_floats) are all in the GPU's command memory (BF0xxxxx), rewritten each frame by
+      the draws' constant uploads (pwatch3's watch on the first: memcpy-like writers sub_8237EAE8 / sub_823F1CF0,
+      then other draws' data in the same ring). The 16:9 value isn't a constant in the program (0.75 at 0x8209B548
+      is read by sub_8239D4A8, an angle helper, not the camera). Next: the camera object above, whose FOV and
+      aspect feed the projection.
+    - **Multiplayer HUD at the edges** (hudlog1, all depth-off draws of frames 2628-2635 in a match): per frame
+      about 64; the full-screen ones are the post-processing chain (vs 27F00887E8F880CC with ps AA33A002 (viewport
+      32), 375C4940 (2), F0A3A258 / C8EFA680 (0.5), 19B2F8E1 / E15C64CE (160x90), 09586992 (640)), which is why
+      squeezing 27F00887 turned the world to noise (wide_mp219c). Others: 0A6D1DD7767FDF27 with ps 0 (24, 640x360)
+      and with ps 2E372EA28CC404B7 (24, point lists), C2BAA63F38182E9F / E2E92E827728FCF0 (quad lists),
+      2E357E8C521A10E3 / 9567C79307ACC6F5.
+      - wide_mp219e (2520x1080, aspect 2.3333, frozen build day4): `ui_squeeze_vs` = those three, x 0.7619,
+        depth-off only. The HUD kept its width (the guest frames show the same panel); the diamond markers over the
+        team moved and the pistol picture got a red tint. The extents log (80 draws) shows the HUD's panels and
+        text are C2BAA63F (quads; text rows of 36 / 48 vertices, 20 units tall, in a 640-wide space; c12.x 0.707,
+        c13.x 75), so its own draws must have the depth test on (skipped by depth-off only), and the depth-off
+        ones are the markers in the world, which are already right in the Hor+ frame. Next (wide_mp219f):
+        C2BAA63F with depth on too; the extents log now names the pixel shader and the depth state.
     - Font: GRAW's disc has no TrueType file (GRAW 2's media\Ike.ttf has no match here); IKE01b exists only as
       the packed glyphs in magma.glb / Yeti.big (records "41 <char>" or "9E <char>", a few bytes each: a packed
       stream). Decoding needs the MAGMA font reader; not started.

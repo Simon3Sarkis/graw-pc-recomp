@@ -29,6 +29,9 @@
 +1500  stick R 0 1 300
 +2000  stick R 1 0 300
 +3000  snap pw_C
++300   log Hor+: the projection's x scale in the GPU's constants, its writer
++0     set graw_find_floats 1.42902,2.54048,64,0
++2500  log projection watch done
 +500   press START 150
 +3000  snap pw_pause
 +300   set graw_peek *828F179C+140,10

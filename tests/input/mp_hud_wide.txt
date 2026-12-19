@@ -1,0 +1,28 @@
+# MP HUD at 21:9 (NOTES 51): mp_tour, with the HUD's own 2D shaders squeezed back to 16:9 (ui_squeeze_vs) and their
+# vertex extents logged once in the match (debug_log_ui_extents).
+0      log multiplayer start
+6000   press DOWN 120
++800   log pressing A on Local Play
++0     press A 150
++4000  press A 150
++2500  press A 150
++4000  log pressing START in the lobby
++0     press START 150
+40000  snap m040
++0     set debug_log_ui_extents 80
+43000  snap m043
+46000  snap m046
+49000  snap m049
+52000  snap m052
++0     stick R 1 0 1500
+55000  snap m055
+58000  snap m058
+61000  snap m061
++0     stick R -1 0 3000
+64000  snap m064
+67000  snap m067
+70000  snap m070
++0     stick L 0 1 4000
+74000  snap m074
+76000  snap m076
++1000  quit
