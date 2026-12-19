@@ -909,6 +909,12 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         top, position, velocity), set from the camera each frame. So +8 is the front vector's height (close to
         the pitch angle while small) and +4 its side part. Useful as a camera mirror for checking a mouse turn;
         the writer of the listener leads back to the camera.
+      - **cam1 (graw_log_camera, Training):** the listener is set once a frame by the sound update, chain
+        `sub_823969A0` (slot +92 of the sound device whose table starts at 0x820047F0) <- `sub_82390838`
+        <- `sub_82384200` <- `sub_821DBC48` <- the main loop `sub_822453E4`, from a matrix in the heap at
+        0x7036F4B0: position (-97.9, 10.4, 2.0) at +0, front at +24 (1, 0, 0 facing ahead; 0.118, -0.993 after
+        the full right turn), and a second axis at +36. So the sound engine keeps its own copy; the game hands
+        it the camera earlier in the frame. Not followed further tonight.
       - Next: the writer of 0x826514A0..AC (a write watch or the stores near the 0x82650000 + 0x14A0 base), then the player's
         yaw / pitch it reads; `TakeMouseLook` deltas go there (mnk_mouse_to_stick=false). GRAW 2's scan found pitch
         the same way (step -2.0195, exact) and no linear yaw either: its yaw is probably also kept as a direction.
@@ -926,8 +932,27 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       the window's shape); HUD, menus and movies stay in their 16:9 places. A borderless window at the display's
       size without `window_width` already kept the preset's mode. Proof: po_fe329 (2560x720 window, front end,
       a2f2f5e3): the menu 16:9 in the middle with bars at the sides, its round badge round.
-    - **Not done: filling the sides.** Neither engine has a 16:9 constant to widen: the campaign keeps 4/3 and its
-      camera defaults at 0x8209B070 (near 0.1, aspect 1.333, 5 degrees, pi / 2) and the HUD's 1280x720 frame with
-      its 90 % / 85 % safe frames (1152x648, 1088x584) at 0x8209B1C0; the Red Storm programs ask XGetVideoMode /
-      VdQueryVideoMode (4-5 calls each). A wider view needs, per engine, a wider render target (both draw a fixed
-      1280x720 into EDRAM), the projection's horizontal scale, and the HUD anchored to the edges. Next session's work.
+    - **Filling the sides (Hor+): not done, but both engines are built for it** (research runs proj1 / proj2,
+      cam1 / cam2, 2026-12-19, frozen build work\bin\cam1, one slot):
+      - **The projection, measured** from the vertex constants of one frame in play (`debug_log_draws_constants_vs`
+        switched on by the input script's `set` after the level loads; tests/input/camp_proj.txt, mp_proj.txt):
+        - campaign (YETI), c4-c7 of every 3D draw: x scale 1.42902, y scale 2.54048. y = 1 / tan(0.375): a fixed
+          **vertical** FOV of 0.75 rad (43 degrees), and x = y / (16/9).
+        - multiplayer (Red Storm), the world-view-projection c0-c3: x rows' length 1.0408, y 1.8503 (vertical FOV
+          56.8 degrees), again x = y / (16/9).
+        - So both engines are Hor+ already: given a wider aspect they show more at the sides at the same height.
+          What is missing is where the 16/9 comes from. Neither image has 16/9 as a float. In the campaign,
+          the cameras' 4/3 default at 0x8209B07C is not it: overwriting it with 1.7778 (`graw_camera_aspect_test`,
+          cam2) changed nothing in play (same picture as cam1). Its readers `sub_8216D118` (field +80 x 4/3) and
+          `sub_8225F060` sit on the draw path. In multiplayer the camera's constructor `sub_82347568` puts FOV
+          pi/2 at +56, aspect 4/3 at +60, near +72, far +88 and the viewport 1279 x 719 at +100; the 16/9 must be
+          set later (likely from the video mode or the viewport).
+        - Next: read the camera object in memory during play (find its 0.75 / 1.7778 pair; `graw_dump` of the heap
+          came out empty in proj1, cause not checked) and the code writing that field. Then: aspect field = the
+          picture's aspect, `draw_resolution_scale_x_factor` = aspect / (16/9), as Top Spin 3 (its NOTES 31).
+      - **The SDK side is in** (graw f9b8802e: Top Spin 3's squeeze / wide fill / wide HUD / picture draws, off).
+      - **2D layer candidates for `ui_squeeze_vs`** (depth-off draws in play and the pause menu): campaign
+        0A6D1DD7767FDF27 (point / rect lists, most HUD draws), 6A0F6433B6863B29 (strips), 8A2C9301B699EEB3,
+        05F85CB74EC88B34, 54BAEAB9C0C06F2E, 3D13803548922527, 19A849A4014DDF87; multiplayer 0A6D1DD7767FDF27,
+        27F00887E8F880CC, C7147337F6BD3D1B, 2E357E8C521A10E3. Not tried. The HUD's 1280x720 frame and safe
+        frames are at 0x8209B1C0 (campaign).

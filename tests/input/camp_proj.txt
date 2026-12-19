@@ -1,0 +1,18 @@
+# Hor+ research (NOTES 50): Training in play, standing still: one frame of draws with their vertex constants
+# (the projection), the heap around the camera matrix (graw_dump), then the pause menu's draws (2D shaders).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+36000  snap proj_play
++500   set graw_dump 7036E000,4000
++0     set debug_log_draws_remaining 2500
++6000  log pause menu
++0     press START 150
++4000  snap proj_pause
++0     set debug_log_draws_constants_vs none
++0     set debug_log_draws_remaining 1500
++4000  press START 150
++3000  quit
