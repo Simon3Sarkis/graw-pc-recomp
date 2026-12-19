@@ -1106,9 +1106,17 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         script's output. The aim's own state is held somewhere the script reads (not found yet).
       - **amat1's title peeks: the player list *(0x828F1804) has no player at +0x1C at the title** (0; in play
         40A18900): `graw::MenuShown` now counts that as a menu (the title has a 3D scene, so the listener test
-        alone missed it). Check: ymenu1 (wheel and left clicks at the title).
+        alone missed it). **ymenu1 (frozen build day15): works** - at the title menu the wheel moved the
+        highlight up three times to New game (snap ym_new_game), a left click opened Difficulty selection and a
+        left click on Normal started Training (ym_difficulty, ym_play); the log goes "menu (cursor free)" at the
+        title, then "play" in the mission.
       - graw_affine_scan now also reads doubles and looks in the program's own data (0x82...) and the physical
         heap (0xA0000000..), and takes a turn past +-pi or +-180 as going on; ymenu1 searches the yaw again.
+      - **ymenu1's yaw search** (636 MB, turns of about 0.2 rad): after 5 looks 178 places; the ones that follow
+        the yaw one for one are 6 floats at 5E37F76C.. (x -0.996, at level +0.046; pairs 0x30 apart) and one on a
+        stack (7018ED60); others are big numbers (14000-71000, x 355-800: not angles) and GPU memory. Next
+        (yaww1): bigger turns against the angle, its sine and cosine (a direction or quaternion), and a write of
+        +0.4 rad to each one-for-one float (`graw_affine_scan addfit:0.4`).
       - SDK 6658bdaf: input scripts' `look DX DY` (raw mouse motion for TakeMouseLook) for the mouse camera's
         tests.
     - **Multiplayer menu signal, tried and wrong** (nprobe1, `graw_probe_navbars`): the visibility bit (+24 bit 7)

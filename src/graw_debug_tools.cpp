@@ -248,7 +248,20 @@ struct AffineCandidate {
   uint32_t addr;
   double v0, v1;  // v1 unwrapped (a turn past +-pi or +-180 counts as going on)
   bool is_double;
+  // Which shapes of the angle it still follows (bit i = kAffineShapes[i]): the angle itself, or the sine or
+  // cosine of it or of its half (a direction or a quaternion holds those).
+  uint32_t shapes = 0x1F;
 };
+double AffineShape(int i, double r) {
+  switch (i) {
+    case 0: return r;
+    case 1: return std::sin(r);
+    case 2: return std::cos(r);
+    case 3: return std::sin(r * 0.5);
+    default: return std::cos(r * 0.5);
+  }
+}
+const char* const kAffineShapeNames[] = {"angle", "sin", "cos", "sin(half)", "cos(half)"};
 struct AffineScan {
   std::vector<std::pair<uint32_t, std::vector<uint32_t>>> copy;  // region start, words (big-endian as stored)
   double r0 = 0, r1 = 0;
@@ -373,10 +386,18 @@ void AffineScanCommand(std::string_view args) {
       g_affine.copy.shrink_to_fit();
     } else {
       std::vector<AffineCandidate> kept;
-      for (const auto& c : g_affine.candidates) {
-        const double predicted = c.v0 + (c.v1 - c.v0) * (r - g_affine.r0) / (g_affine.r1 - g_affine.r0);
-        const double v = Unwrap(predicted, ReadValue(c));
-        if (std::abs(v - predicted) <= 0.005 * std::abs(c.v1 - c.v0) + 1e-6) kept.push_back(c);
+      for (auto c : g_affine.candidates) {
+        uint32_t still = 0;
+        for (int i = 0; i < 5; ++i) {
+          if (!(c.shapes & (1u << i))) continue;
+          const double f0 = AffineShape(i, g_affine.r0), f1 = AffineShape(i, g_affine.r1);
+          if (std::abs(f1 - f0) < 1e-3) continue;  // this shape hardly moved between the first two looks
+          const double predicted = c.v0 + (c.v1 - c.v0) * (AffineShape(i, r) - f0) / (f1 - f0);
+          const double v = i == 0 ? Unwrap(predicted, ReadValue(c)) : ReadValue(c);
+          if (std::abs(v - predicted) <= 0.005 * std::abs(c.v1 - c.v0) + 1e-6) still |= 1u << i;
+        }
+        c.shapes = still;
+        if (still) kept.push_back(c);
       }
       g_affine.candidates.swap(kept);
     }
@@ -387,9 +408,13 @@ void AffineScanCommand(std::string_view args) {
       int logged = 0;
       for (const auto& c : g_affine.candidates) {
         if (logged++ >= 40) break;
-        const double k = (c.v1 - c.v0) / (g_affine.r1 - g_affine.r0);
-        REXLOG_INFO("[graw] affine scan: {:08X} {} now {:.5f} (per radian {:.4f}, at level {:.4f})", c.addr,
-                    c.is_double ? "double" : "float", ReadValue(c), k, c.v0 - k * g_affine.r0);
+        int shape = 0;
+        while (shape < 4 && !(c.shapes & (1u << shape))) ++shape;
+        const double f0 = AffineShape(shape, g_affine.r0), f1 = AffineShape(shape, g_affine.r1);
+        const double k = (c.v1 - c.v0) / (f1 - f0);
+        REXLOG_INFO("[graw] affine scan: {:08X} {} now {:.5f} (as the {}: x {:.4f} + {:.4f}; shapes {:X})", c.addr,
+                    c.is_double ? "double" : "float", ReadValue(c), kAffineShapeNames[shape], k, c.v0 - k * f0,
+                    c.shapes);
       }
     }
     return;
@@ -403,6 +428,26 @@ void AffineScanCommand(std::string_view args) {
     const uint32_t stored = _byteswap_ulong(bits);
     std::memcpy(base + at, &stored, 4);
     REXLOG_INFO("[graw] affine scan: {:08X} set to {:.4f}", at, v);
+    return;
+  }
+  if (a.rfind("addfit ", 0) == 0) {
+    // addfit <delta>: every float candidate that follows the angle itself one for one (|x| 0.9..1.1, not in the
+    // GPU's memory) moves by delta radians of the angle (does the camera follow a write to one of them?).
+    const double d = std::atof(a.c_str() + 7);
+    int n = 0;
+    for (const auto& c : g_affine.candidates) {
+      if (c.is_double || !(c.shapes & 1) || c.addr >= 0xA0000000u) continue;
+      const double k = (c.v1 - c.v0) / (g_affine.r1 - g_affine.r0);
+      if (std::abs(k) < 0.9 || std::abs(k) > 1.1) continue;
+      const float v = as_float(word(c.addr)) + float(d * k);
+      uint32_t bits;
+      std::memcpy(&bits, &v, 4);
+      const uint32_t stored = _byteswap_ulong(bits);
+      std::memcpy(base + c.addr, &stored, 4);
+      REXLOG_INFO("[graw] affine scan: {:08X} set to {:.4f} (x {:.4f})", c.addr, v, k);
+      ++n;
+    }
+    REXLOG_INFO("[graw] affine scan: addfit {:.4f}: {} written", d, n);
     return;
   }
   if (a.rfind("arm", 0) == 0) {

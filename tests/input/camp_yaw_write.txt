@@ -1,0 +1,26 @@
+# Campaign mouse camera (NOTES 51): Training in play; the yaw search with bigger turns (the angle against its sine
+# and cosine), then a write of +0.4 rad to every float that follows it one for one: does the view turn and stay?
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+36000  snap yw_play
++0     set graw_affine_scan start:yaw
++500   stick R 1 0 300
++1800  set graw_affine_scan step
++300   stick R -1 0 600
++1800  set graw_affine_scan step
++300   stick R 1 0 450
++1800  set graw_affine_scan step
++300   stick R 1 0 300
++1800  set graw_affine_scan step
++300   stick R -1 0 450
++1800  set graw_affine_scan step
++300   snap yw_before
++0     set graw_affine_scan addfit:0.4
++300   snap yw_added
++1500  snap yw_later
++0     set graw_affine_scan step
++300   quit
