@@ -66,7 +66,8 @@ page, the same row in the launcher and in `packaging/recomplauncher.json`, a 1:1
 - Status 2026-12-18 night: render scale 2x-4x matches 1x (NOTES 35-37), 120/144 Hz at real speed (NOTES 36),
   shaders prepared before play, 0 compiles while playing on a fresh install (NOTES 38). Campaign pause rows done
   (NOTES 40). Installer done, old launcher removed (NOTES 41). Settings and input layers in,
-  keyboard and mouse with GRAW PC keys (NOTES 42); next the mouse into the camera, mouse in menus, key prompts. Open: the first multiplayer match load on a cold driver (~18 s), ultra-wide.
+  keyboard and mouse with GRAW PC keys (NOTES 42). PC SETTINGS drawn by the game's own pages in the
+  campaign, front end and multiplayer pause, overlay only behind a test switch (NOTES 43); next the mouse into the camera, mouse in menus, key prompts. Open: the first multiplayer match load on a cold driver (~18 s), ultra-wide.
 - Resolution / render scale up to 4K and 8K (draw fewer lines at a larger draw scale where the game has no
   memory for more pixels).
 - Ultra-wide 16:10 / 21:9 / 32:9: FOV, HUD at the edges, menus and movies placed sensibly, world filled. Both

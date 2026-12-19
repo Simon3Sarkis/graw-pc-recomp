@@ -13,6 +13,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 #include <rex/cvar.h>
@@ -23,6 +24,7 @@
 
 #include "campaign/generated/default/grawsp_init.h"
 #include "graw_pc_menu.h"
+#include "graw_settings.h"
 #include "graw_shader_prep.h"
 
 REXCVAR_DEFINE_BOOL(graw_log_save_flow, false, "GRAW/Debug",
@@ -438,6 +440,7 @@ namespace {
 // quitting to the menu.
 constexpr uint32_t kEventPicked = 0, kEventPopupClosed = 3;
 std::atomic<bool> g_exit_armed{false};
+bool g_open_pc_page = false;  // PC settings picked: the Options page opens as PC SETTINGS
 std::atomic<uint32_t> g_popup_yes{0};  // key of the Quit popup's Yes (learnt from the first pick after arming)
 
 bool OnMenuEvent(uint8_t* base, uint32_t e) {
@@ -450,8 +453,15 @@ bool OnMenuEvent(uint8_t* base, uint32_t e) {
   if (key == kRowPcSettings) {
     REXLOG_INFO("[graw] pause menu: PC settings picked");
     g_exit_armed = false;
-    graw::RequestPcSettings();
-    return true;
+    if (graw::SettingsOverlayForTests()) {
+      graw::RequestPcSettings();
+      return true;
+    }
+    // The game's own Options page, as PC SETTINGS (graw_campaign_settings below): posted as a pick of
+    // Options, so the script opens it; its rows get our texts once the event is posted.
+    REX_STORE_U32(e + 12, kRowOptions);
+    g_open_pc_page = true;
+    return false;
   }
   if (key == kRowExitGame) {
     REXLOG_INFO("[graw] pause menu: Exit game picked (the game's Quit popup)");
@@ -516,13 +526,227 @@ bool HoldsKey(uint8_t* base, uint32_t obj, uint32_t key) {
 }
 }  // namespace
 
+// --- PC SETTINGS on the game's own Options page (graw_settings.h; NOTES 43) ----------------------------------
+// The campaign's pause menu > Options page (5 rows: Controller, Brightness, Camera view, Music: ON, Change device)
+// is the game's own: its font, panel, sounds and button bar. PC settings opens it (as a pick of Options) and
+// gives its rows our texts: first the categories (Display .. Controls), then a category's settings, 5 at a time
+// ("Screen mode: Windowed"; DOWN on the bottom row / UP on the top one scrolls the list by a row). A, RIGHT: the
+// next value, LEFT: the previous one, applied at once (graw_settings). B: back to the categories, then back to
+// the pause menu with the page's own texts put back. The script that owns the page sees none of these picks.
+// Row handles are 0x000N<tag> (N = 1..5 on screen); the page's tag is learnt from the script's set-text calls
+// (the row holding Music's key), and so are the rows' own texts.
+namespace {
+constexpr uint32_t kOptionKeys[] = {0xACEECBDE, 0x70800964, 0x3209050E, 0x7991FB5F};  // rows 1-4 (row 5 learnt)
+constexpr int kPageRows = 5;
+constexpr uint32_t kButtonUp = 0x26, kButtonDown = 0x28, kButtonLeft = 0x25, kButtonRight = 0x27;
+constexpr uint32_t kEventFocus = 1, kEventButtonDown = 12, kEventButtonUp = 13;
+
+struct PcPage {
+  enum class Mode { kNone, kCategories, kCategory } mode = Mode::kNone;
+  int category = 0, first = 0, focus = 0, focus_at_button = 0;
+  uint32_t tag = 0;  // the Options page's handle low half (0 = not seen yet)
+  std::u16string stock[kPageRows];  // the rows' own texts (as the script last set them)
+  std::u16string stock_title;  // the title component's own text (empty: the page data's "Options" is shown)
+  uint32_t texts = 0;  // guest buffers for our texts, 256 bytes a row
+  std::vector<graw::SettingRow> rows;
+};
+PcPage g_pc;
+bool g_reopen_pc_page = false;  // B in a category: post a pick of Options after the page's close
+
+
+bool IsPauseRow(uint32_t key) { return RowSlot(key) >= 0 || key == kRowQuit || key == kRowOptions; }
+
+int OptionRow(uint32_t key) {
+  for (int i = 0; i < 4; ++i) {
+    if (kOptionKeys[i] == key) return i;
+  }
+  return IsPauseRow(key) ? -1 : 4;
+}
+
+std::u16string GuestText(uint8_t* base, uint32_t p) {
+  std::u16string t;
+  for (uint32_t i = 0; p && i < 200; ++i) {
+    const uint16_t c = REX_LOAD_U16(p + 2 * i);
+    if (!c) break;
+    t.push_back(char16_t(c));
+  }
+  return t;
+}
+
+// The game's font has printable ASCII: other characters become '?'.
+std::u16string ForGame(std::string_view text) {
+  std::u16string t;
+  for (unsigned char c : text) t.push_back(c >= 32 && c < 127 ? char16_t(c) : u'?');
+  return t;
+}
+
+void SetRowText(PPCContext& ctx, uint8_t* base, int row, const std::u16string& text) {
+  if (!g_pc.tag) return;
+  if (!g_pc.texts) g_pc.texts = rex::Runtime::instance()->memory()->SystemHeapAlloc(256 * (kPageRows + 1));
+  const uint32_t buf = g_pc.texts + 256 * row;
+  const size_t n = std::min<size_t>(text.size(), 126);
+  for (size_t i = 0; i < n; ++i) REX_STORE_U16(buf + uint32_t(2 * i), uint16_t(text[i]));
+  REX_STORE_U16(buf + uint32_t(2 * n), 0);
+  const uint32_t handle = uint32_t(row + 1) << 16 | g_pc.tag;
+  const uint32_t obj = CallGuest(ctx, base, sub_821B7AD8, {REX_LOAD_U32(0x8264BA54), handle});
+  if (!obj) return;
+  CallGuest(ctx, base, sub_8216E568, {REX_LOAD_U32(obj + 8), buf});
+}
+
+// A text component's text (its std::wstring at +40: 8 characters inline at +4 or a pointer there, length at +20,
+// capacity at +24; sub_8216E568 / sub_82171490).
+std::u16string ComponentText(uint8_t* base, uint32_t comp) {
+  const uint32_t str = comp + 40;
+  const uint32_t len = std::min<uint32_t>(REX_LOAD_U32(str + 20), 200);
+  const uint32_t p = REX_LOAD_U32(str + 24) >= 8 ? REX_LOAD_U32(str + 4) : str + 4;
+  std::u16string t;
+  for (uint32_t i = 0; p && i < len; ++i) t.push_back(char16_t(REX_LOAD_U16(p + 2 * i)));
+  return t;
+}
+
+// The page's title (object 0 of the page, NOTES 43).
+void SetTitle(PPCContext& ctx, uint8_t* base, const std::u16string& text, std::u16string* old = nullptr) {
+  if (!g_pc.texts) g_pc.texts = rex::Runtime::instance()->memory()->SystemHeapAlloc(256 * (kPageRows + 1));
+  const uint32_t obj = CallGuest(ctx, base, sub_821B7AD8, {REX_LOAD_U32(0x8264BA54), g_pc.tag});
+  if (!obj) return;
+  const uint32_t comp = REX_LOAD_U32(obj + 8);
+  if (old) *old = ComponentText(base, comp);
+  const uint32_t buf = g_pc.texts + 256 * kPageRows;
+  const size_t n = std::min<size_t>(text.size(), 126);
+  for (size_t i = 0; i < n; ++i) REX_STORE_U16(buf + uint32_t(2 * i), uint16_t(text[i]));
+  REX_STORE_U16(buf + uint32_t(2 * n), 0);
+  CallGuest(ctx, base, sub_8216E568, {comp, buf});
+}
+
+void ShowPcPage(PPCContext& ctx, uint8_t* base) {
+  if (g_pc.mode == PcPage::Mode::kCategories) {
+    SetTitle(ctx, base, u"PC settings");
+    const auto& cats = graw::SettingCategories();
+    for (int i = 0; i < kPageRows; ++i) SetRowText(ctx, base, i, i < int(cats.size()) ? ForGame(cats[i]) : u" ");
+    return;
+  }
+  SetTitle(ctx, base, ForGame(graw::SettingCategories()[g_pc.category]));
+  g_pc.rows = graw::SettingRows(g_pc.category);
+  for (int i = 0; i < kPageRows; ++i) {
+    const int r = g_pc.first + i;
+    SetRowText(ctx, base, i, r < int(g_pc.rows.size()) ? ForGame(graw::SettingText(g_pc.rows[r])) : u" ");
+  }
+}
+
+void LeavePcPage(PPCContext& ctx, uint8_t* base) {
+  if (g_pc.mode == PcPage::Mode::kNone) return;
+  g_pc.mode = PcPage::Mode::kNone;
+  for (int i = 0; i < kPageRows; ++i) {
+    if (!g_pc.stock[i].empty()) SetRowText(ctx, base, i, g_pc.stock[i]);
+  }
+  SetTitle(ctx, base, g_pc.stock_title);  // the page's own (empty: the title its page data gives, "Options")
+  REXLOG_INFO("[graw] PC SETTINGS: closed, the Options page's own texts back");
+}
+
+// An event of the Options page while it is PC SETTINGS. True: not posted to the script.
+bool OnPcPageEvent(PPCContext& ctx, uint8_t* base, uint32_t e) {
+  if (g_pc.mode == PcPage::Mode::kNone) return false;
+  const uint32_t kind = REX_LOAD_U32(e), id = REX_LOAD_U32(e + 8), key = REX_LOAD_U32(e + 12);
+  const bool in_category = g_pc.mode == PcPage::Mode::kCategory;
+  switch (kind) {
+    case kEventFocus: {
+      const int row = OptionRow(key);
+      if (row < 0) {  // the pause menu again (START, or the page closed another way)
+        LeavePcPage(ctx, base);
+        return false;
+      }
+      g_pc.focus = row;
+      return false;
+    }
+    case kEventPicked: {
+      const int row = OptionRow(key);
+      if (row < 0) {
+        LeavePcPage(ctx, base);
+        return false;
+      }
+      if (!in_category) {
+        if (row >= int(graw::SettingCategories().size())) return true;
+        g_pc.mode = PcPage::Mode::kCategory;
+        g_pc.category = row;
+        g_pc.first = 0;
+        REXLOG_INFO("[graw] PC SETTINGS: {}", graw::SettingCategories()[row]);
+      } else if (!graw::StepSetting(g_pc.category, g_pc.first + row, +1)) {
+        return true;
+      }
+      ShowPcPage(ctx, base);
+      return true;
+    }
+    case kEventButtonDown:
+    case kEventButtonUp: {
+      if (in_category && (id == kButtonLeft || id == kButtonRight)) {
+        if (kind == kEventButtonDown && g_pc.first + g_pc.focus < int(g_pc.rows.size()) &&
+            graw::StepSetting(g_pc.category, g_pc.first + g_pc.focus, id == kButtonRight ? +1 : -1)) {
+          ShowPcPage(ctx, base);
+        }
+        return true;
+      }
+      if (in_category && kind == kEventButtonDown && (id == kButtonDown || id == kButtonUp)) {
+        // The focus moved (or not, at the end of the page) before the button's event: the row it was on.
+        const int was = g_pc.focus_at_button;
+        if (REXCVAR_GET(graw_log_menu_events)) {
+          REXLOG_INFO("[graw] PC SETTINGS: {} with the focus on row {} (now {}), first {} of {}",
+                      id == kButtonDown ? "DOWN" : "UP", was + 1, g_pc.focus + 1, g_pc.first + 1, g_pc.rows.size());
+        }
+        // At the bottom (top) row the list scrolls by one: the focus stays, the rows move up (down).
+        if (id == kButtonDown && was == kPageRows - 1 && g_pc.first + kPageRows < int(g_pc.rows.size())) {
+          ++g_pc.first;
+          ShowPcPage(ctx, base);
+        } else if (id == kButtonUp && was == 0 && g_pc.first > 0) {
+          --g_pc.first;
+          ShowPcPage(ctx, base);
+        }
+      }
+      if (kind == kEventButtonDown) g_pc.focus_at_button = g_pc.focus;
+      return false;
+    }
+    case kEventPopupClosed:  // B: the page has closed (the game's own back)
+      if (in_category) {
+        // Back to the categories: the page opens again as the script opens it (a pick of Options, posted
+        // after this event).
+        // The page opens again with the focus where it was (its list doesn't wrap: no focus event at its ends).
+        g_pc.mode = PcPage::Mode::kCategories;
+        g_pc.focus_at_button = g_pc.focus;
+        g_reopen_pc_page = true;
+        return false;
+      }
+      LeavePcPage(ctx, base);
+      return false;
+  }
+  return false;
+}
+}  // namespace
+
 // sub_82104B40(handle r3, text r4): the script's "set a row's text" (native 0x940). handle 0x000N0706: N =
 // the row's object number in the pause page (1 Statistics .. 6 Quit game). Object = sub_821B7AD8(*(0x8264BA54),
 // handle); its component (object + 8) takes the text with sub_8216E568(component, text), a copy. After Quit
 // game's text the added rows (objects 8 and 9) get theirs the same way.
 REX_HOOK_RAW(sub_82104B40) {
   const uint32_t handle = ctx.r3.u32;
+  const std::u16string text = GuestText(base, ctx.r4.u32);
   __imp__sub_82104B40(ctx, base);
+  const uint32_t n = handle >> 16;
+  if (n >= 1 && n <= uint32_t(kPageRows)) {
+    // Every page's row texts, by handle: the Options page's are kept once its tag is known.
+    static std::unordered_map<uint32_t, std::u16string> seen;
+    if (!g_pc.tag) seen[handle] = text;
+    if (!g_pc.tag && n == 4) {
+      const uint32_t obj = CallGuest(ctx, base, sub_821B7AD8, {REX_LOAD_U32(0x8264BA54), handle});
+      if (obj && HoldsKey(base, obj, kOptionKeys[3])) {
+        g_pc.tag = handle & 0xFFFFu;
+        for (uint32_t i = 1; i <= uint32_t(kPageRows); ++i) {
+          if (auto it = seen.find(i << 16 | g_pc.tag); it != seen.end()) g_pc.stock[i - 1] = it->second;
+        }
+        seen.clear();
+        REXLOG_INFO("[graw] PC SETTINGS: the Options page's rows are 0x000N{:04X}", g_pc.tag);
+      }
+    }
+    if (g_pc.tag && (handle & 0xFFFFu) == g_pc.tag) g_pc.stock[n - 1] = text;
+  }
   if (!REXCVAR_GET(graw_pause_rows) || (handle >> 16) != 6) return;
   MakeRowTexts(base);
   const struct { uint32_t n, key, text; } rows[] = {{8, kRowPcSettings, g_text_pc}, {9, kRowExitGame, g_text_exit}};
@@ -544,12 +768,37 @@ REX_HOOK_RAW(sub_82104B40) {
 // 0x8266B3DC (read by natives 0x5BE count, 0x5BF kind, 0x93E id, 0x5C1 parameter). Kind 12 / 13: pad button
 // down / up (sub_8216E6A0 / sub_8216E728), id = button (0x2F A, 0x30 B). Research log.
 REX_HOOK_RAW(sub_821B8390) {
-  const uint32_t e = ctx.r4.u32;
+  const uint32_t list = ctx.r3.u32, e = ctx.r4.u32;
   if (REXCVAR_GET(graw_log_menu_events)) {
     REXLOG_INFO("[graw] menu event {:08X} {:08X} {:08X} {:08X} from {:08X} up {:08X}", REX_LOAD_U32(e),
                 REX_LOAD_U32(e + 4), REX_LOAD_U32(e + 8), REX_LOAD_U32(e + 12), uint32_t(ctx.lr),
                 REX_LOAD_U32(REX_LOAD_U32(ctx.r1.u32) - 8));
   }
+  if (REXCVAR_GET(graw_pause_rows) && OnPcPageEvent(ctx, base, e)) return;  // not posted
   if (REXCVAR_GET(graw_pause_rows) && OnMenuEvent(base, e)) return;  // not posted
   __imp__sub_821B8390(ctx, base);
+  if (g_reopen_pc_page) {
+    g_reopen_pc_page = false;
+    static uint32_t pick = 0;
+    if (!pick) pick = rex::Runtime::instance()->memory()->SystemHeapAlloc(16);
+    REX_STORE_U32(pick, kEventPicked);
+    REX_STORE_U32(pick + 4, 0);
+    REX_STORE_U32(pick + 8, 0);
+    REX_STORE_U32(pick + 12, kRowOptions);
+    CallGuest(ctx, base, __imp__sub_821B8390, {list, pick});
+    ShowPcPage(ctx, base);
+    REXLOG_INFO("[graw] PC SETTINGS: back to the categories");
+  }
+  if (g_open_pc_page) {
+    g_open_pc_page = false;
+    if (g_pc.tag) {
+      g_pc.mode = PcPage::Mode::kCategories;
+      g_pc.focus = g_pc.focus_at_button = 0;
+      SetTitle(ctx, base, u"PC settings", &g_pc.stock_title);
+      ShowPcPage(ctx, base);
+      REXLOG_INFO("[graw] PC SETTINGS: opened on the game's Options page");
+    } else {
+      REXLOG_WARN("[graw] PC SETTINGS: the Options page wasn't seen; it opens as the game's Options");
+    }
+  }
 }

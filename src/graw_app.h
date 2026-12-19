@@ -40,6 +40,7 @@
 #include "graw_install.h"
 #include "graw_launcher.h"
 #include "graw_pc_menu.h"
+#include "graw_settings.h"
 #include "graw_shader_prep.h"
 
 #if defined(_WIN32)
@@ -120,8 +121,29 @@ class GrawApp : public rex::ReXApp {
   void OnPostSetup() override {
     graw::LogDisplayDefaults();
     auto* w = window();
-    if (!w || graw::ApplyInstalledIcon(w->GetNativeWindowHandle())) return;
+    if (!w) return;
+    // PC SETTINGS on the game's own pages (graw_settings.h): the SDK's settings model behind them (values and
+    // applying only, used on the UI thread).
+    rex::ui::SettingsModel::Config config;
+    config.settings_path = SettingsPath();
+    config.defaults_path = rex::filesystem::GetExecutableFolder() / (std::string(GRAW_APP_NAME) + ".toml");
+    config.in_game = true;
+    config.reset_gpu_context = [this]() {
+      auto* gs = runtime() ? runtime()->graphics_system() : nullptr;
+      return gs && gs->RequestContextReset();
+    };
+    settings_model_ = std::make_unique<rex::ui::SettingsModel>(w, std::move(config));
+    graw::SetSettingsModel(settings_model_.get(), [this](std::function<void()> task) {
+      app_context().CallInUIThreadDeferred(std::move(task));
+    });
+    if (graw::ApplyInstalledIcon(w->GetNativeWindowHandle())) return;
     graw::ApplyGameIcon(w, user_data_root_);
+  }
+
+  // The player's settings file (a test run's own one in its user data).
+  std::filesystem::path SettingsPath() const {
+    return graw::IsScriptedRun() && !user_data_root_.empty() ? user_data_root_ / "graw.user.toml"
+                                                             : graw::UserSettingsPath();
   }
 
   void OnLoadXexImage(std::string& xex_image) override { xex_image = GRAW_IMAGE_PATH; }
@@ -185,8 +207,8 @@ class GrawApp : public rex::ReXApp {
     }
   }
 
-  // PC SETTINGS: the SDK's settings pages in their in-game form over the paused game (game input held back
-  // while they are up). B or BACK TO GAME closes them; QUIT GAME closes the game.
+  // Test only (graw_settings_overlay): the SDK's settings overlay over the paused game. Players get PC SETTINGS
+  // on the game's own pages (graw_settings.h).
   void OnPcSettingsClosed() {
     app_context().CallInUIThreadDeferred([this]() {
       settings_.reset();
@@ -198,8 +220,7 @@ class GrawApp : public rex::ReXApp {
     rex::ui::LauncherDialog::Options options;
     options.title = "PC SETTINGS";
     options.subtitle = "Ghost Recon Advanced Warfighter";
-    options.settings_path = graw::IsScriptedRun() && !user_data_root_.empty() ? user_data_root_ / "graw.user.toml"
-                                                                             : graw::UserSettingsPath();
+    options.settings_path = SettingsPath();
     options.defaults_path = rex::filesystem::GetExecutableFolder() / (std::string(GRAW_APP_NAME) + ".toml");
     options.in_game = true;
     options.in_game_note = "B: back to the game";
@@ -245,12 +266,14 @@ class GrawApp : public rex::ReXApp {
   }
 
   void OnShutdown() override {
+    graw::SetSettingsModel(nullptr, {});
     if (next_exe_.empty() || !REXCVAR_GET(graw_relaunch)) return;
     StartNext();
   }
 
  private:
-  std::unique_ptr<rex::ui::LauncherDialog> settings_;  // PC SETTINGS over the game
+  std::unique_ptr<rex::ui::LauncherDialog> settings_;  // test only: the SDK's overlay
+  std::unique_ptr<rex::ui::SettingsModel> settings_model_;  // behind the game's own PC SETTINGS pages
   void StartNext() {
 #if defined(_WIN32)
     // This program's own arguments, minus the hand-over ones, plus the hand-over for the next one.

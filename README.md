@@ -28,7 +28,8 @@ Paris, 2006) into native Windows programs, built with a fork of the
 - Shaders are prepared before play: no shader builds while playing on a fresh install. The first multiplayer
   match load still takes long once.
 - 2x, 3x and 4K internal resolution look like 1x, and 120 and 144 Hz keep the game's speed.
-- PC SETTINGS and EXIT GAME are in the main menu and in the campaign and multiplayer pause menus.
+- PC SETTINGS and EXIT GAME are in the main menu and in the campaign and multiplayer pause menus. The
+  settings pages are the game's own menu pages, and every change takes effect at once.
 - A first start installs the game from your disc, prepares shaders and makes shortcuts.
 - Keyboard and mouse work, with keys after GRAW PC's ([docs/CONTROLS.md](docs/CONTROLS.md)), and the game
   switches between them and a controller by itself. Next: the mouse straight into the camera, and the mouse

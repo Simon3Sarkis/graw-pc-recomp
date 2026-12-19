@@ -690,3 +690,60 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       needs the campaign's and multiplayer's camera yaw / pitch found; today the mouse plays as the right
       stick), the mouse in the game's own menus, key names in the game's prompts, and a check on a real
       controller of another family (PlayStation prompts).
+43. **PC SETTINGS drawn by the game itself, the overlay only behind a test switch (2026-12-19 night, owner via
+    the coordinator: "native, just like Forza Motorsport 3, just like Knights Contract"; runs nat1-7, tit1-3,
+    fen1-6, mpn1-8 under `_shared/locks/run.lock`).**
+    - **Shared part** (`src/graw_settings.*`): the categories Display, Graphics, Performance, Audio, Controls;
+      rows "Label: Value" from the SDK's SettingsModel (no drawing; made in graw_app.h, used on the UI thread
+      with a 2 s wait) plus the port's own rows in Controls (prompts, keyboard and mouse, mouse camera,
+      sensitivity, invert, the four paddles, and the 20 key binds shown by the game's action names). A step
+      to the next / previous value applies at once and saves (`graw.user.toml`). Rows that only take effect on
+      the next start say "(next start)". The Apply / Yes-No / Restore defaults model can sit behind
+      `StepSetting` later (one SDK commit) without touching the pages.
+    - **Campaign** (YETI, `graw_campaign_hooks.cpp`): PC settings in the pause menu is posted to the script as
+      a pick of Options (key 0x188FC220), so the game opens its own Options page (its panel, font, sounds,
+      "B Back A Select" bar); its 5 rows (handles 0x000N0906, N = 1..5; the page's tag is learnt from the
+      row holding Music's key) get our texts with `sub_8216E568(obj+8, text)`. The title is the page's
+      object 0 (handle 0x00000906): the same call sets "PC settings" / the category's name; the component's
+      own string (std::wstring at comp+40: 8 chars inline at +4 or a pointer, length +20, capacity +24) is
+      empty for "Options" (the page data's title), so putting the empty string back shows "Options" again.
+      The rows' own texts are recorded from the script's set-text calls (`sub_82104B40`) and put back on
+      leaving. Events (`sub_821B8390`): picks (kind 0) and LEFT / RIGHT button downs (kind 12, ids 0x25 /
+      0x27) are taken; B closes the page (kind 3), so a category's B posts a pick of Options again (the page
+      reopens with its focus where it was). The list doesn't wrap and sends no focus event at its ends, so
+      DOWN on the bottom row / UP on the top one scrolls our rows by one. Proof nat7 (tests/input/
+      camp_pc_native.txt): pictures of the categories, Display, FPS counter Off -> FPS -> FPS + frame time
+      (saved: `show_fps_counter = true`, `show_fps_counter_detail = 1`), Controls scrolled to Prompts, Invert
+      mouse On / Off, the key rows ("Move forward: W"), back to the pause menu, then Options with its own
+      texts and title.
+    - **Front end** (Red Storm, `graw_pc_menu.cpp`): PC Settings turns the main menu's list into the pages:
+      clear `sub_822D2278`, add / text as before, focus `sub_822CE4C0(list, row, 1, 1)` (the clear's own
+      call with -1); the info window shows each row's help ("Left / right: change."). Title
+      `sub_82184070(*(menu+0x20), {1, chars})`: PC SETTINGS / DISPLAY ...; MAIN MENU put back from text
+      0x05700369 (`sub_8216ECE0(out, *(0x82819DC8), id)`, freed with `sub_820D48A0`). Keys: the input's
+      listener stack (input+0x30..0x34) gets every key down through `sub_822D4760` (listener method +28) and
+      up through `sub_822D46B8` (+24); codes 0x25-0x28 arrows, 0x2F A, 0x30 B (measured; GRAW 2's front end
+      uses 0x200 / 0x201 for A / B). The top listener is the page (not the menu or its list), so the one on
+      top at the A that opened PC SETTINGS is remembered and LEFT / RIGHT / B are taken only while it is
+      still on top; the up of a taken key is swallowed too. Proof fen6 (tests/input/fe_pc_native.txt).
+    - **Multiplayer** (`graw_mp`): its first menu is MULTIPLAYER (no main-menu rows, NOTES 31), so the pages
+      are in the in-match pause ("Start Menu", list menu+52; rows tagged 0x60 + row, the stock accept runs
+      tags 0-4 only). Same functions (matched exactly: clear `sub_822D3870`, focus `sub_822CFA18`, key down
+      `sub_822D4948`, up `sub_822D48A0`, title `sub_821875F8` / text `sub_821721D0` table 0x8281A038 for the
+      main menu). The pause list reports B as a cancel to the menu's listener method 1 (`sub_821861C8`, r3 =
+      menu+4), which closes the Start Menu (`sub_82185FE0`): it is swallowed when a PC page took the B.
+      Leaving rebuilds the pause rows (`sub_821840B8`) with PC Settings focused. The Start Menu's title and
+      button bar stay the game's ("Start Menu", "B Back A Accept"). Proof mpn8 (tests/input/
+      mp_pause_pc_native.txt).
+    - **Overlay:** the SDK's in-game LauncherDialog opens only with the test switch `graw_settings_overlay`
+      (off, GRAW/Debug); no player path leads to it. The setup window on a first start (NOTES 41) is a
+      separate window, before the game.
+    - **Tried and wrong:** the YETI page's object 6 with `sub_8216E4F8` (crash: an unregistered call); taking B
+      at the page's kind-3 event (the page is already closed by then, nat1); a 5-row page jump at the bottom
+      (the focus stays on the bottom row, so each DOWN skipped 5); the front end's menu key method
+      `sub_82171048` alone (it gets both the down and the up, so a press stepped twice, fen1); the top
+      listener compared with the menu or its list (it is the page, fen4 / mpn2); the top listener taken
+      during the A's key down (the list accepts on the up, fen5).
+    - **Not done yet:** the front end's button bar shows only "A Accept" (the game's own; a B Back entry needs
+      its bar call, not found yet); key binds are shown, not changeable in the pages (a key capture needs a
+      window key listener while the game's input is held); texts are English.

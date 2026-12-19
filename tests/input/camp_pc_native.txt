@@ -1,0 +1,71 @@
+# Campaign (Training): PC SETTINGS on the game's own Options page (NOTES 43). Pause > PC settings: the categories;
+# A on Display: its settings; DOWN x4 and A: the 5th row's next value; RIGHT: the next; B: categories (the page
+# keeps its focus: row 5); A: Controls; DOWN on the bottom row scrolls; RIGHT / LEFT on Invert mouse; the key
+# rows; B, B: the pause menu; Options: the page with its own texts again.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+42000  press START 150
++2500  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  log A on PC settings
++0     press A 150
++2500  snap n01_categories
++0     log A on Display
++0     press A 150
++2000  snap n02_display
++0     press DOWN 120
++700   press DOWN 120
++700   press DOWN 120
++700   press DOWN 120
++1000  snap n03_display_row5
++0     log A on row 5
++0     press A 150
++2000  snap n04_row5_changed
++0     log RIGHT on row 5
++0     press RIGHT 150
++2000  snap n05_row5_right
++0     log B: categories
++0     press B 150
++2000  snap n06_categories
++0     log A on Controls (the focus stays on row 5 after B: Nintendo buttons)
++0     press A 150
++2000  snap n07_controls
++0     log DOWN on the bottom row: the list scrolls (Prompts)
++0     press DOWN 120
++1500  snap n08_controls_scrolled
++0     press DOWN 120
++700   press DOWN 120
++700   press DOWN 120
++700   press DOWN 120
++1500  snap n09_controls_invert
++0     log RIGHT on Invert mouse
++0     press RIGHT 150
++1500  snap n10_invert_on
++0     press LEFT 150
++1500  snap n11_invert_off
++0     press DOWN 120
++700   press DOWN 120
++700   press DOWN 120
++700   press DOWN 120
++700   press DOWN 120
++700   press DOWN 120
++1500  snap n12_controls_keys
++0     log B, B
++0     press B 150
++2000  snap n13_categories
++0     press B 150
++2000  snap n14_pause
++0     log UP to Options, A
++0     press UP 120
++800   press A 150
++2000  snap n15_options_stock
++0     press B 150
++1500  log done
++500   quit

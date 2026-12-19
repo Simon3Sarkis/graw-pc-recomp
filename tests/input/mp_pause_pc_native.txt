@@ -1,0 +1,39 @@
+# Multiplayer match pause menu: PC SETTINGS drawn in the pause menu's own list (NOTES 43). A on PC Settings:
+# the categories; A on Display; DOWN x4, RIGHT: FPS counter on; B: categories; B: the pause menu; START: back to
+# the match.
+0      log multiplayer start
+6000   press DOWN 120
++800   log pressing A on Local Play
++0     press A 150
++4000  press A 150
++2500  press A 150
++4000  log pressing START in the lobby
++0     press START 150
+40000  log pressing START to pause
++0     press START 150
++2500  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1200  log pressing A on PC Settings
++0     press A 150
++2000  snap m01_categories
++0     log A on Display
++0     press A 150
++2000  snap m02_display
++0     press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  log RIGHT on FPS counter
++0     press RIGHT 150
++2000  snap m03_fps_on
++0     log B: categories
++0     press B 150
++2000  snap m04_categories
++0     log B: the pause menu
++0     press B 150
++2000  snap m05_pause
++0     log START: the match
++0     press START 150
++3000  snap m06_match
++500   quit

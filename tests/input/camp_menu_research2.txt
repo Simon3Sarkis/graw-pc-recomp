@@ -1,0 +1,19 @@
+# Research (NOTES 43): into Training with graw_log_texts (the 600 natives after the pause labels are fetched), then
+# the pause menu, Options, and back; plus the natives while Options opens.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+42000  press START 150
++2500  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  log A on Options
++0     press A 150
++2500  snap options
++0     press B 150
++2000  log done
++500   quit

@@ -1,3 +1,4 @@
+# Test only since NOTES 43: needs --graw_settings_overlay=true (players get the game's own pages, camp_pc_native.txt).
 # Campaign (Training), with --hid_virtual_pad=xbox360 (the pages read pads through SDL, like a real one): pause >
 # PC settings (focus starts on BACK TO GAME); UP x3 to Screen mode (UP skips the greyed Display row into the tabs), A DOWN A (the next value), B -> "Apply these
 # settings?" (changes not applied), RIGHT to NO, A -> old settings back. A on PC settings again; UP to FPS counter,

@@ -1,0 +1,39 @@
+# Research (native PC SETTINGS, NOTES 43): the script natives and menu events of the pause menu, its Options
+# page, a Music toggle and B back (graw_log_natives, graw_log_menu_events).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+41000  set graw_log_natives 400
++500   log START
++0     press START 150
++2500  snap pause
++0     set graw_log_natives 600
++0     log DOWN x4 to Options
++0     press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  log A on Options
++0     press A 150
++2500  snap options
++0     set graw_log_natives 300
++0     log DOWN x3 to Music
++0     press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  set graw_log_natives 400
++0     log A on Music
++0     press A 150
++2000  snap music
++0     set graw_log_natives 400
++0     log B back to the pause menu
++0     press B 150
++2000  snap back
++0     log LEFT RIGHT in the pause menu
++0     press LEFT 120
++800   press RIGHT 120
++1000  log done
++500   quit

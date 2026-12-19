@@ -10,10 +10,13 @@
 // added after them, with their own descriptions, and their accept is handled here. EXIT GAME asks with
 // the game's own confirmation popup (the dialog manager sub_8218C4F8, request sub_8218CD30, style 2 =
 // ACCEPT / CANCEL as in "Leave Multiplayer?"); ACCEPT closes the game the way the window's close does.
-// PC SETTINGS opens the SDK's settings pages in their in-game form over the game (graw_app.h).
+// PC SETTINGS turns the main menu's list into the PC SETTINGS pages (below: categories, then a category's
+// settings as "Label: Value" rows; the info window shows the row's help). The test switch graw_settings_overlay
+// opens the SDK's overlay instead.
 // Switch: graw_pc_menu_rows (on). Texts are English for now.
 
 #include <atomic>
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <functional>
@@ -21,6 +24,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include <rex/cvar.h>
 #include <rex/hook.h>
@@ -48,6 +52,16 @@
 #define FN_ROW_TEXT sub_822D2D50
 #define IMP_ROW_TEXT __imp__sub_822D2D50
 #define FN_INFO_TEXT sub_82177730
+#define FN_CLEAR sub_822D3870
+#define FN_FOCUS sub_822CFA18
+#define FN_KEY_DOWN sub_822D4948
+#define IMP_KEY_DOWN __imp__sub_822D4948
+#define FN_KEY_UP sub_822D48A0
+#define IMP_KEY_UP __imp__sub_822D48A0
+#define FN_TITLE sub_821875F8
+#define FN_TEXT_BY_ID sub_821721D0
+#define FN_TEXT_FREE sub_820D2D58
+constexpr uint32_t kTextTable = 0x8281A038;
 constexpr uint32_t kEmptyName = 0x8200A8F4;  // "" (the row template name the game passes)
 #else
 #include "generated/default/graw_init.h"
@@ -69,9 +83,20 @@ constexpr uint32_t kEmptyName = 0x8200A8F4;  // "" (the row template name the ga
 #define FN_ROW_TEXT sub_822D1758
 #define IMP_ROW_TEXT __imp__sub_822D1758
 #define FN_INFO_TEXT sub_821718A0
+#define FN_CLEAR sub_822D2278
+#define FN_FOCUS sub_822CE4C0
+#define FN_KEY_DOWN sub_822D4760
+#define IMP_KEY_DOWN __imp__sub_822D4760
+#define FN_KEY_UP sub_822D46B8
+#define IMP_KEY_UP __imp__sub_822D46B8
+#define FN_TITLE sub_82184070
+#define FN_TEXT_BY_ID sub_8216ECE0
+#define FN_TEXT_FREE sub_820D48A0
+constexpr uint32_t kTextTable = 0x82819DC8;
 constexpr uint32_t kEmptyName = 0x8200A5B8;  // "" (the row template name the game passes)
 #endif
 #include "graw_pc_menu.h"
+#include "graw_settings.h"
 
 REXCVAR_DEFINE_BOOL(graw_log_menu_rows, false, "GRAW/Debug",
                     "Log every menu list row the game adds or labels (caller, list, row, text)");
@@ -159,9 +184,165 @@ void ShowPopup(PPCContext& ctx, uint8_t* base, uint32_t id, uint32_t title, uint
 }
 }  // namespace
 
+// --- PC SETTINGS in the main menu's list (NOTES 43) --------------------------------------------------------------
+// The list (menu+44) is cleared (FN_CLEAR) and gets our rows (FN_ADD_ROW / FN_ROW_TEXT), the focus with FN_FOCUS
+// (list, row, 1, 1); the list scrolls by itself. Keys: the input's listener stack (input+0x30..0x34, the top one
+// last) gets each key down through FN_KEY_DOWN (method +28) and up through FN_KEY_UP (+24), key code at event[0]: 0x25-0x28 arrows,
+// 0x2F A, 0x30 B (measured, run fen1). While a PC page is the top listener, LEFT / RIGHT / B are taken there.
+// A (the list's accept), RIGHT: the next value, LEFT: the previous one (applied at once, graw_settings);
+// B: back to the categories, then to the menu. The multiplayer pause menu works the same way with its list.
+namespace {
+enum class PcMode { kNone, kCategories, kCategory };
+struct PcMenu {
+  PcMode mode = PcMode::kNone;
+  bool pause = false;  // the multiplayer pause menu (list at +52; else the main menu, list at +44)
+  int category = 0;
+  uint32_t self = 0;
+  uint32_t page = 0;  // the input listener on top when PC SETTINGS opened (the menu's page)
+  std::vector<graw::SettingRow> rows;
+  uint32_t texts = 0;  // guest scratch for row texts (copied by the game) and the info text
+};
+PcMenu g_pc;
+uint32_t g_swallow_up = 0;  // a key whose down a PC page took: its up is not passed on (the pause menu closes on B up)
+uint32_t g_top_listener = 0;  // the top input listener of the last key down (the list accepts on the key's up)
+constexpr uint32_t kTextMainMenu = 0x05700369;  // "MAIN MENU" (the menu's init: text by id, then FN_TITLE)
+constexpr uint32_t kKeyLeft = 0x25, kKeyRight = 0x27, kKeyB = 0x30;  // A 0x2F (as the YETI menus' ids)
+constexpr uint32_t kTagPcRow = 0x60;  // the pause menu's PC rows: tags 0x60 + row (the stock accept runs 0-4)
+
+uint32_t PcList(uint8_t* base) { return REX_LOAD_U32(g_pc.self + (g_pc.pause ? 52 : 44)); }
+
+std::u16string ForGame(std::string_view text) {
+  std::u16string t;
+  for (unsigned char c : text) t.push_back(c >= 32 && c < 127 ? char16_t(c) : u'?');
+  return t;
+}
+
+uint32_t GuestChars(uint8_t* base, int slot, const std::u16string& text) {
+  if (!g_pc.texts) g_pc.texts = rex::Runtime::instance()->memory()->SystemHeapAlloc(0x1000);
+  const uint32_t p = g_pc.texts + 0x400 * uint32_t(slot);
+  const size_t n = std::min<size_t>(text.size(), 0x1FE);
+  for (size_t i = 0; i < n; ++i) REX_STORE_U16(p + uint32_t(2 * i), uint16_t(text[i]));
+  REX_STORE_U16(p + uint32_t(2 * n), 0);
+  return p;
+}
+
+std::u16string PcRowText(int row) {
+  if (g_pc.mode == PcMode::kCategories) {
+    const auto& cats = graw::SettingCategories();
+    return row < int(cats.size()) ? ForGame(cats[row]) : u"";
+  }
+  return row < int(g_pc.rows.size()) ? ForGame(graw::SettingText(g_pc.rows[row])) : u"";
+}
+
+// The menu's title (FN_TITLE(*(menu+0x20), string object {?, characters})); text 0: the game's own MAIN MENU.
+void SetPcTitle(PPCContext& ctx, uint8_t* base, const std::u16string& text) {
+  if (g_pc.pause) return;  // (its title: not found yet)
+  const uint32_t panel = REX_LOAD_U32(g_pc.self + 0x20);
+  if (!panel) return;
+  if (!g_pc.texts) GuestChars(base, 0, u"");
+  const uint32_t object = g_pc.texts + 0xFF0;
+  if (text.empty()) {
+    CallGuest(ctx, base, FN_TEXT_BY_ID, {object, REX_LOAD_U32(kTextTable), kTextMainMenu});
+    CallGuest(ctx, base, FN_TITLE, {panel, object});
+    CallGuest(ctx, base, FN_TEXT_FREE, {object});
+    return;
+  }
+  REX_STORE_U32(object, 1);
+  REX_STORE_U32(object + 4, GuestChars(base, 2, text));
+  CallGuest(ctx, base, FN_TITLE, {panel, object});
+}
+
+std::u16string Upper(std::u16string t) {
+  for (auto& c : t) c = c >= u'a' && c <= u'z' ? char16_t(c - 32) : c;
+  return t;
+}
+
+void ShowPcRows(PPCContext& ctx, uint8_t* base, int focus) {
+  SetPcTitle(ctx, base, g_pc.mode == PcMode::kCategories ? u"PC SETTINGS"
+                                                         : Upper(ForGame(graw::SettingCategories()[g_pc.category])));
+  const uint32_t list = PcList(base);
+  CallGuest(ctx, base, FN_CLEAR, {list});
+  int count = int(graw::SettingCategories().size());
+  if (g_pc.mode == PcMode::kCategory) {
+    g_pc.rows = graw::SettingRows(g_pc.category);
+    count = int(g_pc.rows.size());
+  }
+  for (int i = 0; i < count; ++i) {
+    CallGuest(ctx, base, FN_ADD_ROW, {list, kEmptyName, g_pc.pause ? kTagPcRow + uint32_t(i) : 0});
+    CallGuest(ctx, base, FN_ROW_TEXT, {list, uint32_t(i), 0, GuestChars(base, 0, PcRowText(i))});
+  }
+  CallGuest(ctx, base, FN_FOCUS, {list, uint32_t(std::clamp(focus, 0, count - 1)), 1, 1});
+}
+
+std::u16string PcHelp(int row) {
+  if (g_pc.mode == PcMode::kCategories) {
+    static const char* const kHelp[] = {
+        "Screen mode, monitor, refresh rate, vsync, picture shape and the FPS counter.",
+        "The resolution the game draws at and texture filtering.",
+        "Frame rate, frame pacing and how new shaders are built.",
+        "Volume and speakers.",
+        "Controller, keyboard and mouse: prompts, paddles, mouse camera and the keys."};
+    return row >= 0 && row < int(std::size(kHelp)) ? ForGame(kHelp[row]) : u"";
+  }
+  if (row < 0 || row >= int(g_pc.rows.size())) return u"";
+  const auto& r = g_pc.rows[row];
+  return ForGame(r.help + (r.locked ? "  (Shown only: change keys in graw.user.toml for now.)"
+                                    : "  Left / right: change."));
+}
+
+void RebuildPauseMenu(PPCContext& ctx, uint8_t* base, uint32_t self);  // (multiplayer, below)
+
+void LeavePcMenu(PPCContext& ctx, uint8_t* base) {
+  g_pc.mode = PcMode::kNone;
+  const uint32_t list = PcList(base);
+  if (g_pc.pause) {
+    RebuildPauseMenu(ctx, base, g_pc.self);
+    REXLOG_INFO("[graw] PC SETTINGS: back to the pause menu");
+    return;
+  }
+  CallGuest(ctx, base, FN_CLEAR, {list});
+  CallGuest(ctx, base, FN_ROWS, {g_pc.self});  // the stock rows and ours (hook below)
+  SetPcTitle(ctx, base, u"");
+  CallGuest(ctx, base, FN_FOCUS, {list, uint32_t(kRowPcSettings), 1, 1});
+  REXLOG_INFO("[graw] PC SETTINGS: back to the main menu");
+}
+
+void EnterPcMenu(PPCContext& ctx, uint8_t* base, uint32_t self, bool pause) {
+  g_pc.self = self;
+  g_pc.pause = pause;
+  g_pc.page = g_top_listener;
+  g_pc.mode = PcMode::kCategories;
+  ShowPcRows(ctx, base, 0);
+  if (!pause) CallGuest(ctx, base, FN_DESC, {self});
+}
+
+// A on a PC row: a category opens, a setting moves to its next value.
+void PcAccept(PPCContext& ctx, uint8_t* base, int row);
+
+void StepPcRow(PPCContext& ctx, uint8_t* base, int row, int delta) {
+  if (row < 0 || row >= int(g_pc.rows.size()) || !graw::StepSetting(g_pc.category, row, delta)) return;
+  g_pc.rows = graw::SettingRows(g_pc.category);
+  CallGuest(ctx, base, FN_ROW_TEXT, {PcList(base), uint32_t(row), 0, GuestChars(base, 0, PcRowText(row))});
+}
+
+void PcAccept(PPCContext& ctx, uint8_t* base, int row) {
+  if (g_pc.mode == PcMode::kCategories) {
+    if (row < 0 || row >= int(graw::SettingCategories().size())) return;
+    g_pc.mode = PcMode::kCategory;
+    g_pc.category = row;
+    REXLOG_INFO("[graw] PC SETTINGS: {}", graw::SettingCategories()[row]);
+    ShowPcRows(ctx, base, 0);
+  } else {
+    StepPcRow(ctx, base, row, +1);
+  }
+  if (!g_pc.pause) CallGuest(ctx, base, FN_DESC, {g_pc.self});
+}
+}  // namespace
+
 // The main menu's rows: the 3 stock rows, then PC Settings and Exit Game.
 REX_HOOK_RAW(FN_ROWS) {
   const uint32_t self = ctx.r3.u32;
+  if (self == g_pc.self) g_pc.mode = PcMode::kNone;
   IMP_ROWS(ctx, base);
   if (!REXCVAR_GET(graw_pc_menu_rows)) return;
   Setup(base);
@@ -177,6 +358,11 @@ REX_HOOK_RAW(FN_ROWS) {
 REX_HOOK_RAW(FN_DESC) {
   const uint32_t self = ctx.r3.u32;
   const int16_t row = int16_t(REX_LOAD_U16(REX_LOAD_U32(self + 44) + 172));
+  if (g_pc.mode != PcMode::kNone && self == g_pc.self && !g_pc.pause && !REX_LOAD_U8(self + 61)) {
+    CallGuest(ctx, base, FN_INFO_TEXT, {REX_LOAD_U32(self + 40), GuestChars(base, 1, PcHelp(row))});
+    ctx.r3.u64 = 0;
+    return;
+  }
   if (!REXCVAR_GET(graw_pc_menu_rows) || row < kStockRows || REX_LOAD_U8(self + 61)) {
     IMP_DESC(ctx, base);
     return;
@@ -192,7 +378,8 @@ REX_HOOK_RAW(FN_ACCEPT) {
   const uint32_t self = ctx.r3.u32;
   const uint32_t list = REX_LOAD_U32(self + 44);
   const int16_t row = int16_t(REX_LOAD_U16(list + 172));
-  if (!REXCVAR_GET(graw_pc_menu_rows) || row < kStockRows) {
+  const bool pc = g_pc.mode != PcMode::kNone && self == g_pc.self && !g_pc.pause;
+  if (!REXCVAR_GET(graw_pc_menu_rows) || (row < kStockRows && !pc)) {
     IMP_ACCEPT(ctx, base);
     return;
   }
@@ -203,14 +390,66 @@ REX_HOOK_RAW(FN_ACCEPT) {
   g_probe = false;
   REX_STORE_U16(list + 172, uint16_t(row));
   if (!g_probe_hit) return;
+  if (pc) {
+    PcAccept(ctx, base, row);
+    return;
+  }
   if (row == kRowExitGame) {
     REXLOG_INFO("[graw] main menu: Exit Game");
     ShowPopup(ctx, base, kDialogExitGame, g.exit_title, g.exit_message, 2);
   } else {
     REXLOG_INFO("[graw] main menu: PC Settings");
-    graw::RequestPcSettings();  // the PC SETTINGS pages over the game (graw_app.h)
+    if (graw::SettingsOverlayForTests()) {
+      graw::RequestPcSettings();  // test only: the SDK's overlay (graw_app.h)
+      return;
+    }
+    EnterPcMenu(ctx, base, self, false);
   }
 }
+
+// Key downs to the input's listeners (top one first). While a PC page is the top listener: LEFT / RIGHT / B.
+REX_HOOK_RAW(FN_KEY_DOWN) {
+  const uint32_t input = ctx.r3.u32, key = REX_LOAD_U32(ctx.r4.u32);
+  const uint32_t first = REX_LOAD_U32(input + 0x30), last = REX_LOAD_U32(input + 0x34);
+  const uint32_t top = last > first ? REX_LOAD_U32(last - 4) : 0;
+  if (REXCVAR_GET(graw_log_menu_rows)) {
+    REXLOG_INFO("[graw] key down {:X}: top listener {:08X} (PC page {:08X})", key, top, g_pc.page);
+  }
+  // Ours while the page that was on top when PC SETTINGS opened still is (a popup or the match: not).
+  const bool ours = g_pc.mode != PcMode::kNone && top && top == g_pc.page;
+  if (!ours || (key != kKeyB && key != kKeyLeft && key != kKeyRight)) {
+    g_top_listener = top;
+    IMP_KEY_DOWN(ctx, base);
+    return;
+  }
+  const int row = int16_t(REX_LOAD_U16(PcList(base) + 172));
+  g_swallow_up = key;
+  if (key == kKeyB) {
+    if (g_pc.mode == PcMode::kCategory) {
+      g_pc.mode = PcMode::kCategories;
+      ShowPcRows(ctx, base, g_pc.category);
+    } else {
+      LeavePcMenu(ctx, base);
+    }
+  } else if (g_pc.mode == PcMode::kCategory) {
+    IMP_KEY_DOWN(ctx, base);  // (the list's own left / right: nothing)
+    StepPcRow(ctx, base, row, key == kKeyRight ? +1 : -1);
+  }
+  if (!g_pc.pause && g_pc.self) CallGuest(ctx, base, FN_DESC, {g_pc.self});
+  ctx.r3.u64 = 1;  // taken
+}
+
+// Key ups (method +24): the up of a key a PC page took goes nowhere.
+REX_HOOK_RAW(FN_KEY_UP) {
+  const uint32_t key = REX_LOAD_U32(ctx.r4.u32);
+  if (g_swallow_up && key == g_swallow_up) {
+    g_swallow_up = 0;
+    ctx.r3.u64 = 1;
+    return;
+  }
+  IMP_KEY_UP(ctx, base);
+}
+
 
 REX_HOOK_RAW(FN_ACTION) {
   if (g_probe) {
@@ -222,6 +461,12 @@ REX_HOOK_RAW(FN_ACTION) {
 
 // FN_RET0 (li r3,0; blr): a default method of many classes; method 0 (ACCEPT) of our popup's
 // listener. r4 = the dialog id.
+#if !defined(GRAW_PC_MENU_MP)
+namespace {
+void RebuildPauseMenu(PPCContext&, uint8_t*, uint32_t) {}  // (no pause menu in the front end)
+}  // namespace
+#endif
+
 REX_HOOK_RAW(FN_RET0) {
   if (g.listener && ctx.r3.u32 == g.listener && ctx.r4.u32 == kDialogExitGame) {
     graw::RequestExit();
@@ -262,8 +507,17 @@ uint32_t RowCount(uint8_t* base, uint32_t list) {
 }
 }  // namespace
 
+namespace {
+void RebuildPauseMenu(PPCContext& ctx, uint8_t* base, uint32_t self) {
+  CallGuest(ctx, base, sub_821840B8, {self, 0});
+  const uint32_t list = REX_LOAD_U32(self + 52);
+  CallGuest(ctx, base, FN_FOCUS, {list, RowCount(base, list) - 2, 1, 1});  // PC Settings
+}
+}  // namespace
+
 REX_HOOK_RAW(sub_821840B8) {
   const uint32_t self = ctx.r3.u32;
+  if (self == g_pc.self) g_pc.mode = PcMode::kNone;  // the game's own rebuild (after an action)
   __imp__sub_821840B8(ctx, base);
   if (!REXCVAR_GET(graw_pc_menu_rows)) return;
   Setup(base);
@@ -274,6 +528,16 @@ REX_HOOK_RAW(sub_821840B8) {
   }
 }
 
+// The pause list's cancel (B): its listener's method 1 (sub_821861C8, r3 = menu+4) closes the Start Menu
+// (sub_82185FE0). A B that a PC page took (back to the categories or the pause rows) doesn't close it.
+REX_HOOK_RAW(sub_821861C8) {
+  if (g_swallow_up == kKeyB && ctx.r3.u32 - 4 == g_pc.self) {
+    ctx.r3.u64 = 1;
+    return;
+  }
+  __imp__sub_821861C8(ctx, base);
+}
+
 REX_HOOK_RAW(sub_82185528) {
   const uint32_t self = ctx.r3.u32;
   const uint32_t list = REX_LOAD_U32(self + 52);
@@ -282,6 +546,14 @@ REX_HOOK_RAW(sub_82185528) {
   const uint32_t tag = row >= 0 && uint32_t(row) < RowCount(base, list)
                            ? REX_LOAD_U32(REX_LOAD_U32(list + 116) + uint32_t(row) * 56 + 28)
                            : 0xFFFFFFFFu;
+  if (g_pc.mode != PcMode::kNone && g_pc.pause && self == g_pc.self) {
+    if (!stock_dialog && tag >= kTagPcRow && tag < kTagPcRow + 0x100) {
+      PcAccept(ctx, base, int(tag - kTagPcRow));
+      return;
+    }
+    __imp__sub_82185528(ctx, base);
+    return;
+  }
   __imp__sub_82185528(ctx, base);
   if (!REXCVAR_GET(graw_pc_menu_rows) || stock_dialog) return;
   if (tag == kTagExitGame) {
@@ -289,7 +561,11 @@ REX_HOOK_RAW(sub_82185528) {
     ShowPopup(ctx, base, kDialogExitGame, g.exit_title, g.exit_message, 2);
   } else if (tag == kTagPcSettings) {
     REXLOG_INFO("[graw] pause menu: PC Settings");
-    graw::RequestPcSettings();  // the PC SETTINGS pages over the game (graw_app.h)
+    if (graw::SettingsOverlayForTests()) {
+      graw::RequestPcSettings();  // test only: the SDK's overlay (graw_app.h)
+      return;
+    }
+    EnterPcMenu(ctx, base, self, true);
   }
 }
 #endif

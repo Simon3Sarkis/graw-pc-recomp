@@ -1,0 +1,49 @@
+# Front end main menu: PC SETTINGS drawn in the game's own main menu list (NOTES 43). A on PC Settings: the
+# categories; A on Display: its settings; DOWN x4 to FPS counter, RIGHT / LEFT change it; B: categories;
+# DOWN x4, A: Controls; DOWN x6 (the list scrolls); B, B: the main menu again.
+0      log boot
+18000  log pressing START until the main menu (Campaign highlight at 450,175)
++0     pressuntil START 2500 450 175 59 41 10 24 40000
++2000  press DOWN 120
++1200  press DOWN 120
++1200  press DOWN 120
++1500  log A on PC Settings
++0     press A 120
++2000  snap f01_categories
++0     log A on Display
++0     press A 120
++2000  snap f02_display
++0     press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1500  snap f03_fps_row
++0     log RIGHT on FPS counter
++0     press RIGHT 120
++1500  snap f04_fps_on
++0     log LEFT on FPS counter
++0     press LEFT 120
++1500  snap f05_fps_off
++0     log B: categories
++0     press B 120
++2000  snap f06_categories
++0     press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  log A on Controls
++0     press A 120
++2000  snap f07_controls
++0     press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1500  snap f08_controls_scrolled
++0     log B, B
++0     press B 120
++2000  snap f09_categories
++0     press B 120
++2000  snap f10_main_menu
++500   quit
