@@ -982,6 +982,12 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
           text): `ui_squeeze_vs` with the multiplayer 2D shaders below, the HUD to the edges (`ui_wide_hud`), and a
           check that full-frame copies (0A6D1DD7767FDF27) aren't squeezed; menus and the front end; the campaign
           (its camera object not found); then an `aspect_ratio` row in PC SETTINGS > Display.
+        - **Tried and wrong (wide_mp219c / wide_mp219d):** `ui_squeeze_vs` = 27F00887E8F880CC, C7147337F6BD3D1B,
+          2E357E8C521A10E3 (and 0A6D1DD7767FDF27 in d), `ui_squeeze_x` 0.75, depth-off only. The world turned to
+          colour noise in both, and the HUD kept its stretched width. So one of the first three is a full-screen
+          pass (post-processing drawn with depth off), not the HUD, and the HUD's own shaders weren't in the list.
+          Next: `debug_log_ui_extents` / the draw log over a whole frame with the HUD on, picking the draws
+          smaller than the frame.
       - **The SDK side is in** (graw f9b8802e: Top Spin 3's squeeze / wide fill / wide HUD / picture draws, off).
       - **2D layer candidates for `ui_squeeze_vs`** (depth-off draws in play and the pause menu): campaign
         0A6D1DD7767FDF27 (point / rect lists, most HUD draws), 6A0F6433B6863B29 (strips), 8A2C9301B699EEB3,
