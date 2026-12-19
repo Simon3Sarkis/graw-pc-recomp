@@ -22,6 +22,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <rex/cvar.h>
@@ -170,6 +171,10 @@ class GrawApp : public rex::ReXApp {
   // Launch data handed over by the other program (written by it just before it ended).
   void OnPreLaunchModule() override {
     graw::StartDebugTimers();  // test switches (graw_debug_tools.cpp)
+    // Multiplayer above 1x: half a guest pixel with the SDK's edge fill (graw_mp_host_half_pixel_offset).
+    if (std::string_view(GRAW_APP_NAME) == "graw_mp" && !REXCVAR_QUERY(bool, graw_mp_host_half_pixel_offset)) {
+      rex::cvar::SetFlagByName("draw_resolution_scaled_half_pixel_offset", "false");
+    }
     // Shaders and pipelines from the recipe, before the shader cache loads (graw_shader_prep.cpp).
     graw::PrepareShaders(runtime(), cache_root());
     // Exit Game > ACCEPT (graw_pc_menu.cpp): close the game the way the window's close does.

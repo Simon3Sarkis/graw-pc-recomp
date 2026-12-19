@@ -1,0 +1,19 @@
+# Multiplayer match: log one frame of draws and resolves at 46 s (edge noise at 3x research).
+0      log multiplayer start
+6000   press DOWN 120
++800   log pressing A on Local Play
++0     press A 150
++4000  press A 150
++2500  press A 150
++4000  log pressing START in the lobby
++0     press START 150
+40000  snap m040
+43000  snap m043
+46000  snap m046
+49000  snap m049
+52000  snap m052
+46000  set debug_log_draws_ps *
++0     set debug_log_resolves_remaining 300
++0     set debug_log_draws_remaining 4000
++1500  snap d047
++1000  quit

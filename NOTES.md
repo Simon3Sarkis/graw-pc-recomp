@@ -484,3 +484,20 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     - **SDK merge of `graw2` into `graw`** (633f37fc): GRAW 2's offline shaders, front-end and setup work, and
       forza3's debug tools. 17 files conflicted; resolved as listed in 01f05d29. `invalidate_gpu_caches_on_alloc`
       is gone: GRAW 2's `physical_invalidate_unwatched` (on by default) does the same at each commit.
+37. **4K check done: multiplayer edge noise fixed, 1080p hidden (2026-12-18 night, nothing else running).**
+    - Multiplayer match at 3x (`tests/input/mp_tour.txt`, graw_mp: Local Play > lobby > START > match): coloured
+      vertical noise along the bottom (~150 host rows) and right edge; not at 1x, not in the campaign. A one-frame
+      draw log (`tests/input/mp_draws.txt`, run mpd3) shows the multiplayer bloom: the picture (0C2F5000, 1280x720)
+      into a 320x180 target (pixel shader 19B2F8E1), blurred (E15C64CE), added back (09586992). With the SDK's
+      default half-HOST-pixel offset the last host row and column of that 320x180 pass are not covered, and the
+      blur spreads what was left in that memory inward. `draw_resolution_scaled_half_pixel_offset=false` (half a
+      guest pixel, the SDK's resolve edge fill) removes it (mph3); no seam at any row (row-to-row change against
+      its neighbours, same spikes as the UI lines in both). The campaign keeps the SDK default (35: no seams at its
+      predicated tile edges), so the switch is per program: `graw_mp_host_half_pixel_offset` (default off: the
+      multiplayer program sets the SDK option off at start). mpv2 / mpv3: clean, edge colour like 1x
+      (bottom / right saturation 22-34 / 28-40, 1x 30 / 39).
+    - Campaign missions at 3x (cmt3b, `camp_missions.txt`, 78 snaps): brightness 0.998 of 1x, ran through.
+    - **1080p**: the frontbuffer stays 1280x720 with `resolution=1080p` in all three programs (r1080 campaign,
+      mp1080 multiplayer, fe1080 front end): the game's 1080p mode draws 720p and the console scaled it. Config
+      `game_has_1080p_mode = false` hides 1920 x 1080 in the launcher (the render scale gives the pixels).
+    - Summary against 1x: 2x / 3x / 4x Training 1.001, missions 3x 0.998, multiplayer 3x clean, HUD clean everywhere.
