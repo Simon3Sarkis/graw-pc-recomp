@@ -88,9 +88,10 @@ keybind_right_trigger = "LMB"          # fire (GRIN: left button)
 keybind_a = "R,Z,Return,Space"         # reload / fire mode (GRIN: R reload); Enter / Space confirm in menus
 keybind_b = "F,Backspace"              # select weapon (GRIN: F weapon list); Backspace goes back in menus
 keybind_x = "N"                        # vision (night / thermal)
-keybind_y = "E,X"                      # action / use (owner: E; GRIN: X)
+keybind_y = "X"                        # action / use (GRIN: X; owner 2026-12-19: X use, E peek right)
 keybind_left_shoulder = "T"            # engagement mode
-keybind_right_shoulder = "Q,G"         # switch camera side (GRIN: Q / E peek, G Cross-Com view)
+keybind_right_shoulder = "G"           # switch camera side (GRIN: G Cross-Com view)
+# Q / E are GRIN's peek left / right: no peek on the console, so they stay free (nothing happens yet)
 keybind_rstick_press = "MMB"           # scope
 keybind_dpad_up = "Up,F5"              # give orders
 keybind_dpad_down = "Down,F6"

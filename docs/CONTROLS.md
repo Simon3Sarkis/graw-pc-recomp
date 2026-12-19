@@ -63,13 +63,15 @@ The mouse turns the camera (as the right stick). Several keys on one line all wo
 | A (reload / fire mode) | R, Z, Enter, Space | GRAW PC's reload; Enter and Space confirm in menus |
 | B (select weapon) | F, Backspace | GRAW PC's weapon list; Backspace goes back in menus |
 | X (vision) | N | |
-| Y (action) | E, X | X is GRAW PC's use |
+| Y (action) | X | GRAW PC's use (owner, 2026-12-19: X use, E peek right) |
 | LB (engagement mode) | T | |
-| RB (switch camera side) | Q, G | |
+| RB (switch camera side) | G | |
 | D-pad up / down (orders) | Up / Down, F5 / F6 | |
 | D-pad left / right (speaker) | Left / Right, 1 / 2, wheel up / down | |
 | Back (tactical map) | Tab | GRAW PC |
 | Start (pause) | Esc | |
+
+Q and E (GRAW PC's peek left / right) are left free for peek: they do nothing until the port has a peek.
 
 Not there yet: the mouse straight into the game's camera (today it plays as the right stick), the mouse in
 the game's own menus, and key names in the game's prompts (they show the pad's buttons).
