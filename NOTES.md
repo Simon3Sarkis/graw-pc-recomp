@@ -797,3 +797,35 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     - **Not done yet:** the front end's button bar still shows only "A Accept" (no B Back or X Apply entry: its
       bar call isn't found yet); key binds are shown, not changeable (GRAW 2's SDK 19f5d606 `CaptureNextKey`
       can do the "press a key" step); texts are English.
+
+45. **Key bindings changeable on the PC SETTINGS pages; B Back on the front end's button bar (2026-12-19,
+    coordinator's night list item 2; runs key1-2, ckey1, mkey1-2 under the run lock, RTX 4090).**
+    - **SDK** (branch `graw`): GRAW 2's 19f5d606 cherry-picked (2596a99b): `rex::input::CaptureNextKey(done)` hands
+      the next key, mouse button or wheel notch on the game window to `done` as a bind name before the game sees
+      it (Escape: empty, keep). 8ef49c52: scripted keys (`<t> key T 120`) reach a waiting capture too, and their
+      release goes nowhere, so input scripts can test the pages.
+    - **Shared part** (`graw_settings.*`): a key row (`SettingRow::key`) on A waits for a key ("Press a key (Esc:
+      keep)"); the key becomes the action's first key, its other keys stay (as GRAW 2); held until Apply like
+      every change (" *"); Restore defaults still leaves the keys. `SettingsGeneration()` counts finished captures:
+      the pages draw again when it changes. A controller button while waiting ends the wait (the key stays).
+    - **Front end and multiplayer** (`graw_pc_menu.cpp`): A on a key row starts the capture. The rows draw again
+      after the input pump each frame (`sub_82132C90` front end / `sub_82136178` multiplayer: a loop over the
+      frame's pad event records, 0x14 bytes each, down to `sub_8211E178`, the key down / up handler; found from
+      the key-down call chains of runs key1 / mkey1).
+      The up of a key whose down the listeners never got is not passed on.
+    - **Campaign** (`graw_campaign_hooks.cpp`): a pick of a key row starts the capture; the menus' pad poll
+      (`sub_8216E7B0`) draws the page again when the capture ends. Proof ckey1 (tests/input/camp_pc_keys.txt):
+      "Fire: Press a key (Esc: keep)", key T: "Fire: T *", Yes: applied, Escape kept, B ends the wait.
+    - **B Back:** the main menu's button bar is `sub_82170BC8(menu)` (bar *(0x8281A080), area *(menu+0x20): clear
+      `sub_82175670` + `sub_82175658`, then `sub_82175720(bar, area, slot, text, primary, 1)`, slot 1 A "Accept"
+      0x057001A3). On PC pages a hook adds slot 0 B "Back" (text 0x057001A5, as the game's own pages: 20 such
+      calls in the front end); leaving runs the bar again without it. The game also runs it when the menu comes
+      back on top (after a popup), so Back stays. The multiplayer Start Menu and the campaign show B Back already.
+    - **Tried and wrong:** per-frame points that are not: the main menu's update `sub_82171238` (key1) and the
+      key dispatch's caller `sub_822C9120` / `sub_822C9700` (key2, mkey2: called only for an event); the row kept
+      "Press a key" until the next key.
+    - Proofs (with the offline-shaders merge, NOTES 46): key3 (tests/input/fe_pc_keys.txt): "Move back: Press a
+      key (Esc: keep)", key T: "Move back: T *" on the next frame, Yes: applied (`keybind_lstick_down -> T`), Escape
+      kept, controller B ended the wait and stayed on Controls; bar "B Back / A Accept" on the PC pages, "A Accept"
+      after. mkey3 (tests/input/mp_pause_pc_keys.txt, Start Menu in a match): the same. The input pump runs 60
+      times a second (`graw_log_menu_rows`: a line every 600 calls).

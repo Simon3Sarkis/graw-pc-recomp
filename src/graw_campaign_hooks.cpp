@@ -557,6 +557,7 @@ struct PcPage {
   uint32_t texts = 0;  // guest buffers for our texts, 256 bytes a row
   std::vector<graw::SettingRow> rows;
   std::vector<std::u16string> items;  // every row of the page now (5 shown from `first`)
+  uint32_t generation = 0;  // graw::SettingsGeneration() when drawn (a key capture ended: draw again)
 };
 PcPage g_pc;
 bool g_reopen_pc_page = false;  // B in a category: post a pick of Options after the page's close
@@ -686,6 +687,7 @@ void ShowPcPage(PPCContext& ctx, uint8_t* base) {
     g_pc.items.push_back(u"Restore defaults");
   } else {
     SetTitle(ctx, base, ForGame(graw::SettingCategories()[g_pc.category]));
+    g_pc.generation = graw::SettingsGeneration();
     g_pc.rows = graw::SettingRows(g_pc.category);
     for (const auto& r : g_pc.rows) g_pc.items.push_back(ForGame(graw::SettingText(r)));
   }
@@ -795,6 +797,8 @@ bool OnPcPageEvent(PPCContext& ctx, uint8_t* base, uint32_t e) {
         g_pc.cat_first = g_pc.first;
         g_pc.first = 0;
         REXLOG_INFO("[graw] PC SETTINGS: {}", graw::SettingCategories()[item]);
+      } else if (item < int(g_pc.rows.size()) && g_pc.rows[item].key) {
+        if (!graw::BeginKeyCapture(g_pc.category, item)) return true;  // A key row: press the new key
       } else if (!graw::StepSetting(g_pc.category, item, +1)) {
         return true;
       }
@@ -805,6 +809,13 @@ bool OnPcPageEvent(PPCContext& ctx, uint8_t* base, uint32_t e) {
     case kEventButtonUp: {
       if (REXCVAR_GET(graw_log_menu_events) && kind == kEventButtonDown) {
         REXLOG_INFO("[graw] PC SETTINGS: button {:X}", id);
+      }
+      // A controller button while a key row waits for its key: the wait ends, the key stays (B also closes the
+      // page as usual).
+      if (kind == kEventButtonDown && graw::KeyCaptureWaiting()) {
+        graw::CancelKeyCaptureNow();
+        ShowPcPage(ctx, base);
+        if (id != kButtonB) return true;
       }
       if (id == kButtonX) {  // X: Apply these settings? (when something changed)
         if (kind == kEventButtonDown && mode != Mode::kQuestion && graw::HasPendingChanges())
@@ -892,6 +903,8 @@ REX_HOOK_RAW(sub_8216E7B0) {
   g_in_poll = true;
   __imp__sub_8216E7B0(ctx, base);
   g_in_poll = false;
+  // A key capture ended (a key row has its new key, or Esc kept the old one): the page draws again.
+  if (g_pc.mode == PcPage::Mode::kCategory && graw::SettingsGeneration() != g_pc.generation) ShowPcPage(ctx, base);
   if (g_fake_b == 1) {
     g_fake_b = 2;
   } else if (g_fake_b == 2) {

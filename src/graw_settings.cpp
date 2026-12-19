@@ -3,6 +3,8 @@
 #include "graw_settings.h"
 
 #include <algorithm>
+#include <atomic>
+#include <sstream>
 #include <cctype>
 #include <cstdlib>
 #include <chrono>
@@ -13,6 +15,7 @@
 #include <string_view>
 
 #include <rex/cvar.h>
+#include <rex/input/active_device.h>
 #include <rex/logging.h>
 #include <rex/ui/overlay/launcher_overlay.h>
 #include <toml++/toml.hpp>
@@ -34,6 +37,8 @@ std::function<void(std::function<void()>)> g_run_in_ui;
 // rows are held here, cvar -> value. g_applied: the model's choices as last applied (for "changed").
 std::mutex g_held_mutex;
 bool g_held = false;
+std::string g_capture_cvar;  // the key row waiting for its key ("" none); under g_held_mutex
+std::atomic<uint32_t> g_generation{0};
 std::map<std::string, std::string> g_pending_cvars;
 std::vector<std::pair<std::string, int>> g_applied;
 std::filesystem::path g_defaults_path;
@@ -265,8 +270,15 @@ std::vector<SettingRow> SettingRows(int category) {
       r.label = c.label;
       r.help = CvarHelp(c.cvar);
       if (c.choices.empty()) {
-        r.value = KeysText(rex::cvar::GetFlagByName(c.cvar));
-        r.locked = true;
+        r.key = true;
+        bool waiting = false;
+        {
+          std::lock_guard lock(g_held_mutex);
+          waiting = g_capture_cvar == c.cvar;
+        }
+        r.value = waiting ? "Press a key (Esc: keep)" : KeysText(CvarValue(c.cvar));
+        r.changed = !waiting && CvarPending(c.cvar);
+        if (!waiting) r.help = "A: press the new key (it replaces the first one; Esc keeps it).";
       } else {
         r.value = c.choices[CvarIndex(c)].first;
         r.changed = CvarPending(c.cvar);
@@ -344,7 +356,76 @@ void BeginSettings() {
   REXLOG_INFO("[graw] PC SETTINGS: changes held until Apply");
 }
 
+// The cvar row `row` of `category`, or null.
+const CvarRow* CvarRowAt(int category, int row) {
+  if (category != kControls || row < 0) return nullptr;
+  const int model_count = int(ModelRows(kCategories[category].model_page).size());
+  const auto& cvars = ControlsCvarRows();
+  const int c = row - model_count;
+  return c >= 0 && c < int(cvars.size()) ? &cvars[c] : nullptr;
+}
+
+bool BeginKeyCapture(int category, int row) {
+  const CvarRow* c = CvarRowAt(category, row);
+  if (!c || !c->choices.empty()) return false;
+  const std::string cvar = c->cvar;
+  {
+    std::lock_guard lock(g_held_mutex);
+    g_capture_cvar = cvar;
+  }
+  REXLOG_INFO("[graw] PC SETTINGS: waiting for the key of {}", cvar);
+  rex::input::CaptureNextKey([cvar](std::string key) {
+    std::lock_guard lock(g_held_mutex);
+    if (g_capture_cvar != cvar) return;  // cancelled meanwhile
+    g_capture_cvar.clear();
+    if (!key.empty()) {
+      // The new key first; the action's other keys stay (as GRAW 2's pages).
+      std::string current;
+      if (auto it = g_pending_cvars.find(cvar); it != g_pending_cvars.end()) {
+        current = it->second;
+      } else {
+        current = rex::cvar::GetFlagByName(cvar);
+      }
+      std::vector<std::string> keys{key};
+      std::stringstream ss(current);
+      std::string k;
+      std::getline(ss, k, ',');  // the old first key goes
+      while (std::getline(ss, k, ',')) {
+        if (!k.empty() && k != key) keys.push_back(k);
+      }
+      std::string value;
+      for (const auto& x : keys) value += (value.empty() ? "" : ",") + x;
+      if (!g_held) {
+        rex::cvar::SetFlagByName(cvar, value);  // (pages always hold; this is only a safety net)
+      } else if (SameValue(rex::cvar::GetFlagByName(cvar), value)) {
+        g_pending_cvars.erase(cvar);
+      } else {
+        g_pending_cvars[cvar] = value;
+      }
+      REXLOG_INFO("[graw] PC SETTINGS: {} -> {} (held until Apply)", cvar, value);
+    } else {
+      REXLOG_INFO("[graw] PC SETTINGS: {} kept (Esc)", cvar);
+    }
+    g_generation.fetch_add(1);
+  });
+  return true;
+}
+
+bool KeyCaptureWaiting() { return rex::input::IsCapturingKey(); }
+
+void CancelKeyCaptureNow() {
+  rex::input::CancelKeyCapture();
+  std::lock_guard lock(g_held_mutex);
+  if (!g_capture_cvar.empty()) {
+    g_capture_cvar.clear();
+    g_generation.fetch_add(1);
+  }
+}
+
+uint32_t SettingsGeneration() { return g_generation.load(); }
+
 void EndSettings() {
+  CancelKeyCaptureNow();
   if (HasPendingChanges()) RevertSettings();  // (the pages ask first; nothing held is left half-applied)
   rex::ui::SettingsModel* model = Model();
   if (model) InUi([model]() { model->HoldChanges(false); });

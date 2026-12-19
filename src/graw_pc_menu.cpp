@@ -60,6 +60,8 @@
 #define FN_KEY_UP sub_822D48A0
 #define IMP_KEY_UP __imp__sub_822D48A0
 #define FN_TITLE sub_821875F8
+#define FN_INPUT_UPDATE sub_82136178  // the input pump, each frame (hands out the frame's pad events)
+#define IMP_INPUT_UPDATE __imp__sub_82136178
 #define FN_TEXT_BY_ID sub_821721D0
 #define FN_TEXT_FREE sub_820D2D58
 constexpr uint32_t kTextTable = 0x8281A038;
@@ -92,6 +94,8 @@ constexpr uint32_t kEmptyName = 0x8200A8F4;  // "" (the row template name the ga
 #define FN_KEY_UP sub_822D46B8
 #define IMP_KEY_UP __imp__sub_822D46B8
 #define FN_TITLE sub_82184070
+#define FN_INPUT_UPDATE sub_82132C90  // the input pump, each frame (hands out the frame's pad events)
+#define IMP_INPUT_UPDATE __imp__sub_82132C90
 #define FN_TEXT_BY_ID sub_8216ECE0
 #define FN_TEXT_FREE sub_820D48A0
 constexpr uint32_t kTextTable = 0x82819DC8;
@@ -166,6 +170,19 @@ void Setup(uint8_t* base) {
 
 // Calls a guest function in a frame of its own below the current one (r3-r10, then stack arguments at
 // sp+84, +92...); returns its r3. The caller's registers are kept.
+// Guest call chain from stack pointer sp (each frame's back chain at +0, its caller's saved LR at back - 8).
+std::string GuestChain(uint8_t* base, uint32_t sp, int max_frames) {
+  std::string chain;
+  uint32_t frame = sp;
+  for (int i = 0; i < max_frames && frame >= 0x40000000u && frame < 0x80000000u; ++i) {
+    const uint32_t back = REX_LOAD_U32(frame);
+    if (back <= frame || back - sp > 0x100000u || !(back & 0xFFFFu)) break;
+    chain += fmt::format(" {:08X}", REX_LOAD_U32(back - 8));
+    frame = back;
+  }
+  return chain;
+}
+
 uint32_t CallGuest(PPCContext& ctx, uint8_t* base, void (*fn)(PPCContext&, uint8_t*),
                    std::initializer_list<uint32_t> regs, std::initializer_list<uint32_t> stack = {}) {
   PPCContext saved = ctx;
@@ -231,10 +248,12 @@ struct PcMenu {
   uint32_t self = 0;
   uint32_t page = 0;  // the input listener on top when PC SETTINGS opened (the menu's page)
   std::vector<graw::SettingRow> rows;
+  uint32_t generation = 0;  // graw::SettingsGeneration() the rows were drawn at (a key capture ends: redraw)
   uint32_t texts = 0;  // guest scratch for row texts (copied by the game) and the info text
 };
 PcMenu g_pc;
 uint32_t g_swallow_up = 0;  // a key whose down a PC page took: its up is not passed on (the pause menu closes on B up)
+uint64_t g_down_seen = 0;  // keys (codes < 64) whose down came to the listeners
 uint32_t g_top_listener = 0;  // the top input listener of the last key down (the list accepts on the key's up)
 constexpr uint32_t kTextMainMenu = 0x05700369;  // "MAIN MENU" (the menu's init: text by id, then FN_TITLE)
 constexpr uint32_t kKeyLeft = 0x25, kKeyRight = 0x27, kKeyB = 0x30, kKeyX = 0x31;  // A 0x2F (as YETI's ids)
@@ -303,6 +322,7 @@ void ShowPcRows(PPCContext& ctx, uint8_t* base, int focus) {
   int count = CategoryCount() + 2;
   if (g_pc.mode == PcMode::kCategory) {
     g_pc.rows = graw::SettingRows(g_pc.category);
+    g_pc.generation = graw::SettingsGeneration();
     count = int(g_pc.rows.size());
   }
   for (int i = 0; i < count; ++i) {
@@ -329,11 +349,19 @@ std::u16string PcHelp(int row) {
   }
   if (row < 0 || row >= int(g_pc.rows.size())) return u"";
   const auto& r = g_pc.rows[row];
-  return ForGame(r.help + (r.locked ? "  (Shown only: change keys in graw.user.toml for now.)"
-                                    : "  Left / right: change, X: apply."));
+  return ForGame(r.help + (r.locked ? "" : r.key ? "  X: apply." : "  Left / right: change, X: apply."));
 }
 
 void RebuildPauseMenu(PPCContext& ctx, uint8_t* base, uint32_t self);  // (multiplayer, below)
+
+// The front end's button bar for the main menu as it stands (stock, or with B Back on PC pages).
+void PcBar(PPCContext& ctx, uint8_t* base, uint32_t self) {
+#if !defined(GRAW_PC_MENU_MP)
+  CallGuest(ctx, base, sub_82170BC8, {self});
+#else
+  (void)ctx, (void)base, (void)self;
+#endif
+}
 
 void LeavePcMenu(PPCContext& ctx, uint8_t* base) {
   g_pc.mode = PcMode::kNone;
@@ -348,6 +376,7 @@ void LeavePcMenu(PPCContext& ctx, uint8_t* base) {
   CallGuest(ctx, base, FN_ROWS, {g_pc.self});  // the stock rows and ours (hook below)
   SetPcTitle(ctx, base, u"");
   CallGuest(ctx, base, FN_FOCUS, {list, uint32_t(kRowPcSettings), 1, 1});
+  PcBar(ctx, base, g_pc.self);  // the menu's own bar again (A Accept)
   REXLOG_INFO("[graw] PC SETTINGS: back to the main menu");
 }
 
@@ -358,7 +387,10 @@ void EnterPcMenu(PPCContext& ctx, uint8_t* base, uint32_t self, bool pause) {
   g_pc.mode = PcMode::kCategories;
   graw::BeginSettings();  // changes wait for Apply
   ShowPcRows(ctx, base, 0);
-  if (!pause) CallGuest(ctx, base, FN_DESC, {self});
+  if (!pause) {
+    CallGuest(ctx, base, FN_DESC, {self});
+    PcBar(ctx, base, self);  // B Back joins A Accept (hook below)
+  }
 }
 
 // The questions. Apply: "Apply these settings?" and what still needs a restart.
@@ -385,6 +417,17 @@ void StepPcRow(PPCContext& ctx, uint8_t* base, int row, int delta) {
   CallGuest(ctx, base, FN_ROW_TEXT, {PcList(base), uint32_t(row), 0, GuestChars(base, 0, PcRowText(row))});
 }
 
+// The rows' texts again, in place (a key row now waiting, or its new key).
+void RedrawPcRows(PPCContext& ctx, uint8_t* base) {
+  g_pc.generation = graw::SettingsGeneration();
+  if (g_pc.mode != PcMode::kCategory) return;
+  g_pc.rows = graw::SettingRows(g_pc.category);
+  const uint32_t list = PcList(base);
+  for (int i = 0; i < int(g_pc.rows.size()); ++i) {
+    CallGuest(ctx, base, FN_ROW_TEXT, {list, uint32_t(i), 0, GuestChars(base, 0, PcRowText(i))});
+  }
+}
+
 void PcAccept(PPCContext& ctx, uint8_t* base, int row) {
   if (g_pc.mode == PcMode::kCategories) {
     if (row == RowApply()) {
@@ -405,9 +448,18 @@ void PcAccept(PPCContext& ctx, uint8_t* base, int row) {
     g_pc.category = row;
     REXLOG_INFO("[graw] PC SETTINGS: {}", graw::SettingCategories()[row]);
     ShowPcRows(ctx, base, 0);
+  } else if (row >= 0 && row < int(g_pc.rows.size()) && g_pc.rows[row].key) {
+    if (graw::BeginKeyCapture(g_pc.category, row)) RedrawPcRows(ctx, base);
   } else {
     StepPcRow(ctx, base, row, +1);
   }
+  if (!g_pc.pause) CallGuest(ctx, base, FN_DESC, {g_pc.self});
+}
+
+// Once a frame (after the input's update) and at each key event: a key capture that ended redraws the rows.
+void PcTick(PPCContext& ctx, uint8_t* base) {
+  if (g_pc.mode != PcMode::kCategory || graw::SettingsGeneration() == g_pc.generation) return;
+  RedrawPcRows(ctx, base);
   if (!g_pc.pause) CallGuest(ctx, base, FN_DESC, {g_pc.self});
 }
 }  // namespace
@@ -489,10 +541,21 @@ REX_HOOK_RAW(FN_KEY_DOWN) {
   const uint32_t first = REX_LOAD_U32(input + 0x30), last = REX_LOAD_U32(input + 0x34);
   const uint32_t top = last > first ? REX_LOAD_U32(last - 4) : 0;
   if (REXCVAR_GET(graw_log_menu_rows)) {
-    REXLOG_INFO("[graw] key down {:X}: top listener {:08X} (PC page {:08X})", key, top, g_pc.page);
+    REXLOG_INFO("[graw] key down {:X}: top listener {:08X} (PC page {:08X}) chain{}", key, top, g_pc.page,
+                GuestChain(base, ctx.r1.u32, 8));
   }
   // Ours while the page that was on top when PC SETTINGS opened still is (a popup or the match: not).
   const bool ours = g_pc.mode != PcMode::kNone && top && top == g_pc.page;
+  if (ours) PcTick(ctx, base);
+  if (key < 64) g_down_seen |= 1ull << key;
+  // A controller button while a key row waits for its key: the wait ends (the key stays), the button is taken.
+  if (ours && graw::KeyCaptureWaiting()) {
+    graw::CancelKeyCaptureNow();
+    RedrawPcRows(ctx, base);
+    g_swallow_up = key;
+    ctx.r3.u64 = 1;
+    return;
+  }
   if (REXCVAR_GET(graw_log_menu_rows) && ours) REXLOG_INFO("[graw] PC SETTINGS: key {:X}", key);
   if (!ours || (key != kKeyB && key != kKeyLeft && key != kKeyRight && key != kKeyX)) {
     g_top_listener = top;
@@ -521,10 +584,29 @@ REX_HOOK_RAW(FN_KEY_DOWN) {
 }
 
 // Key ups (method +24): the up of a key a PC page took goes nowhere.
+// The up of a key whose down the game didn't get (the key a capture took, e.g. Return, which also means A:
+// the list accepts on A's up) goes nowhere either.
+// The input pump, each frame (sub_82132C90 front end / sub_82136178 multiplayer: a loop over the frame's pad
+// event records, 0x14 bytes each, -> sub_82132970 -> ... -> sub_8211E178, the key down / up handler -> the
+// listeners; call chains of runs key1 / mkey1): PC pages redraw after a key capture.
+REX_HOOK_RAW(FN_INPUT_UPDATE) {
+  IMP_INPUT_UPDATE(ctx, base);
+  static uint32_t calls = 0;
+  if (REXCVAR_GET(graw_log_menu_rows) && ++calls % 600 == 0) REXLOG_INFO("[graw] input pump: {} calls", calls);
+  if (g_pc.mode == PcMode::kCategory) {
+    const uint64_t r3 = ctx.r3.u64;
+    PcTick(ctx, base);
+    ctx.r3.u64 = r3;
+  }
+}
+
 REX_HOOK_RAW(FN_KEY_UP) {
   const uint32_t key = REX_LOAD_U32(ctx.r4.u32);
-  if (g_swallow_up && key == g_swallow_up) {
-    g_swallow_up = 0;
+  if (g_pc.mode != PcMode::kNone) PcTick(ctx, base);
+  const bool seen = key < 64 && (g_down_seen >> key & 1);
+  if (key < 64) g_down_seen &= ~(1ull << key);
+  if ((g_swallow_up && key == g_swallow_up) || (g_pc.mode != PcMode::kNone && key < 64 && !seen)) {
+    if (key == g_swallow_up) g_swallow_up = 0;
     ctx.r3.u64 = 1;
     return;
   }
@@ -546,6 +628,18 @@ REX_HOOK_RAW(FN_ACTION) {
 namespace {
 void RebuildPauseMenu(PPCContext&, uint8_t*, uint32_t) {}  // (no pause menu in the front end)
 }  // namespace
+
+// The main menu's button bar (sub_82170BC8(menu), also run by the game when the menu comes back on top):
+// bar *(0x8281A080), area *(menu+0x20): clear sub_82175670(bar, area, 0, 1) + sub_82175658(bar, area, 0, 0, 1),
+// then sub_82175720(bar, area, slot, text, 1, 1): slot 1 A "Accept" (0x057001A3). On PC pages B "Back"
+// (slot 0, text 0x057001A5, as the game's own pages: 20 calls) is added.
+REX_HOOK_RAW(sub_82170BC8) {
+  const uint32_t self = ctx.r3.u32;
+  __imp__sub_82170BC8(ctx, base);
+  if (g_pc.mode == PcMode::kNone || g_pc.pause || self != g_pc.self) return;
+  CallGuest(ctx, base, sub_82175720, {REX_LOAD_U32(0x8281A080), REX_LOAD_U32(self + 0x20), 0, 0x057001A5, 0, 1});
+}
+
 #endif
 
 // An answer to one of PC SETTINGS' questions (ACCEPT: yes).

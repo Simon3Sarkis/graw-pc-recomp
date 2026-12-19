@@ -1,0 +1,69 @@
+# Multiplayer match pause menu: key bindings changeable on the PC SETTINGS pages (NOTES 45). PC Settings;
+# DOWN x4, A: Controls; DOWN x15 (a key row); A: "Press a key (Esc: keep)"; key T: T first (*, held); X,
+# ACCEPT: applied. A, Escape: kept. A, controller B: the wait ends. B, B: the pause rows; START: the match.
+0      log multiplayer start
+6000   press DOWN 120
++800   log pressing A on Local Play
++0     press A 150
++4000  press A 150
++2500  press A 150
++4000  log pressing START in the lobby
++0     press START 150
+40000  log pressing START to pause
++0     press START 150
++2500  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1200  log pressing A on PC Settings
++0     press A 150
++2000  snap p01_categories
++0     log DOWN x4, A: Controls
++0     press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  press A 150
++1500  log DOWN x15 to a key row
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++1500  snap m01_key_row
++0     log A: press a key
++0     press A 150
++1500  snap m02_press_a_key
++0     log key T
++0     key T 120
++1500  snap m03_new_key_held
++0     log X: Apply Settings?
++0     press X 150
++2000  snap m04_apply_question
++0     log A: ACCEPT
++0     press A 150
++2500  snap m05_applied
++0     log A, Escape: kept
++0     press A 150
++1500  key Escape 120
++1500  snap m06_escape_kept
++0     log A, controller B: the wait ends
++0     press A 150
++1500  press B 150
++1500  snap m07_cancelled
++0     log B, B: the pause rows
++0     press B 150
++1500  press B 150
++2000  snap m08_pause
++0     press START 150
++3000  snap m09_match
++500   quit

@@ -1,0 +1,65 @@
+# Campaign (Training): key bindings changeable on the Options page as PC SETTINGS (NOTES 45). Pause > PC
+# settings; DOWN x4, A: Controls; DOWN x15 (the list scrolls; a key row); A: "Press a key (Esc: keep)"; key T:
+# T first (*, held); X: the question, UP, A: Yes. A, Escape: kept. A, controller B: the wait ends (B also
+# goes back to the categories). B: the pause menu.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+42000  press START 150
++2500  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  log A on PC settings
++0     press A 150
++2500  log DOWN x4, A: Controls
++0     press DOWN 120
++700   press DOWN 120
++700   press DOWN 120
++700   press DOWN 120
++1000  press A 150
++1500  log DOWN x15 to a key row
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++1500  snap q01_key_row
++0     log A: press a key
++0     press A 150
++1500  snap q02_press_a_key
++0     log key T
++0     key T 120
++1500  snap q03_new_key_held
++0     log X: the question; UP, A: Yes
++0     press X 150
++2000  snap q04_question
++0     press UP 120
++1000  press A 150
++2500  snap q05_applied
++0     log A, Escape: kept
++0     press A 150
++1500  key Escape 120
++1500  snap q06_escape_kept
++0     log A, controller B: the wait ends
++0     press A 150
++1500  press B 150
++2500  snap q07_cancelled
++0     log B: the pause menu
++0     press B 150
++2500  snap q08_pause
++500   quit

@@ -6,6 +6,7 @@
 // (cvars), held the same way. Any thread; the model is used on the UI thread.
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <string>
@@ -27,7 +28,8 @@ struct SettingRow {
   std::string label;
   std::string value;  // the choice shown (the pending one while held)
   std::string help;
-  bool locked = false;   // shown, not changeable here (key bindings)
+  bool locked = false;   // shown, not changeable here
+  bool key = false;      // a key binding: A asks for the new key (BeginKeyCapture)
   bool changed = false;  // differs from what is applied (not applied yet)
   bool restart = false;  // takes effect the next time the game starts
 };
@@ -56,6 +58,16 @@ void RestoreDefaultSettings();
 std::string PendingRestartText();
 // The same, short: "Restart needed: Internal resolution." ("" if none).
 std::string PendingRestartShort();
+
+// Key binding rows: A on one waits for the next key, mouse button or wheel notch on the game window (the SDK's
+// CaptureNextKey; the game doesn't see it). It becomes the action's first key, its other keys stay; Escape keeps
+// the old one. Held until Apply like every change. While waiting the row reads "Press a key (Esc: keep)".
+// The page redraws when SettingsGeneration() changes (it counts finished captures). False if not a key row.
+bool BeginKeyCapture(int category, int row);
+bool KeyCaptureWaiting();
+// Ends a waiting capture (the page closed, or a controller button pressed meanwhile).
+void CancelKeyCaptureNow();
+uint32_t SettingsGeneration();
 
 // Test switch graw_settings_overlay (off): PC settings opens the SDK's settings overlay instead of the game's
 // own pages. Never for players.

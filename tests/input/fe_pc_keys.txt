@@ -1,0 +1,62 @@
+# Front end: key bindings changeable on the PC SETTINGS pages, and B Back on the button bar (NOTES 45).
+# PC Settings: the categories with "B Back A Accept"; Controls, DOWN x15 (a key row: Move back or Move forward);
+# A: "Press a key (Esc: keep)"; key T: the row shows T first (*, held); X, ACCEPT: applied. A, Escape: kept.
+# A, controller B: the wait ends, the page stays. B, B: the main menu with its own bar (A Accept only).
+0      log boot
+18000  log pressing START until the main menu (Campaign highlight at 450,175)
++0     pressuntil START 2500 450 175 59 41 10 24 40000
++2000  press DOWN 120
++1200  press DOWN 120
++1200  press DOWN 120
++1500  log A on PC Settings
++0     press A 120
++2000  snap k01_categories_bar
++0     log DOWN x4, A: Controls
++0     press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++1000  press A 120
++1500  log DOWN x15 to a key row
++0     press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++600   press DOWN 120
++1500  snap k02_key_row
++0     log A: press a key
++0     press A 120
++1500  snap k03_press_a_key
++0     log key T
++0     key T 120
++1500  snap k04_new_key_held
++0     log X: Apply Settings?
++0     press X 120
++2000  snap k05_apply_question
++0     log A: ACCEPT
++0     press A 120
++2000  snap k06_applied
++0     log A, Escape: kept
++0     press A 120
++1500  key Escape 120
++1500  snap k07_escape_kept
++0     log A, controller B: the wait ends
++0     press A 120
++1500  press B 120
++1500  snap k08_cancelled_still_controls
++0     log B, B: the main menu
++0     press B 120
++1500  snap k09_categories
++0     press B 120
++2000  snap k10_main_menu_bar
++500   quit

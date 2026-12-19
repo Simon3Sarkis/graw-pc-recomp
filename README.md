@@ -31,7 +31,8 @@ Paris, 2006) into native Windows programs, built with a fork of the
 - PC SETTINGS and EXIT GAME are in the main menu and in the campaign and multiplayer pause menus. The
   settings pages are the game's own menu pages. Changes wait for Apply (X, or Apply changes), the game asks
   before leaving with changes (No puts the old settings back), and Restore defaults asks first. Settings that
-  only take effect at the next start are named in the question.
+  only take effect at the next start are named in the question. Keys are changed on the Controls page (A,
+  then the new key; Escape keeps the old one).
 - A first start installs the game from your disc, prepares shaders and makes shortcuts.
 - Keyboard and mouse work, with keys after GRAW PC's ([docs/CONTROLS.md](docs/CONTROLS.md)), and the game
   switches between them and a controller by itself. Next: the mouse straight into the camera, and the mouse
