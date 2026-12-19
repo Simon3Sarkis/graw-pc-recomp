@@ -1,0 +1,38 @@
+# Campaign mouse camera (NOTES 51): Training in play; how the right stick turns the camera (graw_log_look logs
+# yaw and pitch every frame): held at 0.15 .. 1 for 1.2 s each, left and right, then up and down.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+36000  snap sc_play
++0     set graw_log_look true
++500   log stick 0.15
++0     stick R 0.15 0 1200
++1700  log stick 0.3
++0     stick R 0.3 0 1200
++1700  log stick 0.5
++0     stick R 0.5 0 1200
++1700  log stick 0.7
++0     stick R 0.7 0 1200
++1700  log stick 0.85
++0     stick R 0.85 0 1200
++1700  log stick 1
++0     stick R 1 0 1200
++1700  log stick -1
++0     stick R -1 0 1200
++1700  log stick -0.5
++0     stick R -0.5 0 1200
++1700  log stick tap 1 for 100 ms
++0     stick R 1 0 100
++1000  log stick up 0.5
++0     stick R 0 0.5 600
++1500  log stick down 0.5
++0     stick R 0 -0.5 600
++1500  log stick up 1
++0     stick R 0 1 400
++1500  log stick down 1
++0     stick R 0 -1 400
++1500  set graw_log_look false
++300   quit

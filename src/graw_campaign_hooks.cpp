@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -1133,8 +1134,22 @@ static int64_t NowMs() {
       .count();
 }
 
+REXCVAR_DEFINE_BOOL(graw_log_look, false, "GRAW/Debug",
+                    "Campaign: log the camera's yaw and pitch (from the sound listener's front vector) every frame, to "
+                    "measure how the right stick turns it (mouse camera research, NOTES 51)");
+
 REX_HOOK_RAW(sub_8239E908) {
   ApplyCameraAspectTest(base);
+  if (REXCVAR_GET(graw_log_look)) {
+    auto f = [base](uint32_t a) {
+      const uint32_t bits = rex::memory::load_and_swap<uint32_t>(base + a);
+      float v;
+      std::memcpy(&v, &bits, 4);
+      return double(v);
+    };
+    REXLOG_INFO("[graw] look {} yaw {:.5f} pitch {:.5f}", NowMs(), std::atan2(f(0x826514A4), f(0x826514A0)),
+                std::asin(std::clamp(f(0x826514A8), -1.0, 1.0)));
+  }
   if (ctx.r4.u32) g_listener_matrix.store(ctx.r4.u32);
   g_listener_ms.store(NowMs());
   if (REXCVAR_GET(graw_log_camera) && ctx.r4.u32) {
