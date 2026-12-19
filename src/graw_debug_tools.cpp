@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <cstdint>
 #include <string>
@@ -137,15 +138,109 @@ void FindFloats(std::string_view args) {
 REXCVAR_DEFINE_COMMAND_ARGS(graw_find_floats, FindFloats, "GRAW/Debug",
                             "Find guest floats near a, with b within the window: <a>[,<b>[,<window bytes>]]");
 
+// graw_arm_pitch_watch [n]: the campaign camera's pitch angle for the mouse camera (NOTES 49). The sound listener's
+// copy at 0x826514A8 holds the front vector's height (the sine of the pitch, by the listener reading, NOTES 49); the angle
+// itself is the heap float equal to asin of it (as GRAW 2 found its own, its NOTES 33). After a look up
+// or down of 10 degrees or more, this finds those floats (0x40000000-0x80000000), logs them, and writes the n-th
+// (default 0) as "ADDR:4" into the SDK's debug_watch_guest_file, which moves the write watch there. Test only.
+namespace {
+void ArmPitchWatch(std::string_view args) {
+  auto* runtime = rex::Runtime::instance();
+  if (!runtime) return;
+  uint8_t* base = runtime->virtual_membase();
+  auto read = [&](uint64_t addr) {
+    const uint8_t* p = base + addr;
+    const uint32_t bits = uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3];
+    float f;
+    std::memcpy(&f, &bits, 4);
+    return double(f);
+  };
+  const double sine = read(0x826514A8);
+  const double angle = std::asin(std::clamp(sine, -1.0, 1.0));
+  // "find": remember every candidate (up to 4096), arm nothing. "track": keep the remembered ones that moved to
+  // the new angle (after another look) and arm the first. A number n: candidates now, arm the n-th.
+  static std::vector<std::pair<uint32_t, double>> remembered;  // address, scale (angle * scale = the float)
+  const bool find_only = args == "find", track = args == "track";
+  const int pick = args.empty() || find_only || track ? 0 : std::atoi(std::string(args).c_str());
+  if (std::abs(angle) < 0.15) {
+    REXLOG_INFO("[graw] pitch watch: listener height {:.4f} too small to tell the angle from its sine", sine);
+    return;
+  }
+  std::vector<uint32_t> found;
+  const size_t cap = find_only ? 4096 : 24;
+  // The float may be the angle, its negative, or either in degrees.
+  static const double kScales[4] = {1.0, -1.0, 57.29577951308232, -57.29577951308232};
+  std::vector<double> scales;
+  if (track) {
+    for (auto [a, k] : remembered)
+      if (std::abs(read(a) - angle * k) < 3e-4 * std::abs(k)) found.push_back(a), scales.push_back(k);
+    REXLOG_INFO("[graw] pitch watch: {} of {} remembered followed the look", found.size(), remembered.size());
+  }
+  for (uint64_t r = 0x40000000ull; !track && r < 0x80000000ull && found.size() < cap;) {
+    MEMORY_BASIC_INFORMATION mbi{};
+    if (!VirtualQuery(base + r, &mbi, sizeof(mbi))) break;
+    const uint64_t start = uint64_t(static_cast<uint8_t*>(mbi.BaseAddress) - base);
+    const uint64_t end = std::min<uint64_t>(start + mbi.RegionSize, 0x80000000ull);
+    r = end;
+    if (mbi.State != MEM_COMMIT || (mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD))) continue;
+    for (uint64_t o = std::max<uint64_t>(start, 0x40000000ull); o + 4 <= end && found.size() < cap; o += 4) {
+      const double v = read(o);
+      if (v != v) continue;
+      for (double k : kScales) {
+        if (std::abs(v - angle * k) < 3e-4 * std::abs(k) && std::abs(std::abs(v) - std::abs(sine)) > 1e-3) {
+          found.push_back(uint32_t(o));
+          scales.push_back(k);
+          break;
+        }
+      }
+    }
+  }
+  REXLOG_INFO("[graw] pitch watch: listener height {:.4f}, angle {:.4f}: {} candidates", sine, angle, found.size());
+  if (find_only) {
+    remembered.clear();
+    for (size_t k = 0; k < found.size(); ++k) remembered.emplace_back(found[k], scales[k]);
+    return;
+  }
+  for (size_t k = 0; k < found.size() && k < 24; ++k) {
+    const uint32_t a = found[k];
+    std::string around;
+    for (int d = -16; d <= 16; d += 4) around += fmt::format(" {:.4g}", read(a + d));
+    REXLOG_INFO("[graw]   {:08X} (angle x {:.4g}): [-16..+16]{}", a, scales[k], around);
+  }
+  const std::string file = rex::cvar::Query<std::string>("debug_watch_guest_file");
+  if (found.empty() || file.empty() || pick < 0 || pick >= int(found.size())) return;
+  if (FILE* f = std::fopen(file.c_str(), "wb")) {
+    const std::string text = fmt::format("{:08X}:4", found[size_t(pick)]);
+    std::fwrite(text.data(), 1, text.size(), f);
+    std::fclose(f);
+    REXLOG_INFO("[graw] pitch watch: armed {} via {}", text, file);
+  }
+}
+}  // namespace
+REXCVAR_DEFINE_COMMAND_ARGS(graw_arm_pitch_watch, ArmPitchWatch, "GRAW/Debug",
+                            "Campaign: find the camera's pitch angle and move the SDK's write watch onto it: [n]");
+
 // graw_peek <hex address>,<hex length>: logs guest virtual memory as hex words with text (test only).
 namespace {
 void Peek(std::string_view args) {
   auto* runtime = rex::Runtime::instance();
   const size_t comma = args.find(',');
   if (!runtime || comma == std::string_view::npos) return;
-  const uint32_t address = uint32_t(std::stoul(std::string(args.substr(0, comma)), nullptr, 16)) & ~3u;
-  const uint32_t length = std::min<uint32_t>(uint32_t(std::stoul(std::string(args.substr(comma + 1)), nullptr, 16)), 0x2000);
   uint8_t* base = runtime->virtual_membase();
+  // "*P+O": the pointer stored at P, plus O (both hex).
+  std::string where(args.substr(0, comma));
+  uint32_t address = 0;
+  if (!where.empty() && where[0] == '*') {
+    const size_t plus = where.find('+');
+    const uint32_t p = uint32_t(std::stoul(where.substr(1, plus - 1), nullptr, 16));
+    const uint8_t* q = base + p;
+    const uint32_t ptr = uint32_t(q[0]) << 24 | uint32_t(q[1]) << 16 | uint32_t(q[2]) << 8 | q[3];
+    address = (ptr + (plus == std::string::npos ? 0 : uint32_t(std::stoul(where.substr(plus + 1), nullptr, 16)))) & ~3u;
+    REXLOG_INFO("[peek] *{:08X} = {:08X}", p, ptr);
+  } else {
+    address = uint32_t(std::stoul(where, nullptr, 16)) & ~3u;
+  }
+  const uint32_t length = std::min<uint32_t>(uint32_t(std::stoul(std::string(args.substr(comma + 1)), nullptr, 16)), 0x2000);
   MEMORY_BASIC_INFORMATION mbi{};
   if (!VirtualQuery(base + address, &mbi, sizeof(mbi)) || mbi.State != MEM_COMMIT) {
     REXLOG_INFO("[peek] {:08X}: not mapped", address);

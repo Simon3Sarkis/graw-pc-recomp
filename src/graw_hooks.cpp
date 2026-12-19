@@ -23,6 +23,7 @@
 #include <rex/runtime.h>
 
 #include "generated/default/graw_init.h"
+#include "graw_menu_mouse.h"
 #include "graw_shader_prep.h"
 
 REXCVAR_DEFINE_BOOL(graw_log_shader_compile, false, "GRAW/Debug",
@@ -236,3 +237,6 @@ REX_HOOK_RAW(sub_82171900) {
     for (uint32_t i = 0; i < 48; ++i) methods += fmt::format(" {:08X}", REX_LOAD_U32(vt + i * 4));
   REXLOG_INFO("[graw] main menu {:08X}: list L_MainMenu {:08X} vt {:08X}:{}", self, list, vt, methods);
 }
+
+// The menu mouse (graw_menu_mouse.cpp): the front end is always its menus.
+bool graw::MenuShown() { return true; }

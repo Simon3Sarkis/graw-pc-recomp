@@ -1,0 +1,29 @@
+# Front end (NOTES 51): keyboard prompts on the button bar and the mouse in the menus.
+# Pad to the main menu: the bar's own A picture. Keys Down x3 + Enter: PC Settings, whose bar shows
+# "[Backspace] Back  [Enter] Accept" with no pad pictures. Right click: back to the main menu (B). Wheel down:
+# Exit Game; left click: its popup. Controller B, UP, A: PC Settings again, with the pad pictures.
+0      log boot
+18000  log pressing START until the main menu (Campaign highlight at 450,175)
++0     pressuntil START 2500 450 175 59 41 10 24 40000
++2000  snap pm_pad_menu
++500   key Down 120
++1000  key Down 120
++1000  key Down 120
++1200  log Enter on PC Settings
++0     key Return 120
++2500  snap pm_kb_pc_page
++500   log right click: back
++0     key RMB 120
++2500  snap pm_rmb_back
++500   log wheel down: Exit Game
++0     key WheelDown 60
++1500  snap pm_wheel_down
++500   log left click: Exit Game's popup
++0     key LMB 120
++2500  snap pm_lmb_popup
++500   log controller B (cancel), UP, A: PC Settings with pad pictures
++0     press B 120
++2000  press UP 120
++1200  press A 120
++2500  snap pm_pad_page
++1000  quit

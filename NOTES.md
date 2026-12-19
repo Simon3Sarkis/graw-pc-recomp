@@ -1001,3 +1001,50 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         05F85CB74EC88B34, 54BAEAB9C0C06F2E, 3D13803548922527, 19A849A4014DDF87; multiplayer 0A6D1DD7767FDF27,
         27F00887E8F880CC, C7147337F6BD3D1B, 2E357E8C521A10E3. Not tried. The HUD's 1280x720 frame and safe
         frames are at 0x8209B1C0 (campaign).
+51. **Day list (2026-12-19 from 13:05, ORDER.md "Day 2026-12-19"): stutters, mouse in menus, prompts.**
+    - **Stutters, cold runs** (`proof_cold.ps1 -Prefix day1 -Extra @('--log_hitch_ms=25')`, both run slots, frozen
+      build day1, RTX 4090): every frame over 25 ms with the CP thread's waits.
+      - Training / missions (day1_train, day1_miss): play is 60 FPS; the frames over 25 ms are at the title (shader
+        libraries made at the first frames, 38-50 ms), the mission load (no commands: the game loading, 25-56 ms
+        frames; and 2-3 libraries built on the GPU thread at the load's end: 82-153 ms, one 7F-mask library of
+        273 ms in day1_miss on the load) and a few in play: 34, 33.5, 33.7, 49.6, 26, 29.5 ms over 38 s of
+        walking. Those play frames are not waits (wait_reg_mem ~14 ms, as normal frames' 7), so the CP thread was
+        busy: the SDK's [hitch] line now splits that time (draws with their texture and pipeline time, copies;
+        SDK f5d88f89) for the next run.
+      - Front end (day1_fe): the start's shader prep takes 25.7 s and the main menu comes at ~26 s, before it is
+        done: "A draw needed shader 0068332D8812026A before the background reached it", a 201 ms frame as the menu
+        comes in (and 340 ms at the first frame of the boot logos).
+      - Multiplayer (day1_mp, masks "1" + stored): worse than cold4_mp: at the map's first frame 4 more libraries
+        (B5932EFE1579C399, 60E4A9CEFC76DE1B, 1DA0E82A5033F289 x2: the map's game-made shaders, mask F) were built on
+        the GPU thread, one frame of 1415 ms, and a 328 ms one at START + 17 s. cold4 had only the 0DB7ADE1 one
+        (365 ms): the background reached the others first there. A race, not the list; sent to the SDK shader
+        session (prepare first what a screen is about to use). Testing "1,F" next (day2f).
+    - **Mouse in the menus** (`src/graw_menu_mouse.cpp`, switch `graw_menu_mouse`, on; GRAW 2's design through the
+      SDK's keyboard-driver hooks, picked from Top Spin 3: 3a523a1f HoldButtons / TakeKey / KeyDown, 476f03ca
+      KeyboardLastUsed): while a menu is up the cursor is free, LMB = A, RMB = B, the wheel = D-pad up / down,
+      and LMB / RMB / the wheel give none of their play buttons. Esc stays START. Per program `graw::MenuShown()`:
+      the front end always; the campaign while paused; multiplayer none yet.
+      - **Campaign pause flag:** byte +0x146 of the game object *(0x828F179C): the native sub_820FCDD0 sets it as it
+        starts a pause, sub_820E52F8 / sub_820E5320 act only while it is set, the menus' tick sub_821D68D8 skips
+        the play-only updates while it is. pwatch1 (peeks): 0 in play (word +0x144 = 000000AB), 1 in the pause
+        menu (000100AB), 0 after B. In the menus before a mission (New game, difficulty) it is 0 (another object
+        then, word 00000005): those menus get no mouse yet.
+      - Multiplayer: the Start Menu and lobby are Red Storm menus; the list's key handler runs on presses only, the
+        input pump `sub_82132C90` hands out pad events (not followed). No signal yet, so the mouse stays as in play.
+    - **Keyboard prompts, front end and multiplayer** (graw_pc_menu.cpp, the SDK's `input_prompts`: auto after a
+      key or the mouse, or keyboard): the button bar `sub_821754D0` (front end) / `sub_82177790` (multiplayer)
+      sets slot n's text in "A_navbar" (B_text, A_text, X_text, Y_text, R_text, TL_text, TR_text) and shows its
+      picture (B_image ...) when the text is not empty (bit 7 of the picture's byte +24). With keyboard prompts
+      the text gets the bound key in front, "[Enter] Accept", "[Backspace] Back" (menu keys of keybind_a / _b,
+      else the first; names by the SDK's KeyLabel), and the picture is hidden. The bar is set as a page opens, so
+      a change of device shows from the next page. The campaign's bars come from its MAGMA pages (no named
+      objects in the program): not done.
+    - **Mouse camera:** `graw_arm_pitch_watch` (test command): floats in the heap equal to asin of the listener's
+      height (the camera's pitch angle; GRAW 2's NOTES 33 way). pwatch1: 24 candidates after one look up, the
+      first armed (4096194C) was not the angle (a vector array; -0.3333 there, the pitch's limit is about -1/3);
+      no writes logged. Now `find` after a look up and `track` after a look down keep only the floats that
+      followed (pwatch2). pwatch1's watch-file path had spaces and was cut at the first (a 10-byte file F:\Xbox
+      was written; delete it); test paths without spaces now.
+    - Font: GRAW's disc has no TrueType file (GRAW 2's media\Ike.ttf has no match here); IKE01b exists only as
+      the packed glyphs in magma.glb / Yeti.big (records "41 <char>" or "9E <char>", a few bytes each: a packed
+      stream). Decoding needs the MAGMA font reader; not started.

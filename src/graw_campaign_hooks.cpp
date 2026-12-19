@@ -25,6 +25,7 @@
 #include "campaign/generated/default/grawsp_init.h"
 #include "graw_pc_menu.h"
 #include "graw_settings.h"
+#include "graw_menu_mouse.h"
 #include "graw_shader_prep.h"
 
 REXCVAR_DEFINE_BOOL(graw_log_save_flow, false, "GRAW/Debug",
@@ -1086,8 +1087,33 @@ void ApplyCameraAspectTest(uint8_t* base) {
 }
 
 // sub_8239E908(device, matrix r4): 3x3 rows at +0 / +12 / +24, position at +36 -> the listener.
+namespace {
+std::atomic<uint32_t> g_listener_matrix{0};  // the last matrix handed to the sound listener
+// graw_arm_camera_watch [offset]: the SDK's write watch onto the matrix the game hands the sound listener
+// (+offset, hex; default 0x20, the front vector's height: NOTES 49), through debug_watch_guest_file: the code
+// that writes the camera's matrix each frame (test only).
+void ArmCameraWatch(std::string_view args) {
+  const uint32_t matrix = g_listener_matrix.load();
+  const uint32_t offset = args.empty() ? 0x20u : uint32_t(std::stoul(std::string(args), nullptr, 16));
+  const std::string file = rex::cvar::Query<std::string>("debug_watch_guest_file");
+  if (!matrix || file.empty()) {
+    REXLOG_INFO("[graw] camera watch: no matrix seen yet or no watch file");
+    return;
+  }
+  if (FILE* f = std::fopen(file.c_str(), "wb")) {
+    const std::string text = fmt::format("{:08X}:4", matrix + offset);
+    std::fwrite(text.data(), 1, text.size(), f);
+    std::fclose(f);
+    REXLOG_INFO("[graw] camera watch: armed {} (listener matrix {:08X} + {:X})", text, matrix, offset);
+  }
+}
+}  // namespace
+REXCVAR_DEFINE_COMMAND_ARGS(graw_arm_camera_watch, ArmCameraWatch, "GRAW/Debug",
+                            "Campaign: the SDK's write watch onto the sound listener's camera matrix: [hex offset]");
+
 REX_HOOK_RAW(sub_8239E908) {
   ApplyCameraAspectTest(base);
+  if (ctx.r4.u32) g_listener_matrix.store(ctx.r4.u32);
   if (REXCVAR_GET(graw_log_camera) && ctx.r4.u32) {
     static std::atomic<int> calls{0};
     const int n = calls.fetch_add(1);
@@ -1119,4 +1145,18 @@ REX_HOOK_RAW(sub_8225F060) {
     CameraLogOnce("aspect-reader-8225F060", base, uint32_t(ctx.lr), ctx.r1.u32);
   }
   __imp__sub_8225F060(ctx, base);
+}
+
+// The menu mouse (graw_menu_mouse.cpp): the game object's "paused" byte, *(0x828F179C) + 0x146: the script native
+// sub_820FCDD0 sets it as it starts a pause (the list at +0x184), sub_820E52F8 / sub_820E5320 act only while it is
+// set, and the menus' tick sub_821D68D8 skips the play-only updates while it is. Run pwatch1 checks it in play,
+// in the pause menu and in the menus before a mission (NOTES 51).
+bool graw::MenuShown() {
+  auto* runtime = rex::Runtime::instance();
+  if (!runtime) return false;
+  const uint8_t* base = runtime->virtual_membase();
+  const uint8_t* p = base + 0x828F179C;
+  const uint32_t game = uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3];
+  if (game < 0x40000000u || game >= 0xA0000000u) return false;
+  return base[game + 0x146] != 0;
 }

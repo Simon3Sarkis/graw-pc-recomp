@@ -13,6 +13,7 @@
 #include <rex/memory/utils.h>
 
 #include "mp/generated/default/grawmp_init.h"
+#include "graw_menu_mouse.h"
 #include "graw_shader_prep.h"
 
 // sub_82210B18: the XDK's shader constant table reader, the same code as the front end's sub_82227178,
@@ -68,3 +69,7 @@ REX_HOOK_RAW(sub_823464B8) {
                 aspect, aspect * k, ortho ? " (orthographic)" : "");
   }
 }
+
+// The menu mouse (graw_menu_mouse.cpp): no signal for the multiplayer program's menus yet (its lobby and Start
+// Menu are another engine's; NOTES 51), so the mouse stays as in play there.
+bool graw::MenuShown() { return false; }

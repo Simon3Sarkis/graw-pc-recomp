@@ -39,6 +39,7 @@
 #include "graw_icon.h"
 #include "graw_install.h"
 #include "graw_launcher.h"
+#include "graw_menu_mouse.h"
 #include "graw_pc_menu.h"
 #include "graw_settings.h"
 #include "graw_shader_prep.h"
@@ -124,6 +125,7 @@ class GrawApp : public rex::ReXApp {
     graw::LogDisplayDefaults();
     auto* w = window();
     if (!w) return;
+    graw::StartMenuMouse();  // the mouse in the game's menus (graw_menu_mouse)
     // PC SETTINGS on the game's own pages (graw_settings.h): the SDK's settings model behind them (values and
     // applying only, used on the UI thread).
     rex::ui::SettingsModel::Config config;

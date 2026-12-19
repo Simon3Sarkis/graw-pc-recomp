@@ -1,0 +1,100 @@
+// graw - the mouse in the game's own menus (night list item 4; GRAW 2's graw2_menu_mouse design, through the SDK
+// keyboard driver's menu hooks as Top Spin 3's topspin3_mouse.cpp).
+//
+// Keyboard and mouse play comes from the SDK's keyboard / mouse pad (mnk_mode, keys in the config). In the game's
+// menus those binds are wrong (LMB fires, RMB aims, the wheel is the D-pad's left / right), so while a menu is up
+// (graw::MenuShown, per program):
+// - the cursor is free (the SDK's mouse look is off);
+// - LMB confirms (A), RMB goes back (B), the wheel moves up / down (the D-pad);
+// - LMB / RMB / the wheel don't also give their play buttons (they are taken from the bindings).
+// Esc stays START (the title's "press START", the pause menu's resume); Backspace is B, Enter / Space A.
+// The presses go in as pad buttons (rex::input::mnk::HoldButtons), so every menu sees them as its own.
+// Switch: graw_menu_mouse (off = the keys and mouse of mnk_mode only, as before).
+
+#include "graw_menu_mouse.h"
+
+#include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <deque>
+#include <mutex>
+#include <thread>
+
+#include <rex/cvar.h>
+#include <rex/input/input.h>
+#include <rex/input/mnk/mnk_input_driver.h>
+#include <rex/logging.h>
+
+REXCVAR_DEFINE_BOOL(graw_menu_mouse, true, "GRAW",
+                    "Keyboard / mouse play: in the game's menus the cursor is free, the left button confirms, the "
+                    "right button goes back, the wheel moves up / down (off = the keys and mouse of mnk_mode only)");
+REXCVAR_DEFINE_BOOL(graw_log_menu_mouse, false, "GRAW/Debug",
+                    "Log menu / play changes and the presses the mouse gives in the game's menus");
+REXCVAR_DECLARE(bool, mnk_mode);
+
+namespace graw {
+namespace {
+
+using Clock = std::chrono::steady_clock;
+constexpr uint16_t kDpadUp = 0x0001, kDpadDown = 0x0002, kA = 0x1000, kB = 0x2000;
+// A press lasts this long (more than two frames at 30 FPS), and rests as long before the next one, so the game
+// sees each.
+constexpr int64_t kPressMs = 80;
+const char* const kTaken[] = {"LMB", "RMB", "WheelUp", "WheelDown"};
+
+int64_t NowMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now().time_since_epoch()).count();
+}
+
+void Loop() {
+  namespace mnk = rex::input::mnk;
+  bool menu = false;
+  bool was[4] = {};
+  std::deque<uint16_t> queue;
+  uint16_t current = 0;
+  int64_t current_until = 0, rest_until = 0;
+  for (;;) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(8));
+    const int64_t now = NowMs();
+    const bool shown = REXCVAR_GET(graw_menu_mouse) && REXCVAR_GET(mnk_mode) && MenuShown();
+    if (shown != menu) {
+      menu = shown;
+      for (const char* key : kTaken) mnk::TakeKey(key, menu);
+      mnk::SetMouseLookActive(!menu);
+      queue.clear();
+      if (current) mnk::HoldButtons(0);
+      current = 0;
+      for (bool& w : was) w = false;
+      if (REXCVAR_GET(graw_log_menu_mouse)) REXLOG_INFO("[graw] menu mouse: {}", menu ? "menu (cursor free)" : "play");
+    }
+    if (current && now >= current_until) {
+      current = 0;
+      mnk::HoldButtons(0);
+      rest_until = now + kPressMs;
+    }
+    if (!menu) continue;
+    // Edges: a button or wheel notch going down gives its menu press.
+    static const uint16_t kPress[4] = {kA, kB, kDpadUp, kDpadDown};
+    for (int i = 0; i < 4; ++i) {
+      const bool down = mnk::KeyDown(kTaken[i]);
+      if (down && !was[i] && queue.size() < 4) queue.push_back(kPress[i]);
+      was[i] = down;
+    }
+    if (!current && now >= rest_until && !queue.empty()) {
+      current = queue.front();
+      queue.pop_front();
+      current_until = now + kPressMs;
+      mnk::HoldButtons(current);
+      if (REXCVAR_GET(graw_log_menu_mouse)) REXLOG_INFO("[graw] menu mouse: press {:04X}", current);
+    }
+  }
+}
+
+}  // namespace
+
+void StartMenuMouse() {
+  static std::once_flag once;
+  std::call_once(once, [] { std::thread(Loop).detach(); });
+}
+
+}  // namespace graw

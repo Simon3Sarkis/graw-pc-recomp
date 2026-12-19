@@ -1,0 +1,38 @@
+# Mouse camera (NOTES 49): Training in play; a look up, graw_arm_pitch_watch find (floats equal to the pitch
+# angle), a look down, graw_arm_pitch_watch track (those that followed; the first gets the SDK's write watch,
+# --debug_watch_guest_file=<a path without spaces>); the looks after it log the code that writes the angle. Then the pause menu, with peeks of candidate "menu shown" flags in play and in the menu.
+0      log campaign start
+7000   set graw_peek *828F179C+140,10
++1000  press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+36000  snap pw_A
++300   set graw_peek *828F179C+140,10
++0     set graw_peek *828F1834+A00,10
++500   stick R 0 1 250
++3000  snap pw_B
++300   set graw_arm_pitch_watch find
++500   stick R 0 -1 450
++3000  snap pw_B2
++300   set graw_arm_pitch_watch track
++3000  stick R 0 0.5 400
++3000  stick R 0 1 300
++3000  stick R 1 0 400
++3000  stick R 0 -1 300
++2000  log the listener's camera matrix: its writer
++0     set graw_arm_camera_watch 20
++1500  stick R 0 1 300
++2000  stick R 1 0 300
++3000  snap pw_C
++500   press START 150
++3000  snap pw_pause
++300   set graw_peek *828F179C+140,10
++0     set graw_peek *828F1834+A00,10
++1000  press B 150
++3000  set graw_peek *828F179C+140,10
++1000  quit

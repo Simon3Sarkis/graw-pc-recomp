@@ -28,6 +28,7 @@
 
 #include <rex/cvar.h>
 #include <rex/hook.h>
+#include <rex/input/active_device.h>
 #include <rex/logging.h>
 #include <rex/system/xmemory.h>
 #include <rex/runtime.h>
@@ -66,6 +67,11 @@
 #define FN_TEXT_FREE sub_820D2D58
 constexpr uint32_t kTextTable = 0x8281A038;
 constexpr uint32_t kEmptyName = 0x8200A8F4;  // "" (the row template name the game passes)
+#define FN_BAR_SLOT sub_82177790   // button bar: (bar, area, slot, text characters, primary, r8)
+#define IMP_BAR_SLOT __imp__sub_82177790
+#define FN_NAME_ID sub_822CBAE8    // (out, name) -> a name id
+#define FN_FIND_CHILD sub_822CB550 // (container, name id) -> child object
+constexpr uint32_t kNavbarName = 0x8200A8AC, kBarImageNames = 0x8200A8BC;
 #else
 #include "generated/default/graw_init.h"
 #define FN_ROWS sub_82170C50
@@ -100,6 +106,11 @@ constexpr uint32_t kEmptyName = 0x8200A8F4;  // "" (the row template name the ga
 #define FN_TEXT_FREE sub_820D48A0
 constexpr uint32_t kTextTable = 0x82819DC8;
 constexpr uint32_t kEmptyName = 0x8200A5B8;  // "" (the row template name the game passes)
+#define FN_BAR_SLOT sub_821754D0   // button bar: (bar, area, slot, text characters, primary, r8)
+#define IMP_BAR_SLOT __imp__sub_821754D0
+#define FN_NAME_ID sub_822CCD28    // (out, name) -> a name id
+#define FN_FIND_CHILD sub_822CC790 // (container, name id) -> child object
+constexpr uint32_t kNavbarName = 0x8200A8C0, kBarImageNames = 0x8200A8D0;
 #endif
 #include "graw_pc_menu.h"
 #include "graw_settings.h"
@@ -784,3 +795,66 @@ REX_HOOK_RAW(sub_82185528) {
   }
 }
 #endif
+
+// --- Keyboard prompts on the button bar (NOTES 51) -----------------------------------------------------------
+// The Red Storm menus' button bar (front end pages, the multiplayer lobby and Start Menu): FN_BAR_SLOT(bar,
+// area, slot, text, ...) sets slot n's text widget (B_text, A_text, X_text, Y_text, ... in "A_navbar") and shows
+// its picture (B_image, A_image, ...) when the text isn't empty. With keyboard prompts (the SDK's
+// input_prompts: auto after a key or the mouse, or keyboard) the text gets the bound key in front ("[Enter]
+// Accept", "[Backspace] Back") and the pad picture is hidden. The bar is set as a page opens, so a switch of
+// device shows on the next page.
+namespace {
+std::string MenuKey(const char* cvar, std::initializer_list<const char*> prefer) {
+  const std::string bind = rex::cvar::Query<std::string>(cvar);
+  std::vector<std::string> tokens;
+  for (size_t at = 0; at <= bind.size();) {
+    const size_t comma = std::min(bind.find(',', at), bind.size());
+    if (comma > at) tokens.push_back(bind.substr(at, comma - at));
+    at = comma + 1;
+  }
+  for (const char* want : prefer)
+    for (const auto& t : tokens)
+      if (t == want) return rex::input::KeyLabel(t);
+  return tokens.empty() ? std::string() : rex::input::KeyLabel(tokens.front());
+}
+}  // namespace
+
+REX_HOOK_RAW(FN_BAR_SLOT) {
+  const uint32_t area = ctx.r4.u32, slot = ctx.r5.u32, text = ctx.r6.u32;
+  if (rex::input::PromptFamily() != rex::input::InputFamily::kKeyboardMouse || slot > 3 || !text ||
+      !REX_LOAD_U16(text)) {
+    IMP_BAR_SLOT(ctx, base);
+    return;
+  }
+  static const char* const kBind[4] = {"keybind_b", "keybind_a", "keybind_x", "keybind_y"};
+  const std::string key = slot == 0   ? MenuKey(kBind[0], {"Backspace", "Escape"})
+                          : slot == 1 ? MenuKey(kBind[1], {"Return", "Space"})
+                                      : MenuKey(kBind[slot], {});
+  if (key.empty()) {
+    IMP_BAR_SLOT(ctx, base);
+    return;
+  }
+  static uint32_t buffers = 0;  // one 256-byte UTF-16 text per slot (the widget may keep the pointer)
+  if (!buffers) buffers = rex::Runtime::instance()->memory()->SystemHeapAlloc(4 * 256 + 16);
+  const uint32_t out = buffers + slot * 256;
+  uint32_t p = out;
+  for (char c : "[" + key + "] ") REX_STORE_U16(p, uint16_t(uint8_t(c))), p += 2;
+  for (uint32_t q = text; REX_LOAD_U16(q) && p < out + 254; q += 2) REX_STORE_U16(p, REX_LOAD_U16(q)), p += 2;
+  REX_STORE_U16(p, 0);
+  ctx.r6.u64 = out;
+  IMP_BAR_SLOT(ctx, base);
+  // Hide the slot's pad picture: area > "A_navbar" > its +8 object's +48 container > "<button>_image".
+  const uint32_t scratch = buffers + 4 * 256;
+  auto find = [&](uint32_t container, uint32_t name) -> uint32_t {
+    if (!container) return 0;
+    const uint32_t id_at = CallGuest(ctx, base, FN_NAME_ID, {scratch, name});
+    return CallGuest(ctx, base, FN_FIND_CHILD, {container, REX_LOAD_U32(id_at)});
+  };
+  const uint32_t navbar = find(area, kNavbarName);
+  const uint32_t inner = navbar ? REX_LOAD_U32(navbar + 8) : 0;
+  const uint32_t container = inner ? REX_LOAD_U32(inner + 48) : 0;
+  const uint32_t image = find(container, REX_LOAD_U32(kBarImageNames + 4 * slot));
+  if (image) REX_STORE_U8(image + 24, REX_LOAD_U8(image + 24) & 0x7F);
+  if (REXCVAR_GET(graw_log_menu_rows))
+    REXLOG_INFO("[graw] button bar slot {}: key {}, picture {:08X} hidden", slot, key, image);
+}

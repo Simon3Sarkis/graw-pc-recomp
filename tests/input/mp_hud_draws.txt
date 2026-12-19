@@ -1,0 +1,17 @@
+# MP HUD at the edges (NOTES 50): in a Local Play match, every draw without a depth test for about two frames
+# (the 2D layer: HUD, and any full-screen passes), with its shaders, viewport and c0-c3; a snap of the same moment.
+0      log multiplayer start
+6000   press DOWN 120
++800   log pressing A on Local Play
++0     press A 150
++4000  press A 150
++2500  press A 150
++4000  log pressing START in the lobby
++0     press START 150
+45000  snap hud_a
++0     set debug_log_draws_depth_off true
++0     set debug_log_draws_constants_vs *
++0     set debug_log_draws_ps *
++0     set debug_log_draws_remaining 900
++3000  snap hud_b
++1000  quit
