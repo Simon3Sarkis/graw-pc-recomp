@@ -974,9 +974,14 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
           log FOV 0.7854 -> 1.0092 / 1.3837 with the aspect 2.3704 / 3.5556. The guest frames (snaps, 1280x720)
           show the wider view squeezed into 16:9: at the same moment as uw_mp219's m061 the soldier is narrower
           and the steps at the left come into view. 
-        - **Not seen yet: the presented picture.** `present_capture_interval_ms` wrote no files in these two runs
-          (it did in uw_mp219 with the same window), cause not checked. The 2D layer is drawn stretched (no
-          `ui_squeeze_vs` yet). The campaign is not done (its camera object not found).
+        - **wide_mp219b (same, with `show_fps_counter`), present_060064 (2520x1080): Hor+ works for the world.**
+          The match fills the 21:9 window at its true shape (the round 45 road sign is round, the soldier not
+          wide), with more street at both sides at the same height. The present captures need the UI pass: with
+          no overlay drawn they wrote no files (wide_mp219 / wide_mp329).
+        - Still to do before players get it: the 2D layer is stretched 1.33x (Setup Equipment panel, HUD boxes,
+          text): `ui_squeeze_vs` with the multiplayer 2D shaders below, the HUD to the edges (`ui_wide_hud`), and a
+          check that full-frame copies (0A6D1DD7767FDF27) aren't squeezed; menus and the front end; the campaign
+          (its camera object not found); then an `aspect_ratio` row in PC SETTINGS > Display.
       - **The SDK side is in** (graw f9b8802e: Top Spin 3's squeeze / wide fill / wide HUD / picture draws, off).
       - **2D layer candidates for `ui_squeeze_vs`** (depth-off draws in play and the pause menu): campaign
         0A6D1DD7767FDF27 (point / rect lists, most HUD draws), 6A0F6433B6863B29 (strips), 8A2C9301B699EEB3,
