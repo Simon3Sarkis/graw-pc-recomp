@@ -855,13 +855,16 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     - **Default corner: top right.** Free in play in both engines, beside the pause panels and in the menus.
       Pictures (`--present_capture_interval_ms`, `--perf_overlay_show_hud_areas=true`, RTX 4090): po_c169 (Training,
       1920x1080, Advanced): the column top right, clear of every area; the campaign pause frame's right edge
-      touched it, so that edge is an area now and the text a little smaller. po_fe169 (main menu, Display page): no
+      touched it, so that edge (x 0.852-0.863) is an area now, the text a little smaller (26 / 20 px), margin 10 px, graph
+      160 px. po_c219 (21:9) and po_c1610 (16:10) pictures were taken stretched (NOTES 50); at 16:10 the column went
+      top left (clear of the HUD) before that narrowing. po_fe169 (main menu, Display page): no
       room for the column beside the panel, so the overlay's one-line layout runs along the top edge, clear of it.
     - **Font:** the game's is IKE01b (made from IKEc.ttf, not on the disc). Front end and multiplayer: data/magma.glb,
       "Magma Font" objects "IKE01b Regular 25 / 38 / 48" (at 0x4D982B, 0x4E81B6, 0x4F8851; 60-67 KB each, about 300
       bytes a glyph: bit-packed outlines quantised per size, not bitmaps). Campaign: Yeti.big (25 / 36 / 38 / 48,
       and UbisoftTitleTwo Bold 56). Not decoded yet: the loader is the front end's MAGMA font reader (find it from
-      the "Magma Font" string's reader in default.xex). Until then the overlay uses its plain font.
+      the "Magma Font" string's reader in default.xex: `sub_826629A0` returns that type name, in the method table at
+      0x82074B5C next to `sub_82661698` / `sub_8265AD48`, the likely reader). Until then the overlay uses its plain font.
 48. **First multiplayer match load on a cold driver (2026-12-19, night list item 6).** The load held one frame for
     18 s (cold1_mp): the 67 shaders the multiplayer program compiles from HLSL for the map each got 18 pipeline
     libraries (none, all and 7 centre masks, each with and without the early-depth hint). Its draws use none / all
@@ -878,3 +881,45 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       while the loading screen shows without holding its frame. For the SDK shader session.
     - Same run, Training (cold3_train, merge proof, NOTES 46): 7 small fragment shader libraries at the title
       (94 ms), 0 waits, worst frame 134 ms: as cold1 / quiet1.
+49. **Input C, night list item 4 (2026-12-19): keys as GRIN, leads for the mouse camera.**
+    - Keys (d80bc73): Action (Y) on X only, RB on G only; Q / E (GRIN's peek left / right) free until a peek exists
+      (owner's choice for GRAW 2, the same here). docs/CONTROLS.md.
+    - **Campaign pad path** (for the raw mouse camera; as GRAW 2's PLAN 7.3 in the other YETI build):
+      `sub_824069B8` calls XamInputGetState; its caller `sub_8213E0D0` hands the state to `sub_8213E558(device,
+      state)`, which turns it into control objects (the device's list at +12): buttons through `sub_8212C3A8`
+      (byte +16 = down), triggers (state+6 / +7) through `sub_8212C588`, the four stick axes (state+8 / +10 / +12 /
+      +14: LX, LY, RX, RY) scaled by the float at 0x8209ADF0 through `sub_8212C4C8(control, value)`.
+    - `tools/yawscan.py` (GRAW 2's memory scan, read-only, plus yaw fitted as a wrapped angle or a cos / sin pair)
+      and `tests/input/camp_yaw_scan.txt` (Training, GRAW 2's right-stick steps): run `yawscan1` (frozen build
+      work\bin\mpc1, RTX 4090, one slot; output work\yawscan1.txt, track in work\yawscan1\track.npz).
+    - **yawscan1 result.** The least-squares fit to unit steps finds nothing (best yaw error 0.23): the campaign's
+      turn speeds up while the stick is held (full stick for 0.8 s turned about 80 degrees, half stick about 4), so
+      the steps are not in proportion. Matching by pattern instead (changed only on the move steps, with their
+      signs; unchanged on the still ones) gives a static block in the image's data:
+      - **0x826514A8: camera pitch** in radians (0, -0.0286 after "look up", ..., -0.2266; negative = up), mirrored
+        at 0x926514A8; 0x826514AC follows it (pitch with the turn's lag).
+      - **0x826514A4: sin of the yaw** (-0.0008, -0.074 after half right, -0.994 after full right, back to -0.006
+        after full left); its cos at 0x826514A0 moved under the scan's 0.005 threshold in the first steps, so it was
+        not tracked. 0x826514B8 / BC / C0: the camera's position (-97.9, 10.4, -2.0), swinging with the turn.
+      - This looks like the camera's output for the frame (written from the player's aim each frame). Next: the
+        writer of 0x826514A0..AC (a write watch or the stores near the 0x82650000 + 0x14A0 base), then the player's
+        yaw / pitch it reads; `TakeMouseLook` deltas go there (mnk_mouse_to_stick=false). GRAW 2's scan found pitch
+        the same way (step -2.0195, exact) and no linear yaw either: its yaw is probably also kept as a direction.
+    - Not started: mouse in the game's menus, key names in the prompts.
+50. **Ultra-wide, first step (2026-12-19, night list item 7): the 16:9 picture keeps its shape.**
+    - **Measured** (uw_c219 Training, uw_mp219 match; a 2520x1080 window set with `window_width` / `window_height`,
+      RTX 4090): the SDK gave the game a video mode of the window's size, but both engines draw 1280x720 whatever the
+      mode says (frame stats "frontbuffer 1280x720"), and the presenter showed that frame at the mode's shape:
+      stretched 1.31x across the window (the pause menu's round badge an ellipse, the soldier wide). The same with
+      a 1920x1200 window (po_c1610: stretched taller, no bars). `video_mode_follows_window = false` in the config
+      did nothing then: GRAW's SDK did not have that switch.
+    - **Now:** SDK `graw` a2f2f5e3 = Top Spin 3's 215a7f06 (`video_mode_follows_window`, default true as before;
+      false keeps the guest's mode at the resolution preset when a window size is set), and GRAW sets it false
+      (config, comment there). The presenter then letterboxes / pillarboxes the 16:9 picture (its 16:9 mode against
+      the window's shape); HUD, menus and movies stay in their 16:9 places. A borderless window at the display's
+      size without `window_width` already kept the preset's mode. Proof: po_fe329 (2560x720 window, front end).
+    - **Not done: filling the sides.** Neither engine has a 16:9 constant to widen: the campaign keeps 4/3 and its
+      camera defaults at 0x8209B070 (near 0.1, aspect 1.333, 5 degrees, pi / 2) and the HUD's 1280x720 frame with
+      its 90 % / 85 % safe frames (1152x648, 1088x584) at 0x8209B1C0; the Red Storm programs ask XGetVideoMode /
+      VdQueryVideoMode (4-5 calls each). A wider view needs, per engine, a wider render target (both draw a fixed
+      1280x720 into EDRAM), the projection's horizontal scale, and the HUD anchored to the edges. Next session's work.

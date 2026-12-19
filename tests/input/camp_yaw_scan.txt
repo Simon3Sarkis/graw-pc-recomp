@@ -1,0 +1,41 @@
+# Yaw / pitch search (input C, raw mouse camera; GRAW 2's tests/input/yaw_scan.txt moves): Training in play,
+# then right-stick moves of known size between still moments; at each "memsnap X" tools/yawscan.py reads the
+# guest memory (read-only) and a picture is taken. Expected yaw steps A..J: 0 (look up), +a, 0, +2a, -a, 0
+# (look down), -2a, 0 (look up), 0.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  snap difficulty
++1000  log pressing A on Normal
++0     press A 150
+36000  snap ys_A
++300   log memsnap A
++6000  stick R 0 0.5 500
++3000  snap ys_B
++300   log memsnap B
++6000  stick R 0.5 0 800
++3000  snap ys_C
++300   log memsnap C
++3000  snap ys_D
++300   log memsnap D
++6000  stick R 1 0 800
++3000  snap ys_E
++300   log memsnap E
++6000  stick R -0.5 0 800
++3000  snap ys_F
++300   log memsnap F
++6000  stick R 0 -0.5 500
++3000  snap ys_G
++300   log memsnap G
++6000  stick R -1 0 800
++3000  snap ys_H
++300   log memsnap H
++6000  stick R 0 1 300
++3000  snap ys_I
++300   log memsnap I
++3000  snap ys_J
++300   log memsnap J
++6000  quit

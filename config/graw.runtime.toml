@@ -18,6 +18,10 @@ render_target_path_vulkan = 'host'
 
 # The video mode the game reads: 720p, as a console set to 720p. The console's own render size.
 resolution = '720p'
+# A window or display of another shape (16:10, 21:9, 32:9) does not change the video mode: both engines draw
+# 1280x720 whatever the mode says, and a mode of the window's size only stretched that 16:9 picture across it
+# (uw_c219 / uw_mp219, NOTES 50). With this off the picture keeps its shape, with bars at the sides or top.
+video_mode_follows_window = false
 draw_resolution_scale_x = 1
 draw_resolution_scale_y = 1
 # Above 1x (NOTES 35, SDK graw branch; no effect at 1x):

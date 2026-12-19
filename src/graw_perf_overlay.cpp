@@ -47,7 +47,7 @@ constexpr Area kPlay[] = {
     {0.785f, 0.165f, 0.845f, 0.215f},  // multiplayer: match timer
     {0.680f, 0.420f, 0.925f, 0.500f},  // multiplayer: new objective messages
     {0.240f, 0.040f, 0.770f, 0.890f},  // pause / Start Menu and equipment panels (centre)
-    {0.845f, 0.060f, 0.868f, 0.940f},  // campaign pause frame's right edge (x 0.858; po_c169: the column touched it)
+    {0.852f, 0.060f, 0.863f, 0.940f},  // campaign pause frame's right edge (x 0.858; po_c169: the column touched it)
     {0.100f, 0.870f, 0.900f, 0.960f},  // subtitles
 };
 // Menus: the Red Storm front end's panel and its corner badge; the campaign's pause pages use the same frame.
@@ -116,8 +116,8 @@ struct Install {
     theme.padding_x = 12.0f;
     theme.padding_y = 6.0f;
     theme.line_gap = 3.0f;
-    theme.margin = 14.0f;
-    theme.graph_width = 180.0f;
+    theme.margin = 10.0f;
+    theme.graph_width = 160.0f;
     theme.graph_height = 38.0f;
     theme.corner = 0;  // top right: free in play (both engines), in the menus and beside the pause panel
     po::SetTheme(theme);
