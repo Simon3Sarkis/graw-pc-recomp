@@ -1,0 +1,28 @@
+# Campaign mouse camera (NOTES 51): Training in play; where the game keeps the right stick's x (graw_affine_scan
+# against the deflection the script holds: 0.5, 0.8, 0.65, 0.95, 0.55; to the right only, past the dead zone), then a read watch on the first float that
+# follows it, while the stick moves: the code that reads it is the aim's (needs --debug_watch_guest_file=<a path
+# without spaces>).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+36000  snap sr_play
++0     stick R 0.5 0 1500
++800   set graw_affine_scan start:at:0.5
++1000  stick R 0.8 0 1500
++800   set graw_affine_scan step:at:0.8
++1000  stick R 0.65 0 1500
++800   set graw_affine_scan step:at:0.65
++1000  stick R 0.95 0 1500
++800   set graw_affine_scan step:at:0.95
++1000  stick R 0.55 0 1500
++800   set graw_affine_scan step:at:0.55
++1000  set graw_affine_scan armrw:0
++500   stick R 0.9 0 600
++1000  set graw_affine_scan armrw:1
++500   stick R 0.9 0 600
++1000  set graw_affine_scan armrw:2
++500   stick R 0.9 0 600
++1000  quit

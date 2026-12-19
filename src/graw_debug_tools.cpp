@@ -327,10 +327,15 @@ void AffineScanCommand(std::string_view args) {
   static bool yaw = false;
   std::string a(args);  // "start:yaw", "add:0.3", "arm:1" (input scripts cut a value at its first space)
   std::replace(a.begin(), a.end(), ':', ' ');  // script values stop at a space: "add:0.3", "rotfit:0.4:0:8"
-  if (a.rfind("start", 0) == 0) yaw = a == "start yaw";
+  if (a.rfind("start", 0) == 0) yaw = a.rfind("start yaw", 0) == 0;
   const float sine = as_float(word(0x826514A8));
-  const double r = yaw ? std::atan2(double(as_float(word(0x826514A4))), double(as_float(word(0x826514A0))))
-                       : std::asin(std::clamp(double(sine), -1.0, 1.0));
+  double r = yaw ? std::atan2(double(as_float(word(0x826514A4))), double(as_float(word(0x826514A0))))
+                 : std::asin(std::clamp(double(sine), -1.0, 1.0));
+  // "start:at:<v>" / "step:at:<v>": the reference is that number (e.g. the stick deflection the script holds).
+  if (const size_t at = a.find(" at "); at != std::string::npos) {
+    r = std::atof(a.c_str() + at + 4);
+    a.resize(at);
+  }
   if (a.rfind("start", 0) == 0) {
     g_affine = AffineScan{};
     g_affine.r0 = r;
@@ -552,10 +557,17 @@ void AffineScanCommand(std::string_view args) {
     return;
   }
   if (a.rfind("arm", 0) == 0) {
-    const size_t n = a.size() > 4 ? size_t(std::atoi(a.c_str() + 4)) : 0;
+    // arm [n] / armrw [n]: the SDK's watch on candidate n (writes; armrw: reads too), floats outside the GPU's
+    // memory only.
+    const bool rw = a.rfind("armrw", 0) == 0;
+    const size_t skip = rw ? 5 : 3;
+    const size_t n = a.size() > skip + 1 ? size_t(std::atoi(a.c_str() + skip + 1)) : 0;
     const std::string file = rex::cvar::Query<std::string>("debug_watch_guest_file");
-    if (n >= g_affine.candidates.size() || file.empty()) return;
-    const std::string watch = fmt::format("{:08X}:4", g_affine.candidates[n].addr);
+    std::vector<uint32_t> pick;
+    for (const auto& c : g_affine.candidates)
+      if (c.kind == 0 && c.addr < 0xA0000000u) pick.push_back(c.addr);
+    if (n >= pick.size() || file.empty()) return;
+    const std::string watch = fmt::format("{:08X}:4{}", pick[n], rw ? ":rw" : "");
     if (FILE* f = std::fopen(file.c_str(), "wb")) {
       std::fwrite(watch.data(), 1, watch.size(), f);
       std::fclose(f);
