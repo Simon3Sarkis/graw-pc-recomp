@@ -1,0 +1,8 @@
+# Campaign keyboard prompts (NOTES 51): the title's button bar draws "Select" from the text object at 5D428DE0
+# (its characters at 5D428E30, ppoke1); a read watch on them: the code that draws a widget's text each frame
+# (needs --debug_watch_guest_file=<a path without spaces>). Also the "Back" texts in memory.
+0      log campaign start
+7000   snap pd_title
++0     set graw_watch 5D428E30,4,rw
++3000  set graw_find_wide Back
++2000  quit

@@ -1135,6 +1135,13 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         page is loaded at once, its words from the page data), each pointed to by its widget (5D428DF4 ->
         5D428E30). Next (ppoke1): those copies overwritten in place by a word of the same length (`graw_poke_text`):
         which bar changes, and is the new text drawn?
+      - **ppoke1** (frozen build day25): **the bar draws its text live**: "Select" at 5D428E30 overwritten with
+        AAAAAA showed at once on the title's bar (A AAAAAA) and stayed on Difficulty selection (one bar for the
+        pages). The text object at 5D428DE0: +0x14 the characters' address, +0x24 the length (6), +0x28 the room
+        (15), the characters big-endian after a 16-byte header (00030008 02011000 40000180 40000180); the other two
+        copies (5D4297C0, 5D429AF0) are little-endian and not this bar. "[Enter] Select" (14) fits the room. Next
+        (pdraw1): a read watch on those characters, for the code that draws a widget's text (swap the words
+        there, not in the game's objects).
       - **ymenu1's yaw search** (636 MB, turns of about 0.2 rad): after 5 looks 178 places; the ones that follow
         the yaw one for one are 6 floats at 5E37F76C.. (x -0.996, at level +0.046; pairs 0x30 apart) and one on a
         stack (7018ED60); others are big numbers (14000-71000, x 355-800: not angles) and GPU memory. Next
