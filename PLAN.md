@@ -63,6 +63,9 @@ Order inside phase 4: the campaign first (it is the game), then the front end's 
 Same recipe as FIFA Street 3 / Super Odyssey: a setting (default = console), a row in the in-game PC SETTINGS
 page, the same row in the launcher and in `packaging/recomplauncher.json`, a 1:1 off-test, a release-notes line.
 
+- Status 2026-12-18 night: render scale 2x-4x matches 1x (NOTES 35-37), 120/144 Hz at real speed (NOTES 36),
+  shaders prepared before play, 0 compiles while playing on a fresh install (NOTES 38). Open: campaign pause
+  rows (NOTES 39), the first multiplayer match load on a cold driver (~18 s), ultra-wide.
 - Resolution / render scale up to 4K and 8K (draw fewer lines at a larger draw scale where the game has no
   memory for more pixels).
 - Ultra-wide 16:10 / 21:9 / 32:9: FOV, HUD at the edges, menus and movies placed sensibly, world filled. Both
