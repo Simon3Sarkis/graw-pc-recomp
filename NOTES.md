@@ -1469,3 +1469,17 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       bar are the 16:9 ones. Nothing to fix.
     - Note: a scripted campaign run without `--headless=true` goes black after New game (the save-name
       keyboard waits for a pad); kp169/kp2/kp3 hit this.
+
+56. **Native Linux build on the Steam Deck (2026-12-20 18:13-18:18, deck.lock, ~/Projects/graw-native).**
+    Package 	ools/make_deck_package_linux.sh (graw, graw_campaign, graw_mp, librexruntimerd.so,
+    librexgpu-xenosrd.so, the three .toml, portable.txt, tests) + the extracted game in game/ (4.8 GB, pushed
+    from the Windows game folder). On the Deck with DISPLAY=:0 LD_LIBRARY_PATH=F:\Xbox 360 Recomps\GRAW:
+    - graw boots: shader preparation logs (prepared shaders at boot on a cold cache), Vulkan on the Deck GPU,
+      audio endpoint, main menu rows read; the first 	o_menu.txt run took >18 s before the title (cold
+      preparation: t18_title black, t50-t60 the title screen "Press START", NOTE: title in `work/snaps/lin1`).
+    - 	o_menu.txt: 60.0 fps, avg 16.67 ms, worst 17.0-17.1 ms, >33 ms 0, frontbuffer 1280x720 (snaps 1280x720).
+    - Hand-over Linux path (fork + execv, tests/input/fe_to_mp.txt with --graw_launched_input_script=mp_watch.txt):
+      graw reached the main menu, pressed A on Multiplayer, started graw_mp (logs/graw_mp_001.log, input script
+      loaded, 33 events) and exited 0. Campaign hand-over uses the same StartNext path.
+    - Still to check: campaign program on the Deck (graw_campaign, mission load, HUD), the campaign hand-over
+      in play, Deck frame times in missions, and the RecompLauncher manifest on Linux.

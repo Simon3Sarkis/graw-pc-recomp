@@ -25,8 +25,11 @@
   `dist/graw-v0.1.0-linux-x86_64.tar.gz` (43 MB) and `.AppImage` (40 MB) locally (manifest passes;
   `packaging/AppRun`, `graw.desktop`, `graw-port.png`, `README.txt`, `tools/appimage/runtime-x86_64` copied
   from Top Spin 3's local copy, git-ignored); `tools/make_deck_package_linux.sh` makes dist/graw-deck-linux.
-  **Not run on a GPU/Deck yet** (WSL has no Vulkan GPU/GUI; the Deck has no GRAW game files). Next: copy a
-  deck package + game to the Deck and check the boot and the hand-over between the three programs.
+  **First Deck run (NOTES 56, 18:13-18:18, ~/Projects/graw-native with the game in game/):** `graw` boots
+  (first title after >18 s cold preparation), `to_menu.txt` 60.0 fps avg 16.67 ms worst 17.1 ms, and the Linux
+  hand-over starts `graw_mp` from the front end (fe_to_mp + mp_watch; graw_mp log shows the script loaded).
+  Still to check: `graw_campaign` on the Deck (mission, HUD), the campaign hand-over in play, the Launcher
+  manifest on Linux.
 - **Still open:** Linux runtime check on the Deck (Stage C), mouse aim, pad prompts, HUD font, cold-driver waits
   in the first menu frames.
 
