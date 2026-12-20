@@ -1233,6 +1233,18 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         there) and in the 4 KB heaps (3 at 92xxxxxx): 43 pairs turned, the yaw back the next frame again. All
         these turns were written from the input thread in the middle of a frame; next (yrot6): the same from
         the game's thread at its listener call (`graw_affine_scan game:<command>`).
+      - **yrot6** (frozen build day43, the turn written from the game's thread at its listener call): 44 pairs
+        turned; the listener shows -0.11, -0.51, then -0.91 again: copies down a chain, each a frame later, and
+        the source is none of the pairs. **Where the mouse camera stands:** the aim's state is in no form these
+        scans reach: no float, double, 32-bit or 16-bit angle; no cos / sin pair 4 to 16 bytes apart; no
+        half-angle pair; no look-at point (virtual heaps, the program's data, physical memory, the 4 KB heaps;
+        written from either thread). The script reads the stick through native 0x52 (sub_820DC230, actions 0x12
+        / 0x13) and turns at its own rate: below full deflection steady, at most ~0.6 rad/s (scurve1, iscale1);
+        at full (and past it) a ramp from ~1.1 to ~3.8 rad/s over 1.2 s, then ~0.15 s of ease-out. A mouse
+        driven through that (a controller on the measured yaw) could not flick, so it would add little over the
+        SDK's mouse-to-stick, which stays. Native 0x74 (sub_820DCE38) gives the player's +408 -> +72 (1.5), a
+        per-player constant, perhaps the look speed. Left: the YETI script's own variables (its interpreter
+        sub_820D5FC8 writes the aim block, amat1), which need the script's layout.
       - SDK 6658bdaf: input scripts' `look DX DY` (raw mouse motion for TakeMouseLook) for the mouse camera's
         tests.
     - **Multiplayer menu signal, tried and wrong** (nprobe1, `graw_probe_navbars`): the visibility bit (+24 bit 7)
