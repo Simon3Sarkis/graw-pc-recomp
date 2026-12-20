@@ -47,6 +47,9 @@
 #if defined(_WIN32)
 #include <windows.h>
 #include <shellapi.h>
+#else
+#include <sys/types.h>
+#include <unistd.h>
 #endif
 
 REXCVAR_DECLARE(std::string, graw_launch_data);
@@ -375,6 +378,54 @@ class GrawApp : public rex::ReXApp {
       CloseHandle(pi.hProcess);
     } else {
       REXLOG_ERROR("[graw] could not start {}: error {}", next_exe_, GetLastError());
+    }
+#else
+    // Linux: the same hand-over with fork + execv; our own arguments from /proc/self/cmdline, minus
+    // the hand-over ones, plus the hand-over for the next program (its file name without .exe).
+    std::string exe = next_exe_;
+    if (exe.size() > 4 && exe.compare(exe.size() - 4, 4, ".exe") == 0) {
+      exe.resize(exe.size() - 4);
+    }
+    const std::filesystem::path exe_path = rex::filesystem::GetExecutableFolder() / exe;
+    std::vector<std::string> args;
+    args.push_back(exe_path.string());
+    {
+      std::ifstream cmdline("/proc/self/cmdline", std::ios::binary);
+      std::string all((std::istreambuf_iterator<char>(cmdline)), std::istreambuf_iterator<char>());
+      size_t pos = 0;
+      bool first = true;
+      while (pos < all.size()) {
+        size_t end = all.find('\0', pos);
+        if (end == std::string::npos) end = all.size();
+        std::string a = all.substr(pos, end - pos);
+        pos = end + 1;
+        if (first) {
+          first = false;
+          continue;
+        }
+        if (a.rfind("--graw_launch_", 0) == 0 || a.rfind("--input_script=", 0) == 0) continue;
+        args.push_back(a);
+      }
+    }
+    args.push_back("--graw_launch_flags=" + std::to_string(next_flags_));
+    if (!next_data_file_.empty()) {
+      args.push_back("--graw_launch_data=" + next_data_file_.string());
+    }
+    if (const std::string s = REXCVAR_GET(graw_launched_input_script); !s.empty()) {
+      args.push_back("--input_script=" + s);
+    }
+    std::vector<char*> argv;
+    argv.reserve(args.size() + 1);
+    for (std::string& a : args) argv.push_back(a.data());
+    argv.push_back(nullptr);
+    const pid_t pid = fork();
+    if (pid == 0) {
+      execv(exe_path.c_str(), argv.data());
+      _exit(127);
+    } else if (pid > 0) {
+      REXLOG_INFO("[graw] started {} (pid {})", exe, int(pid));
+    } else {
+      REXLOG_ERROR("[graw] could not start {}: fork failed", exe);
     }
 #endif
   }

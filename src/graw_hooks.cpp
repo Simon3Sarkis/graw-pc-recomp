@@ -11,12 +11,6 @@
 #include <string_view>
 #include <vector>
 
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-
 #include <rex/cvar.h>
 #include <rex/hook.h>
 #include <rex/logging.h>

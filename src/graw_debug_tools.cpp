@@ -1,8 +1,10 @@
 // Research commands for all three programs (test only): find text in guest memory, look at guest memory.
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <map>
 #include <mutex>
 #include <set>
@@ -15,15 +17,64 @@
 #include <utility>
 #include <vector>
 
+#if defined(_WIN32)
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#else
+#include <rex/memory/utils.h>
+static inline uint32_t _byteswap_ulong(uint32_t v) { return __builtin_bswap32(v); }
+static inline uint16_t _byteswap_ushort(uint16_t v) { return __builtin_bswap16(v); }
+#endif
 
 #include <rex/cvar.h>
 #include <rex/logging.h>
 #include <rex/runtime.h>
+
+namespace {
+// Walks the guest-memory regions in [lo, hi) and calls f(start, end, readable) for each: the host's
+// VirtualQuery on Windows, rex::memory::QueryProtect (/proc/self/maps) on Linux.
+// Whether the guest pages at address are mapped and readable for length bytes.
+bool GuestReadable(uint8_t* base, uint32_t address, uint32_t length) {
+#if defined(_WIN32)
+  MEMORY_BASIC_INFORMATION mbi{};
+  return VirtualQuery(base + address, &mbi, sizeof(mbi)) && mbi.State == MEM_COMMIT &&
+         !(mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD));
+#else
+  size_t n = 0;
+  rex::memory::PageAccess a = rex::memory::PageAccess::kNoAccess;
+  if (!rex::memory::QueryProtect(base + address, n, a)) return false;
+  return a != rex::memory::PageAccess::kNoAccess && n >= length;
+#endif
+}
+
+template <typename F>
+void ForEachGuestRegion(uint8_t* base, uint64_t lo, uint64_t hi, F&& f) {
+  for (uint64_t a = lo; a < hi;) {
+    uint64_t start = a, end = a;
+    bool readable = false;
+#if defined(_WIN32)
+    MEMORY_BASIC_INFORMATION mbi{};
+    if (!VirtualQuery(base + a, &mbi, sizeof(mbi))) break;
+    start = uint64_t(static_cast<uint8_t*>(mbi.BaseAddress) - base);
+    end = std::min<uint64_t>(start + mbi.RegionSize, hi);
+    readable = mbi.State == MEM_COMMIT && !(mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD));
+#else
+    size_t length = 0;
+    rex::memory::PageAccess access = rex::memory::PageAccess::kNoAccess;
+    if (!rex::memory::QueryProtect(base + a, length, access) || !length) break;
+    start = a;
+    end = std::min<uint64_t>(a + length, hi);
+    readable = access != rex::memory::PageAccess::kNoAccess;
+#endif
+    if (end <= a) break;
+    f(start, end, readable);
+    a = end;
+  }
+}
+}  // namespace
 
 // graw_find_wide <text>: finds the text (UTF-16, big-endian) in guest memory and the words that point at
 // it or up to 64 bytes before it (research: from a menu row's text to its objects). "a:<text>" looks for
@@ -48,15 +99,10 @@ void FindWide(std::string_view args) {
     needle_le += ch, needle_le += '\0';
   }
   std::vector<std::pair<uint32_t, uint32_t>> regions;  // committed, readable guest ranges
-  for (uint64_t a = 0; a < 0x100000000ull;) {
-    MEMORY_BASIC_INFORMATION mbi{};
-    if (!VirtualQuery(base + a, &mbi, sizeof(mbi))) break;
-    const uint64_t start = uint64_t(static_cast<uint8_t*>(mbi.BaseAddress) - base);
-    const uint64_t end = std::min<uint64_t>(start + mbi.RegionSize, 0x100000000ull);
-    if (mbi.State == MEM_COMMIT && !(mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD)) && start < 0xE0000000ull)
+  ForEachGuestRegion(base, 0, 0x100000000ull, [&](uint64_t start, uint64_t end, bool readable) {
+    if (readable && start < 0xE0000000ull)
       regions.emplace_back(uint32_t(start), uint32_t(end - start));
-    a = end;
-  }
+  });
   std::vector<uint32_t> hits;
   for (auto [s, n] : regions) {
     const std::string_view mem(reinterpret_cast<const char*>(base + s), n);
@@ -119,14 +165,10 @@ void FindFloats(std::string_view args) {
   };
   auto close_to = [](double x, double y) { return x == x && std::abs(x - y) <= 1e-4 * std::abs(y); };
   int hits = 0;
-  for (uint64_t r = from; r < 0x100000000ull && hits < 40;) {
-    MEMORY_BASIC_INFORMATION mbi{};
-    if (!VirtualQuery(base + r, &mbi, sizeof(mbi))) break;
-    const uint64_t start = uint64_t(static_cast<uint8_t*>(mbi.BaseAddress) - base);
-    const uint64_t end = std::min<uint64_t>(start + mbi.RegionSize, 0x100000000ull);
-    r = end;
-    if (mbi.State != MEM_COMMIT || (mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD)) || start >= 0xE0000000ull) continue;
-    for (uint64_t o = std::max(start, from & ~3ull); o + 4 <= end && hits < 40; o += 4) {
+  ForEachGuestRegion(base, from, 0x100000000ull, [&](uint64_t start, uint64_t end, bool readable) {
+    if (hits >= 40) return;
+    if (!readable || start >= 0xE0000000ull) return;
+    for (uint64_t o = std::max<uint64_t>(start, from & ~3ull); o + 4 <= end && hits < 40; o += 4) {
       if (!close_to(read(uint32_t(o)), a)) continue;
       if (pair) {
         bool found = false;
@@ -143,7 +185,7 @@ void FindFloats(std::string_view args) {
       if (hits == arm) armed_at = uint32_t(o);
       ++hits;
     }
-  }
+  });
   REXLOG_INFO("[graw] floats {}: {} hits{}", text, hits, hits >= 40 ? " (first 40)" : "");
   const std::string file = rex::cvar::Query<std::string>("debug_watch_guest_file");
   if (armed_at && !file.empty()) {
@@ -200,24 +242,21 @@ void ArmPitchWatch(std::string_view args) {
       if (std::abs(read(a) - angle * k) < 3e-4 * std::abs(k)) found.push_back(a), scales.push_back(k);
     REXLOG_INFO("[graw] pitch watch: {} of {} remembered followed the look", found.size(), remembered.size());
   }
-  for (uint64_t r = 0x40000000ull; !track && r < 0x80000000ull && found.size() < cap;) {
-    MEMORY_BASIC_INFORMATION mbi{};
-    if (!VirtualQuery(base + r, &mbi, sizeof(mbi))) break;
-    const uint64_t start = uint64_t(static_cast<uint8_t*>(mbi.BaseAddress) - base);
-    const uint64_t end = std::min<uint64_t>(start + mbi.RegionSize, 0x80000000ull);
-    r = end;
-    if (mbi.State != MEM_COMMIT || (mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD))) continue;
-    for (uint64_t o = std::max<uint64_t>(start, 0x40000000ull); o + 4 <= end && found.size() < cap; o += 4) {
-      const double v = read(o);
-      if (v != v) continue;
-      for (double k : kScales) {
-        if (std::abs(v - angle * k) < 3e-4 * std::abs(k) && std::abs(std::abs(v) - std::abs(sine)) > 1e-3) {
-          found.push_back(uint32_t(o));
-          scales.push_back(k);
-          break;
+  if (!track) {
+    ForEachGuestRegion(base, 0x40000000ull, 0x80000000ull, [&](uint64_t start, uint64_t end, bool readable) {
+      if (!readable || found.size() >= cap) return;
+      for (uint64_t o = std::max<uint64_t>(start, 0x40000000ull); o + 4 <= end && found.size() < cap; o += 4) {
+        const double v = read(o);
+        if (v != v) continue;
+        for (double k : kScales) {
+          if (std::abs(v - angle * k) < 3e-4 * std::abs(k) && std::abs(std::abs(v) - std::abs(sine)) > 1e-3) {
+            found.push_back(uint32_t(o));
+            scales.push_back(k);
+            break;
+          }
         }
       }
-    }
+    });
   }
   REXLOG_INFO("[graw] pitch watch: listener height {:.4f}, angle {:.4f}: {} candidates", sine, angle, found.size());
   if (find_only) {
@@ -363,18 +402,16 @@ void AffineScanCommand(std::string_view args) {
                                                             {0x40000000ull, 0xA0000000ull},
                                                             {0xA0000000ull, 0xC0000000ull}};
     for (const auto& [range_start, range_end] : kRanges)
-    for (uint64_t at = range_start; at < range_end;) {
-      MEMORY_BASIC_INFORMATION mbi{};
-      if (!VirtualQuery(base + at, &mbi, sizeof(mbi))) break;
-      const uint64_t start = std::max<uint64_t>(uint64_t(static_cast<uint8_t*>(mbi.BaseAddress) - base), at);
-      const uint64_t end = std::min<uint64_t>(uint64_t(static_cast<uint8_t*>(mbi.BaseAddress) - base) + mbi.RegionSize, range_end);
-      at = end;
-      if (mbi.State != MEM_COMMIT || (mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD))) continue;
-      std::vector<uint32_t> words((end - start) / 4);
-      std::memcpy(words.data(), base + start, words.size() * 4);
-      bytes += words.size() * 4;
-      g_affine.copy.emplace_back(uint32_t(start), std::move(words));
-    }
+      ForEachGuestRegion(base, range_start, range_end, [&](uint64_t start, uint64_t end, bool readable) {
+        if (!readable) return;
+        start = std::max<uint64_t>(start, range_start);
+        end = std::min<uint64_t>(end, range_end);
+        if (end <= start) return;
+        std::vector<uint32_t> words((end - start) / 4);
+        std::memcpy(words.data(), base + start, words.size() * 4);
+        bytes += words.size() * 4;
+        g_affine.copy.emplace_back(uint32_t(start), std::move(words));
+      });
     REXLOG_INFO("[graw] affine scan: start at {} {:.4f}, {} MB copied", yaw ? "yaw" : "pitch", r, bytes >> 20);
     return;
   }
@@ -697,8 +734,7 @@ void Peek(std::string_view args) {
   uint8_t* base = runtime->virtual_membase();
   const uint32_t address = ResolveAddr(base, std::string(args.substr(0, comma)));
   const uint32_t length = std::min<uint32_t>(uint32_t(std::stoul(std::string(args.substr(comma + 1)), nullptr, 16)), 0x2000);
-  MEMORY_BASIC_INFORMATION mbi{};
-  if (!VirtualQuery(base + address, &mbi, sizeof(mbi)) || mbi.State != MEM_COMMIT) {
+  if (!GuestReadable(base, address, length)) {
     REXLOG_INFO("[peek] {:08X}: not mapped", address);
     return;
   }
@@ -824,8 +860,7 @@ void Dump(std::string_view args) {
   const uint32_t address = uint32_t(std::stoul(std::string(args.substr(0, comma)), nullptr, 16));
   const uint32_t length = std::min<uint32_t>(uint32_t(std::stoul(std::string(args.substr(comma + 1)), nullptr, 16)), 0x4000000);
   uint8_t* base = runtime->virtual_membase();
-  MEMORY_BASIC_INFORMATION mbi{};
-  if (!VirtualQuery(base + address, &mbi, sizeof(mbi)) || mbi.State != MEM_COMMIT) {
+  if (!GuestReadable(base, address, length)) {
     REXLOG_INFO("[dump] {:08X}: not mapped", address);
     return;
   }
@@ -834,9 +869,12 @@ void Dump(std::string_view args) {
   if (FILE* f = fopen(name.c_str(), "wb")) {
     fwrite(base + address, 1, length, f);
     fclose(f);
-    char cwd[MAX_PATH] = {};
-    GetCurrentDirectoryA(MAX_PATH, cwd);
-    REXLOG_INFO("[dump] {:08X}+{:X} -> {}\\{}", address, length, cwd, name);
+    std::string cwd;
+    try {
+      cwd = std::filesystem::current_path().string();
+    } catch (...) {
+    }
+    REXLOG_INFO("[dump] {:08X}+{:X} -> {}/{}", address, length, cwd, name);
   }
 }
 }  // namespace
@@ -845,13 +883,16 @@ REXCVAR_DEFINE_COMMAND_ARGS(graw_dump, Dump, "GRAW/Debug", "Write guest memory t
 // graw_dump_stacks_at_s N: N seconds after the game starts, log every thread's call stack (test only: to see
 // where a hung run waits). Each thread is suspended only while its frames are unwound (no allocation then);
 // names are looked up after it runs again.
+#if defined(_WIN32)
 #include <dbghelp.h>
 #include <tlhelp32.h>
 #pragma comment(lib, "dbghelp.lib")
+#endif
 REXCVAR_DEFINE_INT32(graw_dump_stacks_at_s, 0, "GRAW/Debug",
                      "Seconds after the start at which every thread's call stack is logged (0 = never; test only)");
 namespace {
 void DumpAllStacks() {
+#if defined(_WIN32)
   HANDLE proc = GetCurrentProcess();
   SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS);
   SymInitialize(proc, nullptr, TRUE);
@@ -913,6 +954,7 @@ void DumpAllStacks() {
     REXLOG_INFO("[stacks] thread {} '{}':{}", id, name, frames);
   }
   SymCleanup(proc);
+#endif
 }
 }  // namespace
 namespace graw {
@@ -931,7 +973,7 @@ void StartDebugTimers() {
   const int32_t at = REXCVAR_GET(graw_dump_stacks_at_s);
   if (at <= 0) return;
   std::thread([at]() {
-    Sleep(DWORD(at) * 1000);
+    std::this_thread::sleep_for(std::chrono::seconds(at));
     DumpAllStacks();
   }).detach();
 }

@@ -1453,3 +1453,19 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         the far ones are tracers aimed elsewhere. Not yet compared with console footage.
       - Tried and wrong: decoding that dump with an 8-in-16 swap (the usual DXT endianness) gives a magenta
         checkerboard. The data in memory is already in host order.
+
+55. **Campaign keyboard prompts (keycaps) at 16:9 (2026-12-20 17:50-17:57).** Runs kp169 / kp219
+    (	ests/input/camp_axes_prompts.txt), kp2 / kp3 / kp4 (	ests/input/camp_keycap_check.txt, new),
+    graw_campaign with `--input_prompts=keyboard` and (needed for scripted New game) `--headless=true`.
+    - **Title (Campaign menu)**: `[Bksp] Back   [Enter] Select` beside the game's red B / green A pictures;
+      even gap between the two prompts, Bksp not touching the B picture, Enter not touching the A picture
+      (kp169/kp2/kp4 `kp_title.png`).
+    - **Difficulty selection**: `[Bksp] Back   [Enter] Select` the same, no overlap (kp4
+      `kp_difficulty2.png`).
+    - **Training HUD** (kp4 `ax_play.png`): no key prompt in the first objective frame (the tutorial
+      subtitle "Your objective is designated by a yellow square..."); the HUD icons are the game's own.
+    - The 21:9 window (kp219, `--window_width=2520 --window_height=1080`): the presenter keeps the 16:9
+      picture pillarboxed (`video_mode_follows_window = false`, NOTES 50), the guest frame and the prompt
+      bar are the 16:9 ones. Nothing to fix.
+    - Note: a scripted campaign run without `--headless=true` goes black after New game (the save-name
+      keyboard waits for a pad); kp169/kp2/kp3 hit this.

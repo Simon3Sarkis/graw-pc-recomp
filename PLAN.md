@@ -12,8 +12,16 @@
 - **SDK (`graw` 0de691be, `graw2` c7e6556e):** FlushPreparedShaders before draws; ProcessPreparedShaders prepares
   already-loaded shaders; fragment output libraries for stored render states at boot; LoadShader prepares any
   shader from any creation path off-thread.
-- **Still open:** keycap check (16:9 / 21:9), native Linux build (Stage C: WSL build + release/deck scripts for
-  graw, graw_mp, graw_campaign), mouse aim, pad prompts, HUD font, cold-driver waits in the first menu frames.
+- **Keycap check done (17:50-17:57, NOTES 55):** title and Difficulty selection show `[Bksp] Back  [Enter]
+  Select` beside the pad pictures, even gaps, nothing touching; 21:9 = the 16:9 picture pillarboxed. Script
+  `tests/input/camp_keycap_check.txt` (with `--input_prompts=keyboard --headless=true`).
+- **Linux build (WSL /root/graw):** configure ok (Clang 20); porting the host code: `graw_app.h` hand-over
+  (`fork`/`execv`, `std::filesystem::path`), `graw_perf_overlay.cpp` (exe name from
+  `rex::filesystem::GetExecutablePath`), `graw_hooks.cpp` (unused `windows.h` removed), `graw_debug_tools.cpp`
+  (`VirtualQuery` -> `rex::memory::QueryProtect` via `ForEachGuestRegion`, `__builtin_bswap*` for
+  `_byteswap_*`). Still to do: build, release/deck scripts + packaging for graw, graw_mp, graw_campaign.
+- **Still open:** native Linux release (Stage C), mouse aim, pad prompts, HUD font, cold-driver waits in the
+  first menu frames.
 
 ## Paused 2026-12-19 (~19:45): where I am
 

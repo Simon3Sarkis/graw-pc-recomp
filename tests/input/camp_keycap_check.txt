@@ -1,0 +1,20 @@
+# Campaign keyboard prompt (keycap) check, 2026-12-20 (NOTES 55): title bar, Difficulty selection and the
+# Training HUD with --input_prompts=keyboard (graw_campaign_key_prompts): key words in brackets beside the
+# game's pad pictures; nothing overlapping. New game first shows the storage-device warning for a while.
+0      log campaign start
+7000   snap kp_title
++1000  press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++4000  snap kp_warn
++6000  snap kp_difficulty
++8000  snap kp_difficulty2
++12000 snap kp_difficulty3
++1000  press A 150
++5000  snap kp_load
++8000  snap kp_load2
++15000 snap kp_load3
++15000 snap ax_play
++3000  snap ax_play2
++3000  quit

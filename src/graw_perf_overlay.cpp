@@ -14,9 +14,10 @@
 #include <string>
 #include <vector>
 
-#include <windows.h>
+#include <cctype>
 
 #include <rex/cvar.h>
+#include <rex/filesystem.h>
 #include <rex/logging.h>
 #include <rex/ui/overlay/perf_overlay.h>
 
@@ -64,12 +65,11 @@ enum Screen { kPlayScreen = 0, kMenuScreen = 1, kLoadingScreen = 2 };
 
 int ProgramScreen() {
   static const int screen = [] {
-    wchar_t path[MAX_PATH] = {};
-    GetModuleFileNameW(nullptr, path, MAX_PATH);
-    std::wstring name(path);
-    name = name.substr(name.find_last_of(L"\\/") + 1);
-    std::transform(name.begin(), name.end(), name.begin(), ::towlower);
-    return name.rfind(L"graw_campaign", 0) == 0 || name.rfind(L"graw_mp", 0) == 0 ? kPlayScreen : kMenuScreen;
+    std::string name = rex::filesystem::GetExecutablePath().filename().string();
+    std::transform(name.begin(), name.end(), name.begin(),
+                   [](unsigned char c) { return char(std::tolower(c)); });
+    return name.rfind("graw_campaign", 0) == 0 || name.rfind("graw_mp", 0) == 0 ? kPlayScreen
+                                                                                 : kMenuScreen;
   }();
   return screen;
 }
