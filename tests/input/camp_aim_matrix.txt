@@ -2,7 +2,10 @@
 # (right, forward at +0x18, up; rows 16 bytes apart): turning it about z by 0.5 rad, does the view turn and stay?
 # Then the SDK's write watch on its forward x (--debug_watch_guest_file=<a path without spaces>).
 0      log campaign start
-7000   press UP 120
+6500   log title menu: the player list
++0     set graw_peek *828F1804+0,40
++0     set graw_peek 828F1804>1C>0,10
++500   press UP 120
 +600   press UP 120
 +600   press UP 120
 +800   log pressing A on New game
@@ -11,6 +14,8 @@
 +1000  log pressing A on Normal
 +0     press A 150
 36000  snap am_before
++0     log in play: the player list
++0     set graw_peek *828F1804+0,40
 +0     set graw_peek 828F1804>1C>0>24>4>28>0,40
 +0     log turn the aim matrix 0.5 rad
 +0     set graw_rotate_z 828F1804>1C>0>24>4>28>8,3,10,0.5

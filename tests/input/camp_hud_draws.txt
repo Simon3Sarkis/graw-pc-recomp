@@ -11,8 +11,8 @@
 36000  snap hw_play
 +0     set debug_log_ui_extents 40
 +500   set debug_log_draws_depth_off false
-+0     set debug_log_draws_constants_vs *
++0     log no constants (faster)
 +0     set debug_log_draws_ps *
 +0     set debug_log_draws_remaining 3000
-+2000  snap hw_play2
++14000 snap hw_play2
 +300   quit
