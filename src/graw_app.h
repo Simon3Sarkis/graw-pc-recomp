@@ -105,6 +105,7 @@ class GrawApp : public rex::ReXApp {
       graw::ApplyDisplayDefaults(paths.config_path);
     }
     graw::ApplyRecompLauncherWindow();
+    graw::PlaceLinuxLogs();
     paths.game_data_root = graw::FindGame(exe_dir);
 #if defined(GRAW_FRONT_END)
     // No playable game (the first start), an update that redoes part of the install, or a new graphics driver:

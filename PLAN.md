@@ -15,13 +15,20 @@
 - **Keycap check done (17:50-17:57, NOTES 55):** title and Difficulty selection show `[Bksp] Back  [Enter]
   Select` beside the pad pictures, even gaps, nothing touching; 21:9 = the 16:9 picture pillarboxed. Script
   `tests/input/camp_keycap_check.txt` (with `--input_prompts=keyboard --headless=true`).
-- **Linux build (WSL /root/graw):** configure ok (Clang 20); porting the host code: `graw_app.h` hand-over
-  (`fork`/`execv`, `std::filesystem::path`), `graw_perf_overlay.cpp` (exe name from
+- **Linux build + release (WSL /root/graw):** configure ok (Clang 20); host code ported: `graw_app.h`
+  hand-over (`fork`/`execv`, `std::filesystem::path`), `graw_perf_overlay.cpp` (exe name from
   `rex::filesystem::GetExecutablePath`), `graw_hooks.cpp` (unused `windows.h` removed), `graw_debug_tools.cpp`
-  (`VirtualQuery` -> `rex::memory::QueryProtect` via `ForEachGuestRegion`, `__builtin_bswap*` for
-  `_byteswap_*`). Still to do: build, release/deck scripts + packaging for graw, graw_mp, graw_campaign.
-- **Still open:** native Linux release (Stage C), mouse aim, pad prompts, HUD font, cold-driver waits in the
-  first menu frames.
+  (`VirtualQuery` -> `rex::memory::QueryProtect` via `ForEachGuestRegion`/`GuestReadable`, `__builtin_bswap*`
+  for `_byteswap_*`, dbghelp stack dump guarded to Windows), `graw_launcher.cpp/h` + `graw_app.h` Linux
+  writable folder (RECOMPLAUNCHER_DATA, else portable.txt, else ~/.local/share/graw) and logs there.
+  `graw`, `graw_campaign`, `graw_mp` link (79.7 / 60.5 / 79.4 MB). `tools/make_release_linux.sh 0.1.0` made
+  `dist/graw-v0.1.0-linux-x86_64.tar.gz` (43 MB) and `.AppImage` (40 MB) locally (manifest passes;
+  `packaging/AppRun`, `graw.desktop`, `graw-port.png`, `README.txt`, `tools/appimage/runtime-x86_64` copied
+  from Top Spin 3's local copy, git-ignored); `tools/make_deck_package_linux.sh` makes dist/graw-deck-linux.
+  **Not run on a GPU/Deck yet** (WSL has no Vulkan GPU/GUI; the Deck has no GRAW game files). Next: copy a
+  deck package + game to the Deck and check the boot and the hand-over between the three programs.
+- **Still open:** Linux runtime check on the Deck (Stage C), mouse aim, pad prompts, HUD font, cold-driver waits
+  in the first menu frames.
 
 ## Paused 2026-12-19 (~19:45): where I am
 

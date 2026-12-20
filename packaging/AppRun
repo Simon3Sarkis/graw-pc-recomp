@@ -1,0 +1,8 @@
+#!/bin/sh
+# Starts the Ghost Recon Advanced Warfighter PC port from this folder (an unpacked AppImage or the tarball):
+# the programs (graw, graw_campaign, graw_mp) and their libraries are in usr/bin (they find them next to
+# themselves). It writes nothing here: settings, saves, caches and logs go to RECOMPLAUNCHER_DATA under
+# RecompLauncher, else ~/.local/share/graw.
+HERE="$(dirname "$(readlink -f "$0")")"
+export APPDIR="${APPDIR:-$HERE}"
+exec "$HERE/usr/bin/graw" "$@"

@@ -168,8 +168,35 @@ void ApplyDisplayDefaults(const std::filesystem::path& user_settings) {
 #endif
 }
 
+// Where the player's settings and (Linux) the logs go: beside the exe on Windows; on Linux RECOMPLAUNCHER_DATA,
+// else beside the program with portable.txt, else ~/.local/share/graw (an unpacked AppImage's usr/bin is
+// replaced by every update, and a mounted one is read only).
+std::filesystem::path WritableFolder() {
+  const auto exe_dir = rex::filesystem::GetExecutableFolder();
+#ifdef _WIN32
+  return exe_dir;
+#else
+  if (auto data = RecompLauncherData(); !data.empty()) return data;
+  std::error_code ec;
+  if (std::filesystem::exists(exe_dir / "portable.txt", ec)) return exe_dir;
+  return rex::filesystem::GetUserFolder() / "graw";
+#endif
+}
+
 std::filesystem::path UserSettingsPath() {
-  return rex::filesystem::GetExecutableFolder() / "graw.user.toml";
+  return WritableFolder() / "graw.user.toml";
+}
+
+void PlaceLinuxLogs() {
+#ifndef _WIN32
+  const auto dir = WritableFolder();
+  if (dir == rex::filesystem::GetExecutableFolder() || !rex::cvar::Query<std::string>("log_file").empty()) {
+    return;  // portable: the SDK's logs/ beside the program
+  }
+  std::error_code ec;
+  std::filesystem::create_directories(dir / "logs", ec);
+  rex::cvar::SetFlagFromCommandLine("log_file", rex::path_to_utf8(dir / "logs" / "graw.log"));
+#endif
 }
 
 bool IsScriptedRun() { return !rex::cvar::Query<std::string>("input_script").empty(); }

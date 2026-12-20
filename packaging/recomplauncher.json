@@ -29,7 +29,9 @@
   ],
   "start": {
     "program": [
-      "graw.exe"
+      "graw.exe",
+      "graw-linux-x86_64.AppImage",
+      "AppRun"
     ],
     "args": [
       "--graw_setup=false"
@@ -40,6 +42,10 @@
       "id": "main",
       "format": "toml",
       "file": [
+        {
+          "path": "{data}/graw.user.toml",
+          "if": "{install}/AppRun"
+        },
         {
           "path": "{install}/graw.user.toml"
         }

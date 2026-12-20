@@ -13,3 +13,5 @@
 
 # Shader recipe made from test runs (tools/make_shader_prep.py): local until the owner decides
 /src/graw_shader_prep.inc
+
+tools/appimage/runtime-x86_64

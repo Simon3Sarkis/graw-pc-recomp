@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Ghost Recon Advanced Warfighter (PC port)
+Comment=Static recompilation of Ghost Recon Advanced Warfighter for Xbox 360; needs your own copy of the game
+Exec=AppRun
+Icon=graw-port
+Categories=Game;ActionGame;
+Terminal=false

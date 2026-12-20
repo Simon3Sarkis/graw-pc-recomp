@@ -14,6 +14,12 @@ inline constexpr const char* kGameName = "Tom Clancy's Ghost Recon Advanced Warf
 // graw.user.toml next to the exe: the player's choices (game location, settings), shared by the three
 // programs (the game starts the campaign and multiplayer ones itself); never shipped in a release.
 std::filesystem::path UserSettingsPath();
+// Where the settings (and on Linux the logs) go: beside the exe on Windows; on Linux RECOMPLAUNCHER_DATA,
+// else beside the program with portable.txt, else ~/.local/share/graw.
+std::filesystem::path WritableFolder();
+// Linux: logs in WritableFolder()/logs (log_file), unless portable or set on the command line. Called from
+// OnConfigurePaths, before the SDK opens the log.
+void PlaceLinuxLogs();
 
 // Runs driven by an input script (tests, benchmarks) use the shipped settings only and no setup window.
 bool IsScriptedRun();
