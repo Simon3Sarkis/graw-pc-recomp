@@ -1,0 +1,538 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Ghost Recon Advanced Warfighter (PC port)",
+  "repo": "Simon3Sarkis/graw-pc-recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your own Tom Clancy's Ghost Recon Advanced Warfighter for Xbox 360: the disc image (.iso), or a folder with its files (default.xex).",
+      "help": "Only read, never changed. The port checks that the game's three programs are the version it was made from.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "iso"
+          ]
+        },
+        {
+          "type": "folder"
+        }
+      ],
+      "check": {
+        "ids": [
+          "555307D5"
+        ]
+      }
+    }
+  ],
+  "start": {
+    "program": [
+      "graw.exe"
+    ],
+    "args": [
+      "--graw_setup=false"
+    ]
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "toml",
+      "file": [
+        {
+          "path": "{install}/graw.user.toml"
+        }
+      ],
+      "game_path": "game_data_root"
+    }
+  ],
+  "saves": [
+    "{data}/B13E07DFF9AB6772",
+    "{data}/555307D5/profile"
+  ],
+  "folders": {
+    "saves": [
+      {
+        "path": "{data}"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{install}/logs"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "saves",
+      "label": "Saves",
+      "help": "Your saved games and profile.",
+      "open": "saves"
+    },
+    {
+      "id": "logs",
+      "label": "Logs",
+      "open": "logs"
+    },
+    {
+      "id": "cache",
+      "label": "Clear shader cache",
+      "help": "The shaders are built again at the next start.",
+      "clear": "saves/cache"
+    }
+  ],
+  "exit_codes": {
+    "0": "ok"
+  },
+  "system": {
+    "windows": {
+      "version": "10"
+    }
+  },
+  "groups": [
+    {
+      "id": "Display"
+    },
+    {
+      "id": "Graphics"
+    },
+    {
+      "id": "Performance"
+    },
+    {
+      "id": "Audio"
+    },
+    {
+      "id": "Controls"
+    }
+  ],
+  "settings": [
+    {
+      "id": "screen_mode",
+      "label": "Screen mode",
+      "group": "Display",
+      "help": "Borderless covers the screen; exclusive also lets you pick the refresh rate in the game's PC SETTINGS.",
+      "choices": [
+        {
+          "label": "Windowed",
+          "set": {
+            "fullscreen": "false"
+          }
+        },
+        {
+          "label": "Borderless",
+          "set": {
+            "fullscreen": "true",
+            "fullscreen_mode": "'borderless'"
+          }
+        },
+        {
+          "label": "Exclusive",
+          "set": {
+            "fullscreen": "true",
+            "fullscreen_mode": "'exclusive'"
+          }
+        }
+      ],
+      "defaults": {
+        "fullscreen": "true",
+        "fullscreen_mode": "'borderless'"
+      }
+    },
+    {
+      "id": "vsync",
+      "label": "Vsync",
+      "group": "Display",
+      "help": "On: no tearing, slightly more latency.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "vulkan_allow_present_mode_immediate": "true",
+            "vulkan_allow_present_mode_mailbox": "true"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "vulkan_allow_present_mode_immediate": "false",
+            "vulkan_allow_present_mode_mailbox": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "vulkan_allow_present_mode_immediate": "true",
+        "vulkan_allow_present_mode_mailbox": "true"
+      }
+    },
+    {
+      "id": "fps_counter",
+      "label": "Performance overlay",
+      "group": "Display",
+      "help": "Basic: frame rate. Advanced: also frame time, CPU, GPU, memory, temperatures and power.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "show_fps_counter": "false"
+          }
+        },
+        {
+          "label": "Basic",
+          "set": {
+            "show_fps_counter": "true",
+            "show_fps_counter_detail": "0"
+          }
+        },
+        {
+          "label": "Advanced",
+          "set": {
+            "show_fps_counter": "true",
+            "show_fps_counter_detail": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "show_fps_counter": "false",
+        "show_fps_counter_detail": "0"
+      }
+    },
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "group": "Graphics",
+      "help": "The size everything is drawn at, menus too. 1280 x 720 as on the console. Left alone, the first start picks the size that matches your display.",
+      "choices": [
+        {
+          "label": "1280 x 720 (as on the console)",
+          "set": {
+            "resolution": "'720p'",
+            "draw_resolution_scale_x": "1",
+            "draw_resolution_scale_y": "1"
+          }
+        },
+        {
+          "label": "2560 x 1440",
+          "set": {
+            "resolution": "'720p'",
+            "draw_resolution_scale_x": "2",
+            "draw_resolution_scale_y": "2"
+          }
+        },
+        {
+          "label": "3840 x 2160",
+          "set": {
+            "resolution": "'720p'",
+            "draw_resolution_scale_x": "3",
+            "draw_resolution_scale_y": "3"
+          }
+        },
+        {
+          "label": "5120 x 2880",
+          "set": {
+            "resolution": "'720p'",
+            "draw_resolution_scale_x": "4",
+            "draw_resolution_scale_y": "4"
+          }
+        }
+      ],
+      "defaults": {
+        "resolution": "'720p'",
+        "draw_resolution_scale_x": "1",
+        "draw_resolution_scale_y": "1"
+      }
+    },
+    {
+      "id": "texture_filtering",
+      "label": "Texture filtering",
+      "group": "Graphics",
+      "help": "Anisotropic filtering: sharper ground and walls at shallow angles.",
+      "choices": [
+        {
+          "label": "Game default",
+          "set": {
+            "anisotropic_override": "-1"
+          }
+        },
+        {
+          "label": "2x",
+          "set": {
+            "anisotropic_override": "2"
+          }
+        },
+        {
+          "label": "4x",
+          "set": {
+            "anisotropic_override": "3"
+          }
+        },
+        {
+          "label": "8x",
+          "set": {
+            "anisotropic_override": "4"
+          }
+        },
+        {
+          "label": "16x",
+          "set": {
+            "anisotropic_override": "5"
+          }
+        }
+      ],
+      "defaults": {
+        "anisotropic_override": "-1"
+      }
+    },
+    {
+      "id": "frame_rate",
+      "label": "Frame rate",
+      "group": "Performance",
+      "help": "60 as on the console. Automatic: 60, or the nearest rate above it that your display shows evenly. The game keeps its normal speed.",
+      "choices": [
+        {
+          "label": "60 FPS",
+          "set": {
+            "video_mode_refresh_rate": "60.0",
+            "frame_rate_even": "false",
+            "frame_rate_match_display": "false"
+          }
+        },
+        {
+          "label": "Automatic",
+          "set": {
+            "video_mode_refresh_rate": "60.0",
+            "frame_rate_even": "true",
+            "frame_rate_match_display": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "video_mode_refresh_rate": "60.0",
+        "frame_rate_even": "false",
+        "frame_rate_match_display": "false"
+      }
+    },
+    {
+      "id": "display_sync",
+      "label": "Variable refresh",
+      "group": "Performance",
+      "help": "For G-Sync, FreeSync and VRR displays, which refresh when the game has a new frame.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "present_variable_refresh": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "present_variable_refresh": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "present_variable_refresh": "false"
+      }
+    },
+    {
+      "id": "new_shaders",
+      "label": "New shaders",
+      "group": "Performance",
+      "help": "At once: built when first seen, a short hitch if it takes long. Background: no hitch, but the object can appear a moment late.",
+      "choices": [
+        {
+          "label": "At once",
+          "set": {
+            "async_shader_compilation": "false"
+          }
+        },
+        {
+          "label": "In background",
+          "set": {
+            "async_shader_compilation": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "async_shader_compilation": "false"
+      }
+    },
+    {
+      "id": "volume",
+      "label": "Volume",
+      "group": "Audio",
+      "help": "Everything the game plays. Music, effects and speech also have their own levels in the game's settings.",
+      "slider": {
+        "key": "audio_volume",
+        "min": 0,
+        "max": 100,
+        "step": 10,
+        "format": "%d"
+      },
+      "defaults": {
+        "audio_volume": "100"
+      }
+    },
+    {
+      "id": "speakers",
+      "label": "Speakers",
+      "group": "Audio",
+      "help": "Stereo: the game's 5.1 mix folded to two channels. Surround: its own 5.1 mix.",
+      "choices": [
+        {
+          "label": "Stereo",
+          "set": {
+            "audio_force_stereo": "true"
+          }
+        },
+        {
+          "label": "Surround 5.1",
+          "set": {
+            "audio_force_stereo": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "audio_force_stereo": "false"
+      }
+    },
+    {
+      "id": "prompts",
+      "label": "Button pictures",
+      "group": "Controls",
+      "help": "The button pictures in the game's prompts. Automatic: the device you used last.",
+      "choices": [
+        {
+          "label": "Automatic",
+          "set": {
+            "input_prompts": "'auto'"
+          }
+        },
+        {
+          "label": "Keyboard",
+          "set": {
+            "input_prompts": "'keyboard'"
+          }
+        },
+        {
+          "label": "Xbox",
+          "set": {
+            "input_prompts": "'xbox'"
+          }
+        },
+        {
+          "label": "PlayStation",
+          "set": {
+            "input_prompts": "'playstation'"
+          }
+        }
+      ],
+      "defaults": {
+        "input_prompts": "'auto'"
+      }
+    },
+    {
+      "id": "mnk_mode",
+      "label": "Keyboard and mouse",
+      "group": "Controls",
+      "help": "Play with the keyboard and mouse.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "mnk_mode": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "mnk_mode": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "mnk_mode": "true"
+      }
+    },
+    {
+      "id": "mnk_mouse",
+      "label": "Mouse camera",
+      "group": "Controls",
+      "help": "The mouse moves the camera (the right stick).",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "mnk_mouse": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "mnk_mouse": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "mnk_mouse": "true"
+      }
+    },
+    {
+      "id": "mnk_sensitivity",
+      "label": "Mouse sensitivity",
+      "group": "Controls",
+      "help": "How far the camera turns for a mouse move.",
+      "slider": {
+        "key": "mnk_sensitivity",
+        "min": 0.25,
+        "max": 3,
+        "step": 0.25,
+        "format": "%g"
+      },
+      "defaults": {
+        "mnk_sensitivity": "1.0"
+      }
+    },
+    {
+      "id": "mnk_invert_y",
+      "label": "Invert mouse",
+      "group": "Controls",
+      "help": "Mouse up looks down.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "mnk_invert_y": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "mnk_invert_y": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "mnk_invert_y": "false"
+      }
+    },
+    {
+      "id": "vibration",
+      "label": "Vibration",
+      "group": "Controls",
+      "help": "Rumble strength; 100% as on the console.",
+      "slider": {
+        "key": "hid_rumble_strength",
+        "min": 0,
+        "max": 100,
+        "step": 10,
+        "format": "%d"
+      },
+      "defaults": {
+        "hid_rumble_strength": "100"
+      }
+    }
+  ]
+}

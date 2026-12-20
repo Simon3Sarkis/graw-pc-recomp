@@ -1,0 +1,13 @@
+# RecompLauncher test (tools/launcher_test.ps1): the front end hands over to the campaign under the launcher's
+# variables. Title -> START until the main menu (Campaign highlighted) -> A on Campaign. The campaign gets
+# rl_campaign.txt (--graw_launched_input_script), which quits: the end of the chain.
+0      log boot
+18000  log pressing START until the main menu (Campaign highlight at 450,175)
++0     pressuntil START 2500 450 175 59 41 10 24 40000
++1500  snap rl_fe_menu
++500   log pressing A on Campaign
++0     press A 150
++4000  snap rl_fe_after_a
++3000  press A 150
++40000 log end (not reached when the campaign has started)
++0     quit

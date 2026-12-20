@@ -237,6 +237,10 @@ std::vector<setup::Step> MakeSteps(const setup::Choices& c, const fs::path& exe_
                      }});
     steps.push_back({"Installing the game", 0.3, [=](setup::StepContext& ctx) {
                        std::error_code ec;
+                       if (fs::equivalent(install, exe_dir, ec)) {  // in place: nothing to copy
+                         MakePortable(install);
+                         return std::string();
+                       }
                        for (const char* exe : kPrograms) {
                          if (!fs::exists(exe_dir / exe, ec)) {
                            return fmt::format("{} isn't next to graw.exe: the port is incomplete.", exe);
@@ -407,11 +411,29 @@ bool RunSetup(const fs::path& exe_dir, bool scripted, fs::path* game_path) {
     if (!c.discs.empty() && !c.discs[0].empty()) bytes += GameBytes(c.discs[0]);
     return bytes;
   };
-  options.make_steps = [exe_dir, update](const setup::Choices& c) { return MakeSteps(c, exe_dir, update); };
+  // Under RecompLauncher (DEVELOPERS.md "Where your game writes"): the game goes into this folder, the programs
+  // are never copied anywhere and no shortcuts are made (the launcher has its own).
+  const bool launcher = UnderRecompLauncher();
+  options.make_steps = [exe_dir, update, launcher](const setup::Choices& chosen) {
+    setup::Choices c = chosen;
+    if (launcher) {
+      c.install_dir = exe_dir;
+      c.desktop_shortcut = c.start_menu_shortcut = false;
+    }
+    return MakeSteps(c, exe_dir, update);
+  };
   options.done_text =
       "Start it from the Start menu or the desktop. Your disc image isn't needed any more. The options are in "
       "PC SETTINGS in the game's main menu and pause menus.";
   options.preset.discs.resize(1);
+  if (launcher) {
+    options.preset.install_dir = exe_dir;
+    options.preset.desktop_shortcut = false;
+    options.preset.start_menu_shortcut = false;
+    options.done_text =
+        "Your disc image isn't needed any more. The options are in PC SETTINGS in the game's main menu and pause "
+        "menus.";
+  }
   if (update) {
     options.run_at_once = true;
     options.preset.install_dir = exe_dir;
@@ -434,7 +456,7 @@ bool RunSetup(const fs::path& exe_dir, bool scripted, fs::path* game_path) {
       break;
   }
   std::error_code ec;
-  if (fs::equivalent(chosen.install_dir, exe_dir, ec)) {
+  if (launcher || fs::equivalent(chosen.install_dir, exe_dir, ec)) {
     if (!update) *game_path = exe_dir / "game";
     return true;
   }

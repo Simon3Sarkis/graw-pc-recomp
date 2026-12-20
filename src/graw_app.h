@@ -93,6 +93,7 @@ class GrawApp : public rex::ReXApp {
   // portable.txt beside the exe keeps saves and caches there too (an explicit user_data_root / cache_root,
   // as test runs pass, still wins).
   void OnConfigurePaths(rex::PathConfig& paths) override {
+    graw::KeepRecompLauncherSession();  // under RecompLauncher, the first graw.exe only waits for the game
     const auto exe_dir = rex::filesystem::GetExecutableFolder();
     if (!graw::IsScriptedRun()) {
       paths.config_path = graw::UserSettingsPath();
@@ -100,6 +101,7 @@ class GrawApp : public rex::ReXApp {
       // First start: the internal resolution that matches the display (1440p -> 2x, 4K -> 3x).
       graw::ApplyDisplayDefaults(paths.config_path);
     }
+    graw::ApplyRecompLauncherWindow();
     paths.game_data_root = graw::FindGame(exe_dir);
 #if defined(GRAW_FRONT_END)
     // No playable game (the first start), an update that redoes part of the install, or a new graphics driver:
@@ -110,7 +112,12 @@ class GrawApp : public rex::ReXApp {
     }
 #endif
     if (paths.game_data_root.empty()) paths.game_data_root = exe_dir / "game";
-    if (std::filesystem::exists(exe_dir / "portable.txt")) {
+    // RecompLauncher's data folder (it wins over portable.txt): saves, caches and the hand-over file. The other
+    // programs get the same variables (StartNext passes the environment on), so all three share it.
+    if (const auto data = graw::RecompLauncherData(); !data.empty()) {
+      if (!rex::cvar::HasNonDefaultValue("user_data_root")) paths.user_data_root = data;
+      if (!rex::cvar::HasNonDefaultValue("cache_root")) paths.cache_root = data / "cache";
+    } else if (std::filesystem::exists(exe_dir / "portable.txt")) {
       if (!rex::cvar::HasNonDefaultValue("user_data_root")) paths.user_data_root = exe_dir / "userdata";
       if (!rex::cvar::HasNonDefaultValue("cache_root")) paths.cache_root = paths.user_data_root / "cache";
     }
@@ -126,6 +133,11 @@ class GrawApp : public rex::ReXApp {
   // player's disc), else the one the front end saves from the player's default.xex on its first start.
   void OnPostSetup() override {
     graw::LogDisplayDefaults();
+    graw::ApplyRecompLauncherPad();
+    if (graw::UnderRecompLauncher()) {
+      REXLOG_INFO("[graw] RecompLauncher: user data {}, cache {}", rex::path_to_utf8(user_data_root_),
+                  rex::path_to_utf8(cache_root_));
+    }
     auto* w = window();
     if (!w) return;
     graw::StartMenuMouse();  // the mouse in the game's menus (graw_menu_mouse)

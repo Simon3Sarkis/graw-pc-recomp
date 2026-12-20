@@ -47,6 +47,29 @@ Details are in [PLAN.md](PLAN.md), [NOTES.md](NOTES.md) and [docs/PARITY.md](doc
 game. [config/supported-discs.json](config/supported-discs.json) lists the version the port is built
 from.
 
+## RecompLauncher
+
+The port is ready for [RecompLauncher](https://recomplauncher.com), with no release yet.
+[packaging/recomplauncher.json](packaging/recomplauncher.json) tells the launcher:
+- what to ask for: your disc image or game folder, checked by its title ID 555307D5;
+- how to start the game: `graw.exe`;
+- where the settings are: `graw.user.toml`, the copy's path plus the PC SETTINGS rows;
+- where the saves and logs are, and which exit code is a normal quit.
+
+`tools\package.ps1` makes the portable zip, `dist\graw-v<version>-windows-x64.zip`, with that file at its top.
+`tools\check_manifest.py` checks the file against the launcher's schema.
+`tools\launcher_test.ps1` starts the zip the way the launcher does.
+
+Under the launcher (`RECOMPLAUNCHER=1`):
+- Saves, caches and the hand-over file go to its `RECOMPLAUNCHER_DATA` folder.
+- The setup window installs in place only: no copy elsewhere, no shortcuts.
+- `RECOMPLAUNCHER_MODE=bigpicture` starts full screen.
+- `RECOMPLAUNCHER_PAD` picks the button pictures the game starts with.
+- The first `graw.exe` stays open, without a window, while the game switches to the campaign or multiplayer
+  program and back. So the launcher's session lasts until you quit. Its exit code is the last program's.
+
+Without the launcher's variables, none of this changes anything.
+
 ## Building
 
 ```powershell

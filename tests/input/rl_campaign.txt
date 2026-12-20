@@ -1,0 +1,6 @@
+# RecompLauncher test: the campaign started by the front end under the launcher's variables; quits after its
+# title menu, which ends the chain (the first graw.exe then exits with this program's code).
+0      log campaign start under the launcher
+12000  snap rl_campaign
++1000  log quitting: the end of the chain
++0     quit

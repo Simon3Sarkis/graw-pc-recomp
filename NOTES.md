@@ -1316,3 +1316,34 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     - Font: GRAW's disc has no TrueType file (GRAW 2's media\Ike.ttf has no match here); IKE01b exists only as
       the packed glyphs in magma.glb / Yeti.big (records "41 <char>" or "9E <char>", a few bytes each: a packed
       stream). Decoding needs the MAGMA font reader; not started.
+
+52. **RecompLauncher ready (2026-12-19 evening, _shared/RECOMPLAUNCHER-TASK.md; audit 2.4).** GRAW is otherwise paused.
+    - `packaging/recomplauncher.json` has:
+      - one `game` input (an ISO or a folder), `check.ids` 555307D5;
+      - `start.program` graw.exe with `--graw_setup=false`;
+      - `config` `{install}/graw.user.toml` with `game_path` game_data_root;
+      - `saves`: `{data}/B13E07DFF9AB6772` and `{data}/555307D5/profile`, as a test user data folder holds them;
+      - logs in `{install}/logs`, actions (saves, logs, clear the shader cache), `exit_codes` 0 = ok;
+      - 17 settings rows, the PC SETTINGS pages' cvars with the shipped defaults.
+      - No `dumps` (no Redump values yet).
+      - `tools/check_manifest.py` (no jsonschema) passes it, and the docs' three example files. It catches a
+        broken one.
+    - The code (src/graw_launcher.cpp, graw_app.h, graw_install.cpp) acts only under `RECOMPLAUNCHER=1`:
+      - `RECOMPLAUNCHER_DATA` is the user data root (it wins over portable.txt), and `{data}/cache` the cache.
+      - The setup window installs in place: no program copy, no shortcuts.
+      - `bigpicture` sets fullscreen. `RECOMPLAUNCHER_PAD` is the prompts' first family while input_prompts is auto.
+      - **The session across the hand-over:** the SDK kills the process 10 s after a window close (its forced-exit
+        watchdog), so waiting at exit can't work. Instead the first graw.exe, at the start of OnConfigurePaths
+        (before the window and the runtime), starts the same command line as a child in a job of its own. It
+        sets GRAW_LAUNCHER_CHAIN=1, which the child and its hand-overs inherit. Then it only waits for the job
+        to empty, and exits with the last program's exit code. It writes no log.
+    - `tools/package.ps1` makes `dist/graw-v0.1.0-windows-x64.zip`: 11 files, 42 MB, recomplauncher.json at the
+      top, no player or game files. It warns when the local shader recipe is compiled in (owner's decision).
+    - **rltest** (`tools/launcher_test.ps1`, the zip unpacked into work/rltest/install, the launcher's five
+      variables):
+      - hand-over run: graw.exe 32500 -> its child 27408 -> graw_campaign.exe 27072 at 31.8 s; the first one ended
+        only after the campaign quit, with code 0;
+      - player run: the settings file as the launcher writes it, the window closed after 45 s: both ended, 0;
+      - new files only in `{data}` (icon, 3 shader cache files), `{install}/logs` (3 logs, none from the waiting
+        program) and `{install}/graw.user.toml`; nothing in Documents, AppData\Local or AppData\Roaming.
+    - Not done (owner): a release, the catalog, `dumps`, a run in the real launcher (Developer tools).

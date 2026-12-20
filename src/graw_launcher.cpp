@@ -11,8 +11,10 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <functional>
+#include <map>
 #include <mutex>
 #include <span>
 #include <string_view>
@@ -25,6 +27,7 @@
 #include <rex/filesystem/devices/disc_image_device.h>
 #include <rex/filesystem/entry.h>
 #include <rex/filesystem/file.h>
+#include <rex/input/active_device.h>
 #include <rex/logging.h>
 #include <rex/system/xtypes.h>
 
@@ -265,4 +268,105 @@ void RequestPcSettings() {
   REXLOG_INFO("[graw] PC Settings: opening");
   if (g_pc_settings_handler) g_pc_settings_handler();
 }
+// ---- RecompLauncher ----
+
+namespace {
+
+std::wstring LauncherEnv(const wchar_t* name) {
+#if defined(_WIN32)
+  std::vector<wchar_t> buffer(32768);
+  const DWORD n = GetEnvironmentVariableW(name, buffer.data(), DWORD(buffer.size()));
+  return n && n < buffer.size() ? std::wstring(buffer.data(), n) : std::wstring();
+#else
+  const char* v = std::getenv(std::filesystem::path(name).string().c_str());
+  return v ? std::filesystem::path(v).wstring() : std::wstring();
+#endif
+}
+
+}  // namespace
+
+bool UnderRecompLauncher() { return LauncherEnv(L"RECOMPLAUNCHER") == L"1"; }
+
+std::filesystem::path RecompLauncherData() {
+  const std::wstring data = LauncherEnv(L"RECOMPLAUNCHER_DATA");
+  return data.empty() ? std::filesystem::path() : std::filesystem::path(data);
+}
+
+void KeepRecompLauncherSession() {
+#if defined(_WIN32)
+  // GRAW_LAUNCHER_CHAIN: set for the child, so it and every program it hands over to play instead.
+  if (!UnderRecompLauncher() || !LauncherEnv(L"GRAW_LAUNCHER_CHAIN").empty()) return;
+  SetEnvironmentVariableW(L"GRAW_LAUNCHER_CHAIN", L"1");
+  wchar_t exe[MAX_PATH * 4] = {};
+  if (!GetModuleFileNameW(nullptr, exe, DWORD(std::size(exe)))) return;
+  HANDLE job = CreateJobObjectW(nullptr, nullptr);
+  HANDLE port = job ? CreateIoCompletionPort(INVALID_HANDLE_VALUE, nullptr, 0, 1) : nullptr;
+  JOBOBJECT_ASSOCIATE_COMPLETION_PORT link{};
+  link.CompletionKey = job;
+  link.CompletionPort = port;
+  bool in_job = port && SetInformationJobObject(job, JobObjectAssociateCompletionPortInformation, &link, sizeof(link));
+  const std::wstring line = GetCommandLineW();
+  std::vector<wchar_t> cmd(line.begin(), line.end());
+  cmd.push_back(0);
+  STARTUPINFOW si{};
+  si.cb = sizeof(si);
+  PROCESS_INFORMATION pi{};
+  if (!CreateProcessW(exe, cmd.data(), nullptr, nullptr, FALSE, CREATE_SUSPENDED, nullptr, nullptr, &si, &pi)) {
+    return;  // play in this program, as without the launcher
+  }
+  if (in_job && !AssignProcessToJobObject(job, pi.hProcess)) in_job = false;
+  ResumeThread(pi.hThread);
+  CloseHandle(pi.hThread);
+  DWORD last = 0;
+  if (!in_job) {  // no job: wait for the child only
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    GetExitCodeProcess(pi.hProcess, &last);
+    std::exit(int(last));
+  }
+  // Every program of the chain is in the job (a child's children join it): note each one's exit code; the
+  // job empty, the last one's is the session's.
+  std::map<DWORD, HANDLE> programs{{pi.dwProcessId, pi.hProcess}};
+  for (;;) {
+    DWORD message = 0;
+    ULONG_PTR key = 0;
+    LPOVERLAPPED overlapped = nullptr;
+    if (!GetQueuedCompletionStatus(port, &message, &key, &overlapped, INFINITE)) break;
+    const DWORD pid = DWORD(reinterpret_cast<uintptr_t>(overlapped));
+    if (message == JOB_OBJECT_MSG_NEW_PROCESS) {
+      if (!programs.count(pid)) {
+        if (HANDLE h = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid)) programs[pid] = h;
+      }
+    } else if (message == JOB_OBJECT_MSG_EXIT_PROCESS || message == JOB_OBJECT_MSG_ABNORMAL_EXIT_PROCESS) {
+      if (auto it = programs.find(pid); it != programs.end()) {
+        DWORD code = 0;
+        if (GetExitCodeProcess(it->second, &code)) last = code;
+        CloseHandle(it->second);
+        programs.erase(it);
+      }
+    } else if (message == JOB_OBJECT_MSG_ACTIVE_PROCESS_ZERO) {
+      break;
+    }
+  }
+  for (const auto& [pid, h] : programs) {  // exit messages still queued: the codes are there
+    DWORD code = 0;
+    if (GetExitCodeProcess(h, &code) && code != STILL_ACTIVE && code != 0) last = code;
+  }
+  std::exit(int(last));
+#endif
+}
+
+void ApplyRecompLauncherWindow() {
+  if (UnderRecompLauncher() && LauncherEnv(L"RECOMPLAUNCHER_MODE") == L"bigpicture") {
+    rex::cvar::SetFlagByName("fullscreen", "true");
+  }
+}
+
+void ApplyRecompLauncherPad() {
+  if (!UnderRecompLauncher() || rex::cvar::GetFlagByName("input_prompts") != "auto") return;
+  const std::wstring pad = LauncherEnv(L"RECOMPLAUNCHER_PAD");
+  if (pad == L"playstation") rex::input::NoteInputUsed(rex::input::InputFamily::kPlayStation);
+  if (pad == L"xbox") rex::input::NoteInputUsed(rex::input::InputFamily::kXbox);
+}
+
+
 }  // namespace graw

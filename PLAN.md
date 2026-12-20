@@ -28,6 +28,8 @@ The owner paused GRAW until after the weekly reset (Dec 25). Nothing is running 
 - **MP HUD at the edges:** done (wide_mp219h / i, `graw_mp_wide_hud`).
 - **HUD font (IKE01b):** not started. magma.glb's glyphs are packed outlines, and sub_8265AD48 is only a bit
   accessor, so the whole MAGMA glyph decoder must be rebuilt.
+- **RecompLauncher:** ready (NOTES 52), done during the pause at the owner's request: manifest, launcher variables,
+  `tools\package.ps1`, `tools\launcher_test.ps1`. Left to the owner: a release, the catalog, `dumps`, a real launcher run.
 - Owner: delete the stray empty file `F:\Xbox` when convenient.
 
 Written 2026-12-17. Shared brief for the four parallel ports: `F:\Xbox 360 Recomps\RECOMP_BRIEF.md`; its rules

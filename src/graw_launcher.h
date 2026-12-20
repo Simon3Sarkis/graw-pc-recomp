@@ -32,4 +32,21 @@ rex::ui::LauncherDialog::GameCheck CheckGame(const std::filesystem::path& path);
 void ApplyDisplayDefaults(const std::filesystem::path& user_settings);
 void LogDisplayDefaults();
 
+// RecompLauncher (_shared/recomplauncher-docs/DEVELOPERS.md, "start" and "Where your game writes"). Its variables
+// reach the game only when the launcher starts it; without them none of this changes anything.
+// - UnderRecompLauncher: RECOMPLAUNCHER=1.
+// - RecompLauncherData: RECOMPLAUNCHER_DATA ({install}/recompdata), the root for saves and caches; empty if unset.
+// - KeepRecompLauncherSession: the launcher's session (save backup, play time, Close Game) follows the program it
+//   started, but GRAW ends that program to start the campaign or multiplayer one. So the first graw.exe starts
+//   the game again as its child in a job and only waits (no window, no game, no log) until the last program of
+//   the chain has ended, then exits with that program's code. Returns at once in the programs that play.
+// - ApplyRecompLauncherWindow: RECOMPLAUNCHER_MODE=bigpicture starts full screen (before the window is made).
+// - ApplyRecompLauncherPad: with input_prompts on auto, RECOMPLAUNCHER_PAD (xbox / playstation) is the family the
+//   prompts start with, until the player uses another device (once the log is up).
+bool UnderRecompLauncher();
+std::filesystem::path RecompLauncherData();
+void KeepRecompLauncherSession();
+void ApplyRecompLauncherWindow();
+void ApplyRecompLauncherPad();
+
 }  // namespace graw
