@@ -4,6 +4,25 @@
 
 > **Coordinator 2026-12-19 20:10:** don't turn on the SDK's three offline-shader switches on restart yet. KC's cold run made hitching worse (40 hitches against 17); the SDK session withdrew the advice (SDK-FIXES) and is finding the cause first (suspect: param_gen_variants).
 
+> **Paused again 2026-12-19 ~23:40** (owner's focus is on Top Spin 3, Forza 3, Knights Contract). Nothing running or
+> queued; main and the SDK `graw` branch (314021f8, offline-shaders merged, its new switches off) are pushed.
+> - **Cold shader run (NOTES 53, cold6 / cold7):** campaign 18 libraries made while playing, front end 6, multiplayer
+>   19-21 (169-302 ms each, worst frame 534 ms, was 1117 before the merge). The logging says "other libraries (0):
+>   none" for each: the map's game-made pixel shaders (C9437C62, 29171ADD, 915F2527, 2447DB28, CCC7B478, BE0D67AF,
+>   EDADD591, E4F08314) get no fragment library for the vertex shaders they meet (masks FFF0FFFF / 7FFC7FFF /
+>   3FFC3FFF). Campaign: the 0x2400 variants of vs 3D778461 / 4174C674 / BBF18A9A / 7F2F85DF and ps 3445071A.
+> - **Owner's target (ORDER 21:20): 0 builds in play on a cold first boot**, every mode. Plan: hand each run-time
+>   shader to `PrepareGuestShader` at creation, and for the late ones a `RunGuestShaderSetupJob` that calls the
+>   game's compiler on the known inputs at setup. The SDK session is paused too, so SDK changes go on our own
+>   `graw` branch. Keep the three offline main-pass switches off (KC: 90 libraries in play against 7).
+>   Proof: empty-cache tour of the front end, campaign mission 1 and a later one, MP on two maps.
+> - **Glitch sweep (16:9, 21:9):** none found. The red puffs in MP are the game's bullet tracers (draw hidden,
+>   texture dumped: NOTES 53). Not reached: later missions, cutscenes, water, smoke.
+> - **Keycap check (coordinator, after Forza 3's Enter keycap):** not done. Snap the campaign's "[Bksp] Back
+>   [Enter] Select" bar and other key prompts at 16:9 / 21:9: even gaps, nothing touching, no leftover pad pictures.
+> - **Native Linux build (RECOMP_BRIEF Stage C):** after stutter and glitches, the FIFA Street 3 way (WSL build,
+>   `tools/make_release_linux.sh`, Top Spin 3's scripts as template), all programs. Deck after TS3, KC, Forza 3.
+
 The owner paused GRAW until after the weekly reset (Dec 25). Nothing is running or queued. Main is pushed
 (see `git log`); the SDK's `graw` branch is unchanged since 7efeacb1. All details are in NOTES 51.
 - **Hitches:** done for this round. Not tried yet: the SDK session's offline-shader switches (origin/offline-shaders
