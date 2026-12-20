@@ -1337,9 +1337,11 @@ REX_HOOK_RAW(sub_82171228) {
     static std::string built[std::size(kWords)];
     for (size_t i = 0; i < std::size(kWords); ++i) {
       if (!TextIs(base, text, kWords[i].word)) continue;
-      const std::string key = kWords[i].button == 0 ? CampaignMenuKey("keybind_a", {"Return", "Space"})
+      std::string key = kWords[i].button == 0 ? CampaignMenuKey("keybind_a", {"Return", "Space"})
                                                     : CampaignMenuKey("keybind_b", {"Backspace", "Escape"});
       if (key.empty()) break;
+      // The B word sits before the A picture (axkp1: "[Backspace] Back" ran into it): a short name.
+      if (key == "Backspace") key = "Bksp";
       if (!buffers) buffers = rex::Runtime::instance()->memory()->SystemHeapAlloc(256 * uint32_t(std::size(kWords)));
       if (!buffers) break;
       const uint32_t out = buffers + uint32_t(i) * 256;
@@ -1358,56 +1360,60 @@ REX_HOOK_RAW(sub_82171228) {
 }
 
 // --- Campaign Hor+ test (NOTES 51) --------------------------------------------------------------------------
-// sub_82181730(view r3, ...) uploads a view's vertex constants (vsw4: the projection reaches the D3D shadow's
-// c4 through it, SetVertexShaderConstantF sub_824C8788): 4 registers from view+332, 4 from view+524 (built from
-// view+460 and view+12) and 3 from the view's rows. With graw_wide_aspect_test (the picture's shape, wider than
-// 16:9) the projection's x scale (1.429 = 2.54 / (16/9)) in those matrices is narrowed by (16/9) / shape for the
-// upload only, and put back after: more of the world at the sides, the same height (Hor+). The game's own
-// culling is unchanged (things may pop in at the sides: to be checked).
+// sub_821820C8(view r3, ...) builds a view's projection (vproj1): aspect = viewport width / height (u16 at
+// view+604 / +606, kept at +588), then for a perspective view (view+8 != 1) sub_8212B1B0(out r3, vertical FOV
+// f1, aspect f2, near f3, far f4); the matrices at view+140 / +332 follow, and the upload (sub_82181730, vsw4)
+// and the game's own culling and screen markers use them. With graw_wide_aspect_test (the picture's shape, wider
+// than 16:9) the aspect given to sub_8212B1B0 is that shape for screen-shaped views (16:9 viewports): more of
+// the world at the sides, the same height (Hor+). Shadow maps and other square views are left alone.
 REXCVAR_DECLARE(double, graw_wide_aspect_test);
-REX_HOOK_RAW(sub_82181730) {
-  const double shape = REXCVAR_GET(graw_wide_aspect_test);
+namespace {
+thread_local bool t_screen_view = false;
+}
+REX_HOOK_RAW(sub_821820C8) {
   const uint32_t view = ctx.r3.u32;
-  if (shape <= 16.0 / 9.0 + 0.01 || view < 0x40000000u || view >= 0xA0000000u) {
-    __imp__sub_82181730(ctx, base);
-    return;
+  const double shape = REXCVAR_GET(graw_wide_aspect_test);
+  bool screen = false;
+  if (shape > 16.0 / 9.0 + 0.01 && view >= 0x40000000u && view < 0xA0000000u && REX_LOAD_U32(view + 8) != 1) {
+    const uint32_t w = REX_LOAD_U16(view + 604), h = REX_LOAD_U16(view + 606);
+    screen = h && std::abs(double(w) / h - 16.0 / 9.0) < 0.02;
+    static std::atomic<int> logged{0};
+    if (logged.fetch_add(1) < 6) REXLOG_INFO("[graw] wide: view {:08X} {}x{}{}", view, w, h, screen ? " widened" : "");
   }
-  auto loadf = [base](uint32_t a) {
-    const uint32_t bits = REX_LOAD_U32(a);
-    float v;
-    std::memcpy(&v, &bits, 4);
-    return v;
-  };
-  auto storef = [base](uint32_t a, float v) {
-    uint32_t bits;
-    std::memcpy(&bits, &v, 4);
-    REX_STORE_U32(a, bits);
-  };
-  static std::atomic<int> logged{0};
-  if (logged.fetch_add(1) < 3) {
-    std::string m;
+  t_screen_view = screen;
+  __imp__sub_821820C8(ctx, base);
+  t_screen_view = false;
+}
+REX_HOOK_RAW(sub_8212B1B0) {
+  if (t_screen_view) {
+    t_screen_view = false;  // the view's own perspective only
+    ctx.f2.f64 = REXCVAR_GET(graw_wide_aspect_test);
+  }
+  __imp__sub_8212B1B0(ctx, base);
+}
+// graw_find_view_proj: on the next upload of a view whose projection has the game's x scale (1.429), the SDK's
+// write watch on that view's +332 for writes of that value (needs --debug_watch_guest_file): the code that builds it.
+std::atomic<bool> g_find_view_proj{false};
+void FindViewProj(std::string_view) { g_find_view_proj = true; }
+REXCVAR_DEFINE_COMMAND_ARGS(graw_find_view_proj, FindViewProj, "GRAW/Debug",
+                            "Campaign Hor+ research: write watch on the next 3D view's projection (view+332)");
+
+REX_HOOK_RAW(sub_82181730) {
+  const uint32_t view = ctx.r3.u32;
+  if (g_find_view_proj.load(std::memory_order_relaxed) && view >= 0x40000000u && view < 0xA0000000u) {
     for (uint32_t off : {332u, 460u, 524u}) {
-      m += fmt::format(" +{}:", off);
-      for (uint32_t k = 0; k < 16; ++k) m += fmt::format(" {:.4g}", loadf(view + off + 4 * k));
-    }
-    REXLOG_INFO("[graw] wide view {:08X} registers {} {} {}:{}", view, REX_LOAD_U32(0x82657CCC),
-                REX_LOAD_U32(0x82657CD8), REX_LOAD_U32(0x82657CBC), m);
-  }
-  // A perspective x scale: the y scale over 16:9 (in either matrix, y on z or on y).
-  const float k = float((16.0 / 9.0) / shape);
-  uint32_t changed[2] = {0, 0};
-  float kept[2] = {0, 0};
-  int n = 0;
-  for (uint32_t off : {332u, 460u}) {
-    const uint32_t at = view + off;
-    const float x = loadf(at);
-    const float y = std::max(std::abs(loadf(at + 20)), std::abs(loadf(at + 24)));
-    if (x > 0.05f && std::abs(x * (16.0f / 9.0f) - y) < 0.002f * y) {
-      kept[n] = x;
-      changed[n++] = at;
-      storef(at, x * k);
+      const uint32_t x = REX_LOAD_U32(view + off);
+      if ((x & 0xFFFFFFF0u) != 0x3FB6EA10u) continue;
+      g_find_view_proj = false;
+      const std::string file = rex::cvar::Query<std::string>("debug_watch_guest_file");
+      const std::string watch = fmt::format("{:08X}:4={:08X}", view + off, x);
+      if (FILE* f = file.empty() ? nullptr : std::fopen(file.c_str(), "wb")) {
+        std::fwrite(watch.data(), 1, watch.size(), f);
+        std::fclose(f);
+      }
+      REXLOG_INFO("[graw] view projection: view {:08X} +{} = {:08X}, write watch {}", view, off, x, watch);
+      break;
     }
   }
   __imp__sub_82181730(ctx, base);
-  for (int i = 0; i < n; ++i) storef(changed[i], kept[i]);
 }

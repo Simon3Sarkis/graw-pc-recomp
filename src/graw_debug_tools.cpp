@@ -501,20 +501,26 @@ void AffineScanCommand(std::string_view args) {
     }
     int index = 0, n = 0;
     const double cs = std::cos(d), sn = std::sin(d);
+    // Side by side first, then 8, 12 and 16 bytes apart (tagged script values, a matrix's column); each place
+    // turned once.
+    std::set<uint32_t> used;
+    for (uint32_t stride : {4u, 8u, 12u, 16u})
     for (uint32_t at : trig) {
-      if (!trig.count(at + 4)) continue;
-      const double x = as_float(word(at)), y = as_float(word(at + 4));
+      if (!trig.count(at + stride) || used.count(at) || used.count(at + stride)) continue;
+      const double x = as_float(word(at)), y = as_float(word(at + stride));
       if (std::abs(x * x + y * y - 1.0) > 0.02) continue;
       if (index++ < first || index > first + count) continue;
+      used.insert(at);
+      used.insert(at + stride);
       const float nx = float(x * cs - y * sn), ny = float(x * sn + y * cs);
-      for (const auto& [where, v] : {std::pair{at, nx}, std::pair{at + 4, ny}}) {
+      for (const auto& [where, v] : {std::pair{at, nx}, std::pair{at + stride, ny}}) {
         uint32_t bits;
         std::memcpy(&bits, &v, 4);
         const uint32_t stored = _byteswap_ulong(bits);
         std::memcpy(base + where, &stored, 4);
       }
-      REXLOG_INFO("[graw] affine scan: pair {} at {:08X} ({:.4f}, {:.4f}) -> ({:.4f}, {:.4f})", index - 1, at, x, y,
-                  nx, ny);
+      REXLOG_INFO("[graw] affine scan: pair {} at {:08X} +{} ({:.4f}, {:.4f}) -> ({:.4f}, {:.4f})", index - 1, at,
+                  stride, x, y, nx, ny);
       ++n;
     }
     REXLOG_INFO("[graw] affine scan: rotfit {:.4f}: {} pairs turned", d, n);

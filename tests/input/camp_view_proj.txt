@@ -1,0 +1,12 @@
+# Campaign Hor+ (NOTES 51): Training in play; the write watch on the 3D view's projection x scale (view+332,
+# graw_find_view_proj), for the code that builds it from the aspect (needs --debug_watch_guest_file).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+36000  snap vp_play
++0     set graw_find_view_proj 1
++4000  set graw_find_floats 1.7777778
++3000  quit

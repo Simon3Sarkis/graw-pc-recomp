@@ -1183,6 +1183,35 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         sub_820D7890): `GetInput(action r3)` returns the action's float in f1 (its source's +16). The script then
         applies the dead zone and the turn. Next (iscale1): `graw_log_inputs` (the action ids) and
         `graw_input_scale_test` (values past 1: a faster turn without the ramp?).
+      - **iscale1** (frozen build day31): values past 1 do turn faster (0.46 -> 0.115 rad in 1.2 s, 1.39 -> 2.5,
+        9.25 -> 3.6), but the rate always ramps from ~1 rad/s up to its top over ~1.2 s and eases out over
+        ~0.15 s; a 100 ms tap at 9.25 turns 0.09 rad. A mouse fed in as the stick would feel slow and floaty.
+        The action is r4 (r3 = the pad, 0). Next (tnat1): the natives called while turning, for the one given the
+        frame's turn.
+      - **pdraw1** (frozen build day29, read watch on the title bar's characters): every text is drawn through
+        sub_82171228(text object r3, characters r4) (wcslen sub_823EC7B8, then sub_82171490), from
+        sub_823574C0 < sub_821BA1A8 each frame. Hooked: `graw_campaign_key_prompts` puts "[Enter] Select",
+        "[Backspace] Back" (Accept / Continue / Cancel too) in place of the whole word when the SDK's prompts are
+        the keyboard's. Check: axkp1.
+      - **vsw4** (frozen build day30): the projection reaches the shadow's c4 through SetVertexShaderConstantF
+        sub_824C8788 from sub_82181730 (the view's upload: 4 registers from view+332, 4 from view+524 = a
+        transposed copy of what sub_8212B3B0 builds from view+460 and view+12, 3 from the view's rows),
+        < sub_82181C08 / sub_82180A68 < sub_8217FF90. Hooked for the Hor+ test: with `graw_wide_aspect_test` the
+        x scale (y scale / (16/9)) at view+332 / view+460 is narrowed for the upload only. Check: cwide1.
+      - **axkp1** (frozen build day32, `--input_prompts=keyboard`): the title's bar read "[Backspace] Back [Enter]
+        Select", but the B words ran into the A picture (the pictures stay where they are): Backspace is now
+        written "Bksp". Actions: 0x10 / 0x11 the left stick's x / y, 0x12 / 0x13 the right stick's.
+      - **cwide1** (frozen build day32, 2.3333): the narrowing at the upload widens the world (the soldier 0.75 as
+        wide in the 16:9 snap, as it should be), but the objective's square is placed by the game's own
+        projection, which still had 16:9, and its culling too. **vproj1** (frozen build day34, write watch on
+        view+332): sub_821820C8 builds the view's projection: aspect = viewport width / height (u16 at view+604 /
+        +606, kept at +588), and for a perspective view (view+8 != 1) sub_8212B1B0(out, vertical FOV f1, aspect
+        f2, near f3, far f4) at view+140; +332 is a copy. Hor+ now gives that call the picture's shape for
+        16:9 viewports only (the upload hack removed). Check: cwide2.
+      - **tnat1** (frozen build day32, the natives while turning): only stick shaping shows (0x7E atan2 of the
+        stick, 0x7D / 0x154 its curve, 0x74), no native given the yaw or the turn. The cos / sin pairs may be
+        kept as tagged script values, 8 or more bytes apart, which rotfit did not try: now it tries 4, 8, 12 and
+        16 bytes apart (yrot3).
       - SDK 6658bdaf: input scripts' `look DX DY` (raw mouse motion for TakeMouseLook) for the mouse camera's
         tests.
     - **Multiplayer menu signal, tried and wrong** (nprobe1, `graw_probe_navbars`): the visibility bit (+24 bit 7)
