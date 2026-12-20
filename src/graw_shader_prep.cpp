@@ -57,6 +57,8 @@ REXCVAR_DEFINE_BOOL(graw_prepare_shaders, true, "GRAW",
 REXCVAR_DEFINE_STRING(graw_shader_dump, "", "GRAW/Debug",
                       "Research: append each shader the game compiles from HLSL to this file (input of "
                       "tools/make_shader_prep.py)");
+REXCVAR_DEFINE_BOOL(graw_prep_log_handoff, false, "GRAW/Debug",
+                    "Research: log each shader container handed to the shader prep (hash, type, recipe matches)");
 
 namespace {
 
@@ -193,6 +195,11 @@ void GiveCompiledShader(uint8_t* base, uint32_t container) {
   const uint32_t flags = LoadBE(c), vsize = LoadBE(c + 4), psize = LoadBE(c + 8);
   if ((flags & 0xFFFFFF00u) != 0x102A0E00u || vsize < 0x24 || vsize >= 0x10000 || !psize ||
       psize % 4 || psize >= 0x100000) {
+    static std::atomic<uint32_t> logged_reject{0};
+    if (logged_reject.fetch_add(1, std::memory_order_relaxed) < 12) {
+      REXLOG_INFO("[graw] shader preparation: container {:08X} skipped (flags {:08X}, vsize {}, psize {})",
+                  container, flags, vsize, psize);
+    }
     return;
   }
   const uint32_t type = (flags & 1) ? 0 : 1;
@@ -211,6 +218,12 @@ void GiveCompiledShader(uint8_t* base, uint32_t container) {
   if (!dump.empty()) {
     DumpShader(type, ucode, dump);
   }
+  if (REXCVAR_GET(graw_prep_log_handoff)) {
+    static std::atomic<uint32_t> logged_handoff{0};
+    if (logged_handoff.fetch_add(1, std::memory_order_relaxed) < 400) {
+      REXLOG_INFO("[graw] prep handoff: {} {:016X} ({} bytes)", type ? "pixel" : "vertex", source_hash, psize);
+    }
+  }
   rex::system::IGraphicsSystem* graphics = g_graphics.load(std::memory_order_acquire);
   if (!graphics) {
     return;
@@ -221,12 +234,30 @@ void GiveCompiledShader(uint8_t* base, uint32_t container) {
       [](const PrepShader& a, const PrepShader& b) { return a.source_hash < b.source_hash; });
   if (first == last) {
     ++g_unknown;
+    if (REXCVAR_GET(graw_prepare_shaders)) {
+      // Not in the recipe: a shader the game compiles at a map load or in a menu no tour visited.
+      // A pixel shader's container microcode is what the GPU gets (only vertex shaders have fetch
+      // words rewritten by D3D, which the SDK's vertex fetch template serves for every layout);
+      // hand it to the SDK as compiled so its pipeline libraries are made before the first draw.
+      static std::atomic<uint32_t> logged_unknown{0};
+      if (logged_unknown.fetch_add(1, std::memory_order_relaxed) < 40) {
+        REXLOG_INFO("[graw] shader preparation: compiled {} shader {:016X} not in the recipe: handed to "
+                    "the SDK as compiled", type ? "pixel" : "vertex", source_hash);
+      }
+      graphics->PrepareGuestShader(type, reinterpret_cast<const uint32_t*>(ucode.data()), psize / 4);
+    }
     return;
   }
   std::vector<uint8_t> words;
   for (auto it = first; it != last; ++it) {
     if (it->type != type || !BuildShader(*it, ucode, words)) {
       ++g_mismatched;
+      static std::atomic<uint32_t> logged_mismatch{0};
+      if (logged_mismatch.fetch_add(1, std::memory_order_relaxed) < 12) {
+        REXLOG_INFO("[graw] shader preparation: compiled {} shader {:016X} in the recipe but the rebuilt words "
+                    "do not match (entry type {}, {} dwords, {} patches)", type ? "pixel" : "vertex",
+                    source_hash, it->type, it->dword_count, it->patch_count);
+      }
       continue;
     }
     graphics->PrepareGuestShader(it->type, reinterpret_cast<const uint32_t*>(words.data()), it->dword_count);

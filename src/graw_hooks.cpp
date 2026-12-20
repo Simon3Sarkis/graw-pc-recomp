@@ -68,6 +68,15 @@ REX_HOOK_RAW(sub_822272F0) {
                 lr, GuestString(base, entry), GuestString(base, profile), flags, len, ctx.r3.u32, shader,
                 GuestString(base, src, 60));
   }
+  // The compiled ID3DXBuffer (vtable, 1, size, data pointer): the container at its data pointer goes to
+  // the shader prep like the constant table reader's containers. Shaders compiled by D3DXCompileShader
+  // and used straight without a constant lookup (the menu / HDR ones) only pass through here.
+  if (ctx.r3.s32 >= 0 && pp_shader) {
+    const uint32_t buffer = REX_LOAD_U32(pp_shader);
+    if (buffer >= 0x10000 && buffer < 0xF0000000u - 16) {
+      graw::GiveCompiledShader(base, REX_LOAD_U32(buffer + 12));
+    }
+  }
 }
 
 // sub_82205C20: XMemAlloc(size, attributes) (XAPI, linked into the XEX). Logging only: failures, and every
