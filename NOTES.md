@@ -1396,8 +1396,16 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       libraries (0): none"** for every shader made in play (C9437C62, 29171ADD, 915F2527, 2447DB28, CCC7B478,
       BE0D67AF, EDADD591, E4F08314): boot prepared nothing for them at all, which fits the shaders the game
       compiles itself at the map load (an empty store can't hold them). Sent to the SDK session.
-    - **Red puffs in the multiplayer match: likely a glitch.** Soft puffs on walls, a tree, the ground and the sky
-      near the player in play, every 10-20 s (sw169_mp2 m072 / m087 / m090 / m114, cold7_mp m061 / m076). They add
-      red only (centre 162,88,69 over a background of 97,94,61). Grey dust from enemy bullet impacts would move
-      all three channels together: a one-channel texture read as (R,0,0) instead of replicated would look like
-      this. Next: the puff's draw and texture format (puff1, `tests/input/mp_puff_draws.txt`).
+    - **Red puffs in the multiplayer match: the game's bullet tracers, not a glitch.** Soft red puffs on walls, a
+      tree, the ground and the sky in play (sw169_mp2 m072 / m087 / m090 / m114, cold7_mp m061 / m076). The puff at
+      73.5 s repeats in every run.
+      - puff3 (`tests/input/mp_puff_hide.txt`): hiding the draws of ps 4C87F4617A57B22C (vs 2F287DFE81561E09,
+        alpha blend) at that moment removes the puff, and it comes back when they're shown again.
+      - puff2 (`tests/input/mp_puff_draws.txt`, every draw logged): those draws sample one texture,
+        170B0000 128x64 DXT5, with or without a puff on screen (600-1600 draws per log file).
+      - puff5 (`tests/input/mp_puff_atlas.txt`, `graw_dump B70B0000,4000`): that texture decodes cleanly (tiled,
+        no byte swap) to an orange tracer streak, a bright line with a soft glow and alpha only on the line.
+      - So the puffs are enemy tracers seen nearly end-on as they pass the camera (the player is under fire);
+        the far ones are tracers aimed elsewhere. Not yet compared with console footage.
+      - Tried and wrong: decoding that dump with an 8-in-16 swap (the usual DXT endianness) gives a magenta
+        checkerboard. The data in memory is already in host order.

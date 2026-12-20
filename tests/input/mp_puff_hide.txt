@@ -1,0 +1,22 @@
+# Red puffs (NOTES 53): hide one shader's draws at 73.3-73.75 s, when the puff shows, with snaps before, during and after.
+# ("none" matches no shader, so it shows every draw again.)
+0      log multiplayer start
+6000   press DOWN 120
++800   log pressing A on Local Play
++0     press A 150
++4000  press A 150
++2500  press A 150
++4000  log pressing START in the lobby
++0     press START 150
+38000  log pressing A: confirm the equipment
++0     press A 150
+52000  stick R 1 0 1500
+61000  stick R -1 0 3000
+70000  stick L 0 1 4000
+73100  snap h0731
+73300  set debug_skip_draws_ps 4C87F4617A57B22C
+73500  snap h0735
+73750  set debug_skip_draws_ps none
+73950  snap h0739
+80000  log end
++0     quit

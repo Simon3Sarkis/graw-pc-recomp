@@ -1,0 +1,23 @@
+# Red puffs (NOTES 53): at 73.4 s, when the puff shows, dump the particle atlas (B70B0000 = physical 170B0000,
+# 128x64 DXT5) and log the particle draws (ps 4C87F461) with their vertex constants.
+0      log multiplayer start
+6000   press DOWN 120
++800   log pressing A on Local Play
++0     press A 150
++4000  press A 150
++2500  press A 150
++4000  log pressing START in the lobby
++0     press START 150
+38000  log pressing A: confirm the equipment
++0     press A 150
+52000  stick R 1 0 1500
+61000  stick R -1 0 3000
+70000  stick L 0 1 4000
+73300  snap k0733
+73400  set debug_log_draws_constants_vs 2F287DFE81561E09
+73400  set debug_log_draws_remaining 3000
+73400  set debug_log_draws_ps 4C87F4617A57B22C
+73400  set graw_dump B70B0000,4000
+73700  set debug_log_draws_ps none
+80000  log end
++0     quit
