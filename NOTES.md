@@ -1372,3 +1372,21 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     - **Found: none.** The HUD's old cyan block noise (PARITY) didn't show in the 4 runs.
     - `tests/input/mp_tour.txt` now presses A on Setup Equipment at 38 s. Before, the cold tours' "turning" in the
       match only moved the equipment rows, so the match itself was never played in them.
+    - **Cold shader run at defaults (cold6, `tools/proof_cold.ps1 -Prefix cold6`, frozen build sw1 = SDK graw 7efeacb1,
+      empty store and empty driver cache, both slots):**
+
+      | Tour | Prepared at boot | Made while playing | Waits | Worst frames (ms) |
+      |---|---|---|---|---|
+      | Training | 1868 libs, 24.5 s | 18 | 0 | 62 at the campaign menu, 193.5 at Training's first frame |
+      | Missions | 1868 libs, 24.7 s | 18 | 0 | 62 at the menu, 160.7 at the first frame, 83 in play |
+      | Front end | 1868 libs, 24.8 s | 6 (66 ms) | 3 | 315 at boot, 192 at the title |
+      | Multiplayer | 976 libs, 11.4 s | 21 (2011 ms) | 7 | 502 and 523 before the lobby, 1117 on the match's loading screen, 184 + 310 as play starts, 317 in play |
+
+      - Campaign: pre-rasterization libraries for vs 3D778461 / 4174C674 / BBF18A9A / 7F2F85DF (gs 0 and 3 variants,
+        33-83 ms each) and fragment libraries for 3445071A / 25BED702 / B92B8AA0 / 2E372EA2 (8-24 ms).
+      - Multiplayer in play: fragment libraries for the shaders the game compiles from HLSL at the map load, with
+        centroid / interpolator masks FFF0FFFF, 7FFC7FFF, 3FFC3FFF (CCC7B478, 8FC74FB2, AC934997, BE0D67AF,
+        EDADD591: 169-302 ms each).
+      - The fix is the SDK's boot prediction (its offline-shaders branch, 6c81b150 logs what was prepared against
+        what was needed). The two branches conflict in spirv_translator_fetch.cpp and command_processor.cpp: asked
+        the SDK session for its graw merge.
