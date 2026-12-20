@@ -114,13 +114,15 @@ REX_HOOK_RAW(sub_8240A208) {
   graw::GiveCompiledShader(base, container);
 }
 
-// sub_8240A2F8: D3DXCompileShader, the same XDK code as the front end's sub_822272F0
-// (tools/match_funcs.py: exact). The campaign compiles its HDR / post-process shaders from HLSL at
-// start; the container inside the returned ID3DXBuffer (vtable, 1, size, data pointer) goes to the
-// shader prep like the constant table reader's containers.
-REX_HOOK_RAW(sub_8240A2F8) {
-  const uint32_t pp_shader = ctx.r10.u32;
-  __imp__sub_8240A2F8(ctx, base);
+// sub_8240A0A0: the D3DXCompileShader body (r3 = a parameter block on the stack: version, source,
+// length, defines, include; r4 = entry, r5 = profile, r6 = flags, r7 = ppShader, r8 = ppErrors,
+// r9 = ppConstants), also called by this exe's D3DXCompileShader thunk (sub_8240A2F8, matched to
+// the front end's sub_822272F0). The campaign compiles its HDR shaders from HLSL at start; the
+// container inside the returned ID3DXBuffer (vtable, 1, size, data pointer) goes to the shader
+// prep like the constant table reader's containers.
+REX_HOOK_RAW(sub_8240A0A0) {
+  const uint32_t pp_shader = ctx.r7.u32;
+  __imp__sub_8240A0A0(ctx, base);
   if (ctx.r3.s32 >= 0 && pp_shader) {
     const uint32_t buffer = REX_LOAD_U32(pp_shader);
     if (buffer >= 0x10000 && buffer < 0xF0000000u - 16) {
