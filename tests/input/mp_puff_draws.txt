@@ -1,0 +1,43 @@
+# Red puffs in the multiplayer match (NOTES 53): mp_tour's moves, with every draw logged in two windows
+# (debug_log_draws_ps *) and a snap every 0.5 s there, to find the puff's draw and its texture format.
+0      log multiplayer start
+6000   press DOWN 120
++800   log pressing A on Local Play
++0     press A 150
++4000  press A 150
++2500  press A 150
++4000  log pressing START in the lobby
++0     press START 150
+38000  log pressing A: confirm the equipment
++0     press A 150
+52000  stick R 1 0 1500
+61000  stick R -1 0 3000
+70000  stick L 0 1 4000
+57000  set debug_log_draws_ps *
+57000  set debug_log_draws_remaining 60000
+57050  snap d0570
+57550  snap d0575
+58050  snap d0580
+58550  snap d0585
+59050  snap d0590
+59550  snap d0595
+60050  snap d0600
+60550  snap d0605
+61050  snap d0610
+61550  snap d0615
+62000  set debug_log_draws_ps none
+73000  set debug_log_draws_ps *
+73000  set debug_log_draws_remaining 60000
+73050  snap d0730
+73550  snap d0735
+74050  snap d0740
+74550  snap d0745
+75050  snap d0750
+75550  snap d0755
+76050  snap d0760
+76550  snap d0765
+77050  snap d0770
+77550  snap d0775
+78000  set debug_log_draws_ps none
+80000  log end
++0     quit

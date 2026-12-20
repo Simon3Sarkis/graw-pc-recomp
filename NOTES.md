@@ -1390,3 +1390,14 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       - The fix is the SDK's boot prediction (its offline-shaders branch, 6c81b150 logs what was prepared against
         what was needed). The two branches conflict in spirv_translator_fetch.cpp and command_processor.cpp: asked
         the SDK session for its graw merge.
+    - **SDK: offline-shaders merged into graw** (SDK 314021f8, its f4bdde02: the new switches all off, plus the
+      6c81b150 logging). cold7 (fe + mp, same conditions as cold6): multiplayer 19 made while playing (1634 ms),
+      worst frame 534.5 ms (was 1117), 7 waits; front end the same as cold6. The logging shows **"other
+      libraries (0): none"** for every shader made in play (C9437C62, 29171ADD, 915F2527, 2447DB28, CCC7B478,
+      BE0D67AF, EDADD591, E4F08314): boot prepared nothing for them at all, which fits the shaders the game
+      compiles itself at the map load (an empty store can't hold them). Sent to the SDK session.
+    - **Red puffs in the multiplayer match: likely a glitch.** Soft puffs on walls, a tree, the ground and the sky
+      near the player in play, every 10-20 s (sw169_mp2 m072 / m087 / m090 / m114, cold7_mp m061 / m076). They add
+      red only (centre 162,88,69 over a background of 97,94,61). Grey dust from enemy bullet impacts would move
+      all three channels together: a one-channel texture read as (R,0,0) instead of replicated would look like
+      this. Next: the puff's draw and texture format (puff1, `tests/input/mp_puff_draws.txt`).
