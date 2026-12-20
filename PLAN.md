@@ -2,6 +2,8 @@
 
 ## Paused 2026-12-19 (~19:45): where I am
 
+> **Coordinator 2026-12-19 20:10:** don't turn on the SDK's three offline-shader switches on restart yet. KC's cold run made hitching worse (40 hitches against 17); the SDK session withdrew the advice (SDK-FIXES) and is finding the cause first (suspect: param_gen_variants).
+
 The owner paused GRAW until after the weekly reset (Dec 25). Nothing is running or queued. Main is pushed
 (see `git log`); the SDK's `graw` branch is unchanged since 7efeacb1. All details are in NOTES 51.
 - **Hitches:** done for this round. Not tried yet: the SDK session's offline-shader switches (origin/offline-shaders
