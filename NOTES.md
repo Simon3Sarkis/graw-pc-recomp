@@ -293,6 +293,50 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     states one tour didn't record (more tours: every map, mode, mission). Long frames while walking in
     Training (46-78 ms, "no commands") are the game's own CPU time, not shaders: to compare with the console.
 
+54. **Cold-start shader builds in play: zero for front end, multiplayer and campaign (2026-12-20 16:05-16:42,
+    DeepSeek session; empty store + empty driver cache, `tools/proof_cold.ps1`).** cold6/cold7 had 6 (front
+    end), 19 (multiplayer) and 18 (campaign) libraries made while playing. Four separate causes were found and
+    fixed:
+    - **(1) Recipe-unknown compiled shaders were silently dropped.** `GiveCompiledShader` returned early when a
+      compiled container was not in the recipe (`g_unknown`), so FE/MP shaders a tour never visited got no
+      preparation. They now go raw to `PrepareGuestShader` (pixel shaders are unmodified; vertex shaders go
+      through the SDK's fetch template).
+    - **(2) The HDR/menu shaders compiled by `D3DXCompileShader` and used without a constant-table lookup never
+      reached the constant-table hook.** The compiled container is in the returned ID3DXBuffer at +12; handed
+      over now from the FE hook (sub_822272F0) and from the campaign's D3DX body sub_8240A0A0
+      (`tools/match_funcs.py`: exact match of the FE thunk sub_822272F0 is the campaign thunk sub_8240A2F8,
+      which calls sub_8240A0A0; the body hook covers both; it compiles 3 campaign shaders).
+    - **(3) Shaders handed during loading were only processed at EndSubmission, after the first frame's draws.**
+      Those draws had already loaded the shaders via `LoadShader`, so `ProcessPreparedShaders` skipped them
+      (`shaders_.count(hash)`) and their libraries were built at the draw. SDK (`graw` 7b216e51):
+      `FlushPreparedShaders()` at the start of IssueDraw, and ProcessPreparedShaders prepares a shader that is
+      already loaded.
+    - **(4) Fragment output libraries were only made at the first draw of each render state.** SDK (`graw`
+      eeb4c97a): `PrepareOfflineLibraries` prepares a fragment output library for every stored pipeline render
+      state at boot (works for recipes of game-compiled shaders too).
+    - **(5) Campaign shaders from paths with no hook at all** (8 HDR/post-process shaders, hashes like 3445071A /
+      3D778461 / 2E372EA2: not in the .sdf, not in the dump, not from D3DXCompileShader). SDK (`graw` d4915cd9,
+      guard 0de691be): `VulkanCommandProcessor::LoadShader` calls `PrepareLoadedShaderInBackground` for any
+      shader that is not prepared yet (a vertex shader whose fetch template is prepared is skipped).
+    - **Recipe regenerated** with the campaign cold tours appended (`tools/make_shader_prep.py game work/tour_camp
+      work/tour_fe=work/tour_fe.dump work/tour_mp=work/tour_mp.dump work/cold/unk5c_train
+      work/cold/unk5c_miss`): 297 shaders (208 from the player's .sdf, 89 compiled; was 242 / 155 / 87), 299
+      pipelines; 13 cached shaders have no .sdf/dump source (the HLSL-compiled campaign ones) and are covered
+      by (5). The recipe stays out of git as before (`src/graw_shader_prep.inc`).
+    - **Result (cold, empty driver cache too; RTX 4090):**
+
+      | tour | prepared at boot | made while playing | waits | worst frame |
+      |---|---|---|---|---|
+      | front end (`unk8f_fe`) | 1868 libs / 154 shaders, 25.7 s | **0** | 5 | 300.7 ms |
+      | multiplayer (`unk8f_mp`) | 976 libs / 154 shaders, 11.9 s | **0** | 10 | 3499.8 ms (first menu) |
+      | Training (`unk8c_train`) | 1868 libs / 154 shaders, 25.6 s | **0** | 5 | 236.2 ms |
+      | Missions (`unk8c_miss`) | 1868 libs / 154 shaders, 25.6 s | **0** | 5 | 633.2 ms |
+
+    - The remaining long frames are cold-driver pipeline compiles behind the background preparation ("A draw
+      needed shader ... on the GPU thread", e.g. 1.4-1.6 s each in the MP tour's first menu seconds); no
+      libraries are made while playing ([first use] 0, 0 ms shader compiles). SDK changes pushed on `graw`
+      (0de691be) and mirrored on `graw2` (c7e6556e); GRAW main 0b8cb8c.
+
 ## Test loop
 
 - `& .\tools\run.ps1 -Exe graw|graw_campaign -Seconds N -Name <run> [-Script tests\input\x.txt] [-Save <folder>]

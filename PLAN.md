@@ -1,5 +1,20 @@
 # GRAW (Xbox 360) PC port: plan
 
+## Update (2026-12-20 16:45, DeepSeek later session): cold-start zero shader builds in play (NOTES 54)
+
+- **Cold proof, empty store + empty driver cache: 0 libraries made while playing in all four tours** - front end
+  `unk8f_fe` (was 6), multiplayer `unk8f_mp` (was 19), Training `unk8c_train`, Missions `unk8c_miss` (was 18);
+  prepared 1868 / 976 libs at boot; `[first use] 0`; 5-10 cold-driver background waits remain in the first menu
+  frames (worst 0.3-3.5 s there with an empty driver cache).
+- **Game (main 0b8cb8c):** `GiveCompiledShader` hands recipe-unknown compiled shaders raw to PrepareGuestShader;
+  D3DXCompileShader results handed over (FE sub_822272F0, campaign body sub_8240A0A0); recipe regenerated with the
+  campaign cold tours: 297 shaders (208 from the .sdf, 89 compiled), 299 pipelines.
+- **SDK (`graw` 0de691be, `graw2` c7e6556e):** FlushPreparedShaders before draws; ProcessPreparedShaders prepares
+  already-loaded shaders; fragment output libraries for stored render states at boot; LoadShader prepares any
+  shader from any creation path off-thread.
+- **Still open:** keycap check (16:9 / 21:9), native Linux build (Stage C: WSL build + release/deck scripts for
+  graw, graw_mp, graw_campaign), mouse aim, pad prompts, HUD font, cold-driver waits in the first menu frames.
+
 ## Paused 2026-12-19 (~19:45): where I am
 
 > **Coordinator 2026-12-19 20:10:** don't turn on the SDK's three offline-shader switches on restart yet. KC's cold run made hitching worse (40 hitches against 17); the SDK session withdrew the advice (SDK-FIXES) and is finding the cause first (suspect: param_gen_variants).
