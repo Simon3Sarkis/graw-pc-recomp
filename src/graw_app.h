@@ -183,6 +183,14 @@ class GrawApp : public rex::ReXApp {
         }
       }
     }
+    // Campaign Hor+ test (graw_campaign_hooks.cpp, NOTES 51): a wider render target and the picture at its shape.
+    if (std::string_view(GRAW_APP_NAME) == "graw_campaign") {
+      const double wide = REXCVAR_GET(graw_wide_aspect_test);
+      if (wide > 16.0 / 9.0 + 0.01) {
+        rex::cvar::SetFlagByName("draw_resolution_scale_x_factor", std::to_string(wide / (16.0 / 9.0)));
+        rex::cvar::SetFlagByName("present_display_aspect", std::to_string(wide));
+      }
+    }
     // Shaders and pipelines from the recipe, before the shader cache loads (graw_shader_prep.cpp).
     graw::PrepareShaders(runtime(), cache_root());
     // Exit Game > ACCEPT (graw_pc_menu.cpp): close the game the way the window's close does.

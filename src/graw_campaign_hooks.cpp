@@ -19,6 +19,7 @@
 #include <vector>
 
 #include <rex/cvar.h>
+#include <rex/input/active_device.h>
 #include <rex/hook.h>
 #include <rex/logging.h>
 #include <rex/runtime.h>
@@ -1274,7 +1275,8 @@ REXCVAR_DEFINE_DOUBLE(graw_input_scale_test, 1.0, "GRAW/Debug",
                       "Campaign test: multiply the script's analog input values (over 0.05) by this (1 = off)");
 
 REX_HOOK_RAW(sub_820DC230) {
-  const uint32_t action = ctx.r3.u32 & 0xFF;
+  // r3: the pad (stored at 828F1298); r4: the action, passed on to the pad's lookup (iscale1: r3 alone was 0).
+  const uint32_t action = (ctx.r3.u32 & 0xFF) << 16 | (ctx.r4.u32 & 0xFFFF);
   __imp__sub_820DC230(ctx, base);
   const double scale = REXCVAR_GET(graw_input_scale_test);
   if (scale != 1.0 && std::abs(ctx.f1.f64) > 0.05 && std::abs(ctx.f1.f64) < 1.01) ctx.f1.f64 *= scale;
@@ -1285,7 +1287,127 @@ REX_HOOK_RAW(sub_820DC230) {
     auto [it, fresh] = last.try_emplace(action, ctx.f1.f64);
     if (fresh || std::abs(it->second - ctx.f1.f64) > 0.02) {
       it->second = ctx.f1.f64;
-      REXLOG_INFO("[graw] input action {} = {:.4f} (lr {:08X})", action, ctx.f1.f64, uint32_t(ctx.lr));
+      REXLOG_INFO("[graw] input action {:06X} = {:.4f}", action, ctx.f1.f64);
     }
   }
+}
+
+// --- Keyboard prompts in the campaign's menus (NOTES 51) ---------------------------------------------------------
+// The campaign's pages draw every text through sub_82171228(text object r3, characters r4: big-endian UTF-16,
+// 0-ended), each frame (pdraw1; the button bar's "Select" drew live after a write, ppoke1). With keyboard
+// prompts (the SDK's input_prompts: auto after a key or the mouse, or keyboard) the bar's words get the bound
+// key in front: "[Enter] Select", "[Backspace] Back". Only those whole words change (the bar's: Select, Accept,
+// Continue -> A; Back, Cancel -> B); the pad pictures stay (not found yet). Switch: graw_campaign_key_prompts.
+REXCVAR_DEFINE_BOOL(graw_campaign_key_prompts, true, "GRAW",
+                    "Campaign menus with keyboard prompts: the button bar's words get the bound key in front "
+                    "(\"[Enter] Select\", \"[Backspace] Back\"); off = the words as on the console");
+
+namespace {
+std::string CampaignMenuKey(const char* cvar, std::initializer_list<const char*> prefer) {
+  const std::string bind = rex::cvar::Query<std::string>(cvar);
+  std::vector<std::string> tokens;
+  for (size_t at = 0; at <= bind.size();) {
+    const size_t comma = std::min(bind.find(',', at), bind.size());
+    if (comma > at) tokens.push_back(bind.substr(at, comma - at));
+    at = comma + 1;
+  }
+  for (const char* want : prefer)
+    for (const auto& t : tokens)
+      if (t == want) return rex::input::KeyLabel(t);
+  return tokens.empty() ? std::string() : rex::input::KeyLabel(tokens.front());
+}
+
+bool TextIs(uint8_t* base, uint32_t at, std::string_view word) {
+  for (char c : word) {
+    if (REX_LOAD_U16(at) != uint16_t(uint8_t(c))) return false;
+    at += 2;
+  }
+  return REX_LOAD_U16(at) == 0;
+}
+}  // namespace
+
+REX_HOOK_RAW(sub_82171228) {
+  const uint32_t text = ctx.r4.u32;
+  if (text >= 0x40000000u && text < 0xA0000000u && REXCVAR_GET(graw_campaign_key_prompts) &&
+      rex::input::PromptFamily() == rex::input::InputFamily::kKeyboardMouse) {
+    // The words and which button's keys they get (0 = A, 1 = B).
+    static const struct { const char* word; int button; } kWords[] = {
+        {"Select", 0}, {"Accept", 0}, {"Continue", 0}, {"Back", 1}, {"Cancel", 1}};
+    static uint32_t buffers = 0;  // one 128-character text per word, rebuilt when the keys change
+    static std::string built[std::size(kWords)];
+    for (size_t i = 0; i < std::size(kWords); ++i) {
+      if (!TextIs(base, text, kWords[i].word)) continue;
+      const std::string key = kWords[i].button == 0 ? CampaignMenuKey("keybind_a", {"Return", "Space"})
+                                                    : CampaignMenuKey("keybind_b", {"Backspace", "Escape"});
+      if (key.empty()) break;
+      if (!buffers) buffers = rex::Runtime::instance()->memory()->SystemHeapAlloc(256 * uint32_t(std::size(kWords)));
+      if (!buffers) break;
+      const uint32_t out = buffers + uint32_t(i) * 256;
+      const std::string line = "[" + key + "] " + kWords[i].word;
+      if (built[i] != line) {
+        uint32_t p = out;
+        for (char c : line.substr(0, 126)) REX_STORE_U16(p, uint16_t(uint8_t(c))), p += 2;
+        REX_STORE_U16(p, 0);
+        built[i] = line;
+      }
+      ctx.r4.u64 = out;
+      break;
+    }
+  }
+  __imp__sub_82171228(ctx, base);
+}
+
+// --- Campaign Hor+ test (NOTES 51) --------------------------------------------------------------------------
+// sub_82181730(view r3, ...) uploads a view's vertex constants (vsw4: the projection reaches the D3D shadow's
+// c4 through it, SetVertexShaderConstantF sub_824C8788): 4 registers from view+332, 4 from view+524 (built from
+// view+460 and view+12) and 3 from the view's rows. With graw_wide_aspect_test (the picture's shape, wider than
+// 16:9) the projection's x scale (1.429 = 2.54 / (16/9)) in those matrices is narrowed by (16/9) / shape for the
+// upload only, and put back after: more of the world at the sides, the same height (Hor+). The game's own
+// culling is unchanged (things may pop in at the sides: to be checked).
+REXCVAR_DECLARE(double, graw_wide_aspect_test);
+REX_HOOK_RAW(sub_82181730) {
+  const double shape = REXCVAR_GET(graw_wide_aspect_test);
+  const uint32_t view = ctx.r3.u32;
+  if (shape <= 16.0 / 9.0 + 0.01 || view < 0x40000000u || view >= 0xA0000000u) {
+    __imp__sub_82181730(ctx, base);
+    return;
+  }
+  auto loadf = [base](uint32_t a) {
+    const uint32_t bits = REX_LOAD_U32(a);
+    float v;
+    std::memcpy(&v, &bits, 4);
+    return v;
+  };
+  auto storef = [base](uint32_t a, float v) {
+    uint32_t bits;
+    std::memcpy(&bits, &v, 4);
+    REX_STORE_U32(a, bits);
+  };
+  static std::atomic<int> logged{0};
+  if (logged.fetch_add(1) < 3) {
+    std::string m;
+    for (uint32_t off : {332u, 460u, 524u}) {
+      m += fmt::format(" +{}:", off);
+      for (uint32_t k = 0; k < 16; ++k) m += fmt::format(" {:.4g}", loadf(view + off + 4 * k));
+    }
+    REXLOG_INFO("[graw] wide view {:08X} registers {} {} {}:{}", view, REX_LOAD_U32(0x82657CCC),
+                REX_LOAD_U32(0x82657CD8), REX_LOAD_U32(0x82657CBC), m);
+  }
+  // A perspective x scale: the y scale over 16:9 (in either matrix, y on z or on y).
+  const float k = float((16.0 / 9.0) / shape);
+  uint32_t changed[2] = {0, 0};
+  float kept[2] = {0, 0};
+  int n = 0;
+  for (uint32_t off : {332u, 460u}) {
+    const uint32_t at = view + off;
+    const float x = loadf(at);
+    const float y = std::max(std::abs(loadf(at + 20)), std::abs(loadf(at + 24)));
+    if (x > 0.05f && std::abs(x * (16.0f / 9.0f) - y) < 0.002f * y) {
+      kept[n] = x;
+      changed[n++] = at;
+      storef(at, x * k);
+    }
+  }
+  __imp__sub_82181730(ctx, base);
+  for (int i = 0; i < n; ++i) storef(changed[i], kept[i]);
 }

@@ -1,0 +1,20 @@
+# Campaign mouse camera (NOTES 51): Training in play; the natives the script calls (graw_log_natives) while idle
+# and while the right stick turns the aim (0.9 held 1.5 s), to find the one given the turn of the frame.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+36000  snap tn_play
++0     set graw_log_look true
++0     log idle
++0     set graw_log_natives 600
++1500  log turning
++0     stick R 0.9 0 1500
++900   set graw_log_natives 601
++1800  log pitching
++0     stick R 0 0.9 1200
++700   set graw_log_natives 602
++1500  set graw_log_look false
++300   quit

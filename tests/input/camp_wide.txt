@@ -1,0 +1,15 @@
+# Campaign Hor+ test (NOTES 51), run with --graw_wide_aspect_test=2.3333: the title, Training in play, a turn
+# right and the view again (the projection's x scale narrowed at the upload, sub_82181730).
+0      log campaign start
+7000   snap wide_title
++1000  press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+36000  snap wide_play
++0     stick R 0.9 0 900
++1500  snap wide_play2
++0     stick R 0 0.9 300
++1200  snap wide_play3
++300   quit

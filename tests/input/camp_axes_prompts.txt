@@ -1,0 +1,25 @@
+# Campaign (NOTES 51), run with --input_prompts=keyboard: the button bar's words with the keys in front
+# (graw_campaign_key_prompts) at the title and on Difficulty; then in Training the script's input actions
+# (graw_log_inputs, pad r3 / action r4) for each stick axis and the triggers, one at a time.
+0      log campaign start
+7000   snap kp_title
++1000  press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++1500  snap kp_difficulty
++4500  press A 150
+36000  snap ax_play
++0     set graw_log_inputs true
++500   log axis right x
++0     stick R 0.6 0 600
++1200  log axis right y
++0     stick R 0 0.6 600
++1200  log axis left x
++0     stick L 0.6 0 600
++1200  log axis left y
++0     stick L 0 0.6 600
++1200  log axis right x minus
++0     stick R -0.6 0 600
++1200  set graw_log_inputs false
++300   quit
