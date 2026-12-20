@@ -1390,6 +1390,7 @@ void StartWideHudSwitch() {
         if (int(want) == last) continue;
         last = int(want);
         rex::cvar::SetFlagByName("ui_wide_hud", want ? "true" : "false");
+        REXLOG_INFO("[graw] wide HUD: corners {}", want ? "at the picture's sides (play)" : "in the 16:9 frame (menus)");
       }
     }).detach();
   });

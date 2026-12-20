@@ -191,11 +191,11 @@ class GrawApp : public rex::ReXApp {
       if (wide > 16.0 / 9.0 + 0.01) {
         rex::cvar::SetFlagByName("draw_resolution_scale_x_factor", std::to_string(wide / (16.0 / 9.0)));
         rex::cvar::SetFlagByName("present_display_aspect", std::to_string(wide));
-        // The menus and the HUD at their own shape (NOTES 51, chud5): their shader 163102E6 (pixels to clip in
-        // c0-c3, mode t), depth on too; the full-screen backgrounds (753D3872) stay across the picture. The HUD's
+        // The menus and the HUD at their own shape (NOTES 51, chud5): their shader 163102E6 (clip x = dot(c0, pos),
+        // mode s), depth on too; the full-screen backgrounds (753D3872) stay across the picture. The HUD's
         // corners go to the picture's sides only in play (ui_wide_hud, switched by graw_campaign_hooks.cpp).
         if (REXCVAR_GET(graw_campaign_wide_hud)) {
-          rex::cvar::SetFlagByName("ui_squeeze_vs", "163102E6668FF616:t");
+          rex::cvar::SetFlagByName("ui_squeeze_vs", "163102E6668FF616:s");
           rex::cvar::SetFlagByName("ui_squeeze_x", std::to_string((16.0 / 9.0) / wide));
           rex::cvar::SetFlagByName("ui_squeeze_depth_off_only", "false");
           rex::cvar::SetFlagByName("ui_wide_hud", "false");

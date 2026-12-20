@@ -1,5 +1,33 @@
 # GRAW (Xbox 360) PC port: plan
 
+## Paused 2026-12-19 (~19:45): where I am
+
+The owner paused GRAW until after the weekly reset (Dec 25). Nothing is running or queued. Main is pushed
+(see `git log`); the SDK's `graw` branch is unchanged since 7efeacb1. All details are in NOTES 51.
+- **Hitches:** done for this round. Not tried yet: the SDK session's offline-shader switches (origin/offline-shaders
+  d5c68680 / 6c81b150: `vulkan_offline_draw_needed_only`, `vulkan_offline_background_vertex_first`, the multiplayer
+  pattern list "1,3,7,F", and the three main-pass switches `vulkan_offline_ps_inputs_from_vs`,
+  `vulkan_offline_param_gen_variants`, `vulkan_offline_vertex_fetch_baked` (-13 to -14 % in its measurement)).
+  Next: merge origin/offline-shaders into `graw`, then one cold multiplayer run, and send the SDK session the
+  "other fragment shader libraries" lines for C9437C62 / 29171ADD / 915F2527.
+- **Mouse camera (campaign):** not possible with what's found. The aim's state isn't in any form the scans reach
+  (NOTES 51, yrot1-6, ylook1); the stick path tops out at ~0.6 rad/s plus a ramp (iscale1). The SDK's
+  mouse-to-stick stays. Next, if resumed: the YETI script's variables (the interpreter sub_820D5FC8 writes the aim
+  block).
+- **Mouse in menus / keyboard prompts:** done for the campaign (title, before a mission, pause: ymenu1; "[Bksp] Back
+  [Enter] Select" on the bar: axkp1, `graw_campaign_key_prompts`). Open: the multiplayer in-match menu signal
+  (its `MenuShown` returns false); the pad pictures beside the words.
+- **Campaign Hor+:** works for the world (`graw_wide_aspect_test`, the aspect given to sub_8212B1B0 from
+  sub_821820C8: cwide2, cwin2). The SDK's draw-time `wide_projection_vs` isn't needed for the campaign.
+  Menus and HUD at their own shape (`graw_campaign_wide_hud`, 163102E6:s). Open: the HUD's corners to the sides
+  (cwin2: they stay centred). Next: `tests/input/camp_wide_window.txt` with `--debug_log_ui_extents=40`:
+  `powershell -File C:\Users\Simon\AppData\Local\Temp\claude\s\060525948159\scratchpad\day46.ps1`
+  (edit the name and add the switch).
+- **MP HUD at the edges:** done (wide_mp219h / i, `graw_mp_wide_hud`).
+- **HUD font (IKE01b):** not started. magma.glb's glyphs are packed outlines, and sub_8265AD48 is only a bit
+  accessor, so the whole MAGMA glyph decoder must be rebuilt.
+- Owner: delete the stray empty file `F:\Xbox` when convenient.
+
 Written 2026-12-17. Shared brief for the four parallel ports: `F:\Xbox 360 Recomps\RECOMP_BRIEF.md`; its rules
 and the Forza 3 brief's rules and "learned the hard way" list apply here. Stages, in order, never mixed:
 

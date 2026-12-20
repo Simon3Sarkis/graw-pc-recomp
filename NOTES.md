@@ -1252,6 +1252,14 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         as well (black sides): 753D3872 is the full-screen background, left alone. So 163102E6 draws the menus
         and the HUD. `graw_campaign_wide_hud` now sets 163102E6:t, depth on too, and turns `ui_wide_hud` on
         only in play (graw::MenuShown false, checked every 50 ms), so the menus keep their layout. Check: cwin1.
+      - **cwin1 / cwin2** (frozen builds day45 / day46, 2520x1080, `--graw_wide_aspect_test=2.3333` only, present
+        captures): in play the world is Hor+ at its true shape (the round sign round), the objective's square on
+        its crate, and the HUD's panels and text at their own shape, centred in a 16:9 width. **The corners
+        don't go to the sides yet:** with mode t (cwin1) the extents were read wrong (163102E6 keeps its row in
+        c0: clip x = dot(c0, pos), which is the SDK's mode s); with mode s (cwin2) `ui_wide_hud` is switched on
+        in play ("[graw] wide HUD: corners at the picture's sides (play)" in the log), yet the stance and ammo
+        boxes are where they were. Next: `--debug_log_ui_extents=40` in play, to see whether the SDK reads the
+        extents of 163102E6's draws at all (ReadUiExtents returning false leaves a draw centred).
       - SDK 6658bdaf: input scripts' `look DX DY` (raw mouse motion for TakeMouseLook) for the mouse camera's
         tests.
     - **Multiplayer menu signal, tried and wrong** (nprobe1, `graw_probe_navbars`): the visibility bit (+24 bit 7)
