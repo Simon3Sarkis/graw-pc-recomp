@@ -1,0 +1,16 @@
+# Campaign on a wide picture (NOTES 51): a 2520x1080 window with --graw_wide_aspect_test=2.3333, present captures
+# every 5 s: the title and Difficulty pages at their shape, then Training in play (Hor+, the HUD's corners at the
+# picture's sides), a turn right.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++5000  log the save name keyboard (windowed runs): START = done
++0     press START 150
++4000  log Difficulty: Normal
++0     press A 150
+45000  snap ww_play
++3000  stick R 0.9 0 700
++6000  snap ww_play2
++4000  quit

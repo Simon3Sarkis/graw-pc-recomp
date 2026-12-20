@@ -1245,6 +1245,13 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         SDK's mouse-to-stick, which stays. Native 0x74 (sub_820DCE38) gives the player's +408 -> +72 (1.5), a
         per-player constant, perhaps the look speed. Left: the YETI script's own variables (its interpreter
         sub_820D5FC8 writes the aim block, amat1), which need the script's layout.
+      - **chud4** (windowed): stopped at the SDK's save-name keyboard (headless runs skip it), so no play;
+        windowed campaign scripts press START after New game. **chud5** (frozen build day44, 2520x1080, present
+        captures; still on Difficulty): `ui_squeeze_vs` = 163102E6:t draws the menu pages at their own shape in
+        the middle, the background picture still across the window; with 753D3872 too the background is squeezed
+        as well (black sides): 753D3872 is the full-screen background, left alone. So 163102E6 draws the menus
+        and the HUD. `graw_campaign_wide_hud` now sets 163102E6:t, depth on too, and turns `ui_wide_hud` on
+        only in play (graw::MenuShown false, checked every 50 ms), so the menus keep their layout. Check: cwin1.
       - SDK 6658bdaf: input scripts' `look DX DY` (raw mouse motion for TakeMouseLook) for the mouse camera's
         tests.
     - **Multiplayer menu signal, tried and wrong** (nprobe1, `graw_probe_navbars`): the visibility bit (+24 bit 7)

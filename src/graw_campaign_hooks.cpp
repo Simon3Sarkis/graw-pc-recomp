@@ -7,6 +7,7 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <thread>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -1374,10 +1375,31 @@ REXCVAR_DECLARE(double, graw_wide_aspect_test);
 namespace {
 thread_local bool t_screen_view = false;
 }
+// The HUD's corners at the picture's sides in play, not in the menus (the menus are drawn by the same shader and
+// keep their layout): ui_wide_hud follows graw::MenuShown, checked every 50 ms from the first view built.
+REXCVAR_DECLARE(bool, graw_campaign_wide_hud);
+namespace {
+void StartWideHudSwitch() {
+  static std::once_flag once;
+  std::call_once(once, [] {
+    std::thread([] {
+      int last = -1;
+      for (;;) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        const bool want = REXCVAR_GET(graw_campaign_wide_hud) && !graw::MenuShown();
+        if (int(want) == last) continue;
+        last = int(want);
+        rex::cvar::SetFlagByName("ui_wide_hud", want ? "true" : "false");
+      }
+    }).detach();
+  });
+}
+}  // namespace
 REX_HOOK_RAW(sub_821820C8) {
   const uint32_t view = ctx.r3.u32;
   const double shape = REXCVAR_GET(graw_wide_aspect_test);
   bool screen = false;
+  if (shape > 16.0 / 9.0 + 0.01) StartWideHudSwitch();
   if (shape > 16.0 / 9.0 + 0.01 && view >= 0x40000000u && view < 0xA0000000u && REX_LOAD_U32(view + 8) != 1) {
     const uint32_t w = REX_LOAD_U16(view + 604), h = REX_LOAD_U16(view + 606);
     screen = h && std::abs(double(w) / h - 16.0 / 9.0) < 0.02;
