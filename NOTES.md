@@ -1477,9 +1477,13 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     - graw boots: shader preparation logs (prepared shaders at boot on a cold cache), Vulkan on the Deck GPU,
       audio endpoint, main menu rows read; the first 	o_menu.txt run took >18 s before the title (cold
       preparation: t18_title black, t50-t60 the title screen "Press START", NOTE: title in `work/snaps/lin1`).
-    - 	o_menu.txt: 60.0 fps, avg 16.67 ms, worst 17.0-17.1 ms, >33 ms 0, frontbuffer 1280x720 (snaps 1280x720).
+    - `to_menu.txt`: 60.0 fps, avg 16.67 ms, worst 17.0-17.1 ms, >33 ms 0, frontbuffer 1280x720 (snaps 1280x720).
     - Hand-over Linux path (fork + execv, tests/input/fe_to_mp.txt with --graw_launched_input_script=mp_watch.txt):
       graw reached the main menu, pressed A on Multiplayer, started graw_mp (logs/graw_mp_001.log, input script
       loaded, 33 events) and exited 0. Campaign hand-over uses the same StartNext path.
-    - Still to check: campaign program on the Deck (graw_campaign, mission load, HUD), the campaign hand-over
-      in play, Deck frame times in missions, and the RecompLauncher manifest on Linux.
+    - `graw_campaign` directly on the Deck (camp_keycap_check.txt, --headless=true, --input_prompts=keyboard):
+      60.0 fps, avg 16.67 ms, worst 19.0 ms, >33 ms 0, 0 error lines; snaps in snaps/lin3 (Missions page with
+      the Training thumbnail and [Bksp] Back  [Enter] Select; the cursor starts on Missions when the campaign
+      program is started on its own, so the three UPs landed there instead of New game).
+    - Still to check: campaign mission play on the Deck (Training load and in-mission frame times), the campaign
+      hand-over in play, and the RecompLauncher manifest on Linux.
