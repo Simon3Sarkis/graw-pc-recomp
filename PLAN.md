@@ -10,8 +10,9 @@ The owner paused GRAW until after the weekly reset (Dec 25). Nothing is running 
   d5c68680 / 6c81b150: `vulkan_offline_draw_needed_only`, `vulkan_offline_background_vertex_first`, the multiplayer
   pattern list "1,3,7,F", and the three main-pass switches `vulkan_offline_ps_inputs_from_vs`,
   `vulkan_offline_param_gen_variants`, `vulkan_offline_vertex_fetch_baked` (-13 to -14 % in its measurement)).
-  Next: merge origin/offline-shaders into `graw`, then one cold multiplayer run, and send the SDK session the
-  "other fragment shader libraries" lines for C9437C62 / 29171ADD / 915F2527.
+  Done 2026-12-19 23:00: merged into `graw` (SDK 314021f8, switches off), cold7 run, lines sent (NOTES 53).
+  Waiting for the SDK session: prepare a game-made pixel shader's fragment libraries for the vertex shaders it
+  meets (multiplayer play still builds 19, 169-302 ms each).
 - **Mouse camera (campaign):** not possible with what's found. The aim's state isn't in any form the scans reach
   (NOTES 51, yrot1-6, ylook1); the stick path tops out at ~0.6 rad/s plus a ramp (iscale1). The SDK's
   mouse-to-stick stays. Next, if resumed: the YETI script's variables (the interpreter sub_820D5FC8 writes the aim
