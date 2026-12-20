@@ -76,6 +76,7 @@ inline std::string HostExeFor(const std::string& guest_path) {
 }
 
 void StartDebugTimers();  // graw_debug_tools.cpp
+void AffineGameThreadTick();  // graw_debug_tools.cpp: graw_affine_scan game:<command>
 
 class GrawApp : public rex::ReXApp {
  public:

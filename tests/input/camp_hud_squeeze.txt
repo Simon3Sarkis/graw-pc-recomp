@@ -1,0 +1,20 @@
+# Campaign HUD at the edges (NOTES 51), a 2520x1080 window with --graw_wide_aspect_test=2.3333, present captures
+# every 5 s: the HUD's shader 163102E6 (pixels to clip in c0-c3: mode t) squeezed with the HUD to the sides, then
+# 753D3872 too (its constants logged first).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+36000  snap hs_play
++0     set debug_log_draws_constants_vs 753D38728FABC2AE
++0     set debug_log_draws_ps B92B8AA0A6F09C31
++0     set debug_log_draws_remaining 12
++500   log squeeze 163102E6
++0     set ui_squeeze_vs 163102E6668FF616:t
++6000  log squeeze 163102E6 and 753D3872
++0     set ui_squeeze_vs 163102E6668FF616:t,753D38728FABC2AE:t
++6000  log no squeeze
++0     set ui_squeeze_vs none
++6000  quit

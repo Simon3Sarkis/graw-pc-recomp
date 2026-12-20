@@ -1139,7 +1139,11 @@ REXCVAR_DEFINE_BOOL(graw_log_look, false, "GRAW/Debug",
                     "Campaign: log the camera's yaw and pitch (from the sound listener's front vector) every frame, to "
                     "measure how the right stick turns it (mouse camera research, NOTES 51)");
 
+namespace graw {
+void AffineGameThreadTick();  // graw_debug_tools.cpp: graw_affine_scan game:<command>
+}
 REX_HOOK_RAW(sub_8239E908) {
+  graw::AffineGameThreadTick();
   ApplyCameraAspectTest(base);
   if (REXCVAR_GET(graw_log_look)) {
     auto f = [base](uint32_t a) {

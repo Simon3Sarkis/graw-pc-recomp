@@ -1,0 +1,28 @@
+# Campaign mouse camera (NOTES 51): Training in play; the yaw search in all guest memory (the 4 KB heaps too),
+# then every cos / sin pair turned by 0.4 rad,
+# side by side and also 8, 12 and 16 bytes apart (tagged script values, matrix columns; rotfit): does the view
+# turn and keep it?
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+36000  snap yr_play
++0     set graw_log_look true
++0     set graw_affine_scan start:yaw
++500   stick R 1 0 300
++1800  set graw_affine_scan step
++300   stick R -1 0 600
++1800  set graw_affine_scan step
++300   stick R 1 0 450
++1800  set graw_affine_scan step
++300   stick R 1 0 300
++1800  set graw_affine_scan step
++300   snap yr_before
++0     log rotfit
++0     set graw_affine_scan rotfit:0.4
++300   snap yr_all
++1500  snap yr_all_later
++0     set graw_log_look false
++300   quit

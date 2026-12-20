@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <map>
+#include <mutex>
 #include <set>
 #include <cstdlib>
 #include <cstring>
@@ -308,7 +309,21 @@ double ReadValue(const AffineCandidate& c) {
   return d;
 }
 
+// "game:<command>": run the command on the game's thread at its next camera listener call (the campaign's
+// sub_8239E908, once a frame), not on the input thread in the middle of a frame (yrot1-5: the turns written from
+// the input thread were undone the next frame; the game may write back its own copy at the frame's end).
+std::mutex g_affine_pending_mutex;
+std::string g_affine_pending;
+std::atomic<bool> g_affine_has_pending{false};
+
 void AffineScanCommand(std::string_view args) {
+  if (args.rfind("game:", 0) == 0 || args.rfind("game ", 0) == 0) {
+    std::lock_guard lock(g_affine_pending_mutex);
+    g_affine_pending = std::string(args.substr(5));
+    g_affine_has_pending = true;
+    REXLOG_INFO("[graw] affine scan: '{}' waits for the game's thread", g_affine_pending);
+    return;
+  }
   auto* runtime = rex::Runtime::instance();
   if (!runtime) return;
   uint8_t* base = runtime->virtual_membase();
@@ -341,8 +356,11 @@ void AffineScanCommand(std::string_view args) {
     g_affine = AffineScan{};
     g_affine.r0 = r;
     size_t bytes = 0;
-    // The virtual heaps, the program's own data (0x82...) and the 64 KB physical heap.
-    static const std::pair<uint64_t, uint64_t> kRanges[] = {{0x40000000ull, 0x90000000ull},
+    // The virtual heaps (the 4 KB ones below 0x40000000 and at 0x90000000 too: yrot4 found nothing in the
+    // others), the program's own data (0x82...) and the physical memory (its 0xA0000000 view; 0xC0000000 and
+    // 0xE0000000 are the same memory).
+    static const std::pair<uint64_t, uint64_t> kRanges[] = {{0x00010000ull, 0x40000000ull},
+                                                            {0x40000000ull, 0xA0000000ull},
                                                             {0xA0000000ull, 0xC0000000ull}};
     for (const auto& [range_start, range_end] : kRanges)
     for (uint64_t at = range_start; at < range_end;) {
@@ -444,8 +462,9 @@ void AffineScanCommand(std::string_view args) {
     if (g_affine.steps >= 2) {
       int logged = 0;
       for (const auto& c : g_affine.candidates) {
-        // Not the GPU's copies nor big numbers (screen positions); whole numbers and half-angle shapes always.
-        if (c.addr >= 0xA0000000u) continue;
+        // Not the GPU's command memory (BF...) nor big numbers (screen positions); whole numbers and half-angle shapes
+        // always.
+        if (c.addr >= 0xBF000000u) continue;
         if (c.kind < 2 && !(c.shapes & 0x18) && std::abs(ReadValue(c)) > 1000) continue;
         if (logged++ >= 80) break;
         int shape = 0;
@@ -479,7 +498,7 @@ void AffineScanCommand(std::string_view args) {
     struct Fit { double k, b; };
     std::map<uint32_t, Fit> cosf, sinf;
     for (const auto& c : g_affine.candidates) {
-      if (c.kind != 0 || c.addr >= 0xA0000000u) continue;
+      if (c.kind != 0 || c.addr >= 0xBF000000u) continue;
       for (int i : {1, 2}) {
         if (!(c.shapes & (1u << i))) continue;
         const double f0 = AffineShape(i, g_affine.r0), f1 = AffineShape(i, g_affine.r1);
@@ -531,7 +550,7 @@ void AffineScanCommand(std::string_view args) {
     std::set<uint32_t> trig;
     std::set<uint32_t> halves;  // sin and cos of half the angle: a quaternion's z, w
     for (const auto& c : g_affine.candidates) {
-      if (c.kind != 0 || c.addr >= 0xA0000000u) continue;
+      if (c.kind != 0 || c.addr >= 0xBF000000u) continue;
       if (c.shapes & 6) trig.insert(c.addr);
       if (c.shapes & 0x18) halves.insert(c.addr);
     }
@@ -583,7 +602,7 @@ void AffineScanCommand(std::string_view args) {
     const double d = std::atof(a.c_str() + 7);
     int n = 0;
     for (const auto& c : g_affine.candidates) {
-      if (c.is_double || !(c.shapes & 1) || c.addr >= 0xA0000000u) continue;
+      if (c.is_double || !(c.shapes & 1) || c.addr >= 0xBF000000u) continue;
       const double k = (c.v1 - c.v0) / (g_affine.r1 - g_affine.r0);
       if (c.kind == 2 || c.kind == 3) {
         // A whole-number angle (any scale over 100 to the radian: binary angles 10430, tenths of a degree 573).
@@ -897,6 +916,17 @@ void DumpAllStacks() {
 }
 }  // namespace
 namespace graw {
+void AffineGameThreadTick() {
+  if (!g_affine_has_pending.load(std::memory_order_relaxed)) return;
+  std::string cmd;
+  {
+    std::lock_guard lock(g_affine_pending_mutex);
+    cmd.swap(g_affine_pending);
+    g_affine_has_pending = false;
+  }
+  REXLOG_INFO("[graw] affine scan: '{}' on the game's thread", cmd);
+  AffineScanCommand(cmd);
+}
 void StartDebugTimers() {
   const int32_t at = REXCVAR_GET(graw_dump_stacks_at_s);
   if (at <= 0) return;

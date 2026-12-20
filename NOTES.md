@@ -1222,6 +1222,17 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         so it is not drawn by C2BAA63F. Its depth-off draws: 0A6D1DD7 (ps 0, 640x360: 180), 6A0F6433 (many
         pixel shaders, small viewports: the radar / panels' render targets), 8A2C9301, 54BAEAB9, 3D138035,
         19A849A4, 163102E6. Next (chud2): every draw of two frames, depth test on too.
+      - **chud2 / chud3** (frozen builds day38 / day40, every draw): with constants the log covers only the
+        frame's first 600 draws (the 3D scene); without them, a whole frame (2300 draws) ends with the HUD:
+        163102E6668FF616 (ps 3445071A / 25BED702, quad lists, depth on: the panels and text) and 753D38728FABC2AE
+        (ps B92B8AA0, quad lists), then 0A6D1DD7 point lists. 163102E6's c0-c3 turn pixels into clip space
+        (c0 = (1/640, 0, 0, -1), c1 = (0, -1/360, 0, 1)): the SDK's mode t. Next (chud4, present captures in a
+        2520x1080 window): those squeezed with the HUD to the sides.
+      - **ylook1** (frozen build day37, `lookfit`): no point pair with R > 1.5 follows the yaw (0 turned).
+      - **yrot4 / yrot5** (frozen builds day39 / day41): the pairs also looked for in the physical heap (none
+        there) and in the 4 KB heaps (3 at 92xxxxxx): 43 pairs turned, the yaw back the next frame again. All
+        these turns were written from the input thread in the middle of a frame; next (yrot6): the same from
+        the game's thread at its listener call (`graw_affine_scan game:<command>`).
       - SDK 6658bdaf: input scripts' `look DX DY` (raw mouse motion for TakeMouseLook) for the mouse camera's
         tests.
     - **Multiplayer menu signal, tried and wrong** (nprobe1, `graw_probe_navbars`): the visibility bit (+24 bit 7)
