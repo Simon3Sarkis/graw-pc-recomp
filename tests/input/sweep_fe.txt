@@ -1,0 +1,21 @@
+# Glitch sweep (NOTES 53): front end at defaults: the logo movies, title, main menu; A on Campaign hands over
+# to the campaign (--graw_launched_input_script=sweep_camp.txt). Windowed runs: present captures too.
+0      log boot
+2000   snap f02
+4000   snap f04
+6000   snap f06
+8000   snap f08
+10000  snap f10
+12000  snap f12
+14000  snap f14
+16000  snap f16
+18000  log pressing START until the main menu (Campaign highlight at 450,175)
++0     pressuntil START 2500 450 175 59 41 10 24 40000
++1500  snap fe_menu
++800   press DOWN 120
++1200  snap fe_menu2
++600   press UP 120
++800   log pressing A on Campaign
++0     press A 150
++60000 log end (not reached)
++0     quit

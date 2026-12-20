@@ -7,6 +7,8 @@
 +2500  press A 150
 +4000  log pressing START in the lobby
 +0     press START 150
+38000  log pressing A: confirm the equipment (before 2026-12-19 the tour stayed on Setup Equipment)
++0     press A 150
 40000  snap m040
 43000  snap m043
 46000  snap m046

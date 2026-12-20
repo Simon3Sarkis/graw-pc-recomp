@@ -1,0 +1,94 @@
+# Glitch sweep: multiplayer after the hand-over: Local Play, Join, Ready, the lobby, Map -> the next map, START;
+# the match: standing, turning, walking; snaps every 3 s.
+0      log multiplayer start
+6000   press DOWN 120
++800   log pressing A on Local Play
++0     press A 150
++4000  press A 150
++2500  press A 150
++2500  snap lobby
++500   press DOWN 120
++600   press DOWN 120
++800   press A 150
++2000  snap maps
++500   press DOWN 120
++1000  snap maps2
++500   press A 150
++2000  snap lobby2
++1000  log pressing START in the lobby
++0     press START 150
+30000  snap m030
+33000  snap m033
+36000  snap m036
++500   log pressing A: confirm the equipment
++0     press A 150
+39000  snap m039
+42000  snap m042
++500   press A 150
+45000  snap m045
+48000  snap m048
+51000  snap m051
+54000  snap m054
+57000  snap m057
+60000  snap m060
++200   stick R 0.7 0 900
+63000  snap m063
++200   stick L 0 1 2000
+66000  snap m066
++200   stick R 0.7 0 900
+69000  snap m069
++200   stick L 0 1 2000
+72000  snap m072
++200   stick R 0.7 0 900
+75000  snap m075
++200   stick L 0 1 2000
+78000  snap m078
++200   stick R 0.7 0 900
+81000  snap m081
++200   stick L 0 1 2000
+84000  snap m084
++200   stick R 0.7 0 900
+87000  snap m087
++200   stick L 0 1 2000
+90000  snap m090
++200   stick R 0.7 0 900
+93000  snap m093
++200   stick L 0 1 2000
+96000  snap m096
++200   stick R 0.7 0 900
+99000  snap m099
++200   stick L 0 1 2000
+102000 snap m102
++200   stick R 0.7 0 900
+105000 snap m105
++200   stick L 0 1 2000
+108000 snap m108
++200   stick R 0.7 0 900
+111000 snap m111
++200   stick L 0 1 2000
+114000 snap m114
++200   stick R 0.7 0 900
+117000 snap m117
++200   stick L 0 1 2000
+120000 snap m120
++200   stick R 0.7 0 900
+123000 snap m123
++200   stick L 0 1 2000
+126000 snap m126
++200   stick R 0.7 0 900
+129000 snap m129
++200   stick L 0 1 2000
+132000 snap m132
++200   stick R 0.7 0 900
+135000 snap m135
++200   stick L 0 1 2000
+138000 snap m138
++200   stick R 0.7 0 900
+141000 snap m141
++200   stick L 0 1 2000
+144000 snap m144
++200   stick R 0.7 0 900
+147000 snap m147
++200   stick L 0 1 2000
+150000 log end
++0     quit

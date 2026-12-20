@@ -1,0 +1,105 @@
+# Glitch sweep: campaign after the hand-over: its menu, New game (the save-name keyboard closed with START),
+# Normal, the load and Training's start, then walking and turning through the first streets; snaps every 4 s.
+0      log campaign start
+4000   snap c_menu
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++5000  press START 150
++4000  log pressing A on Normal
++0     press A 150
+20000  snap l020
+23000  snap l023
+26000  snap l026
+29000  snap l029
+32000  snap l032
+35000  snap l035
+38000  snap l038
+41000  snap l041
+44000  snap l044
+47000  snap l047
+50000  snap l050
+53000  snap l053
+56000  snap w056
++200   stick L 0 1 2500
+60000  snap w060
++200   stick R 0.6 0 900
+64000  snap w064
++200   stick L 0 1 2500
+68000  snap w068
++200   stick R 0.6 0 900
+72000  snap w072
++200   stick L 0 1 2500
++0     press RT 400
+76000  snap w076
++200   stick R 0.6 0 900
+80000  snap w080
++200   stick L 0 1 2500
+84000  snap w084
++200   stick R 0.6 0 900
+88000  snap w088
++200   stick L 0 1 2500
+92000  snap w092
++200   stick R 0.6 0 900
++0     press RT 400
+96000  snap w096
++200   stick L 0 1 2500
+100000 snap w100
++200   stick R 0.6 0 900
+104000 snap w104
++200   stick L 0 1 2500
+108000 snap w108
++200   stick R 0.6 0 900
+112000 snap w112
++200   stick L 0 1 2500
++0     press RT 400
+116000 snap w116
++200   stick R 0.6 0 900
+120000 snap w120
++200   stick L 0 1 2500
+124000 snap w124
++200   stick R 0.6 0 900
+128000 snap w128
++200   stick L 0 1 2500
+132000 snap w132
++200   stick R 0.6 0 900
++0     press RT 400
+136000 snap w136
++200   stick L 0 1 2500
+140000 snap w140
++200   stick R 0.6 0 900
+144000 snap w144
++200   stick L 0 1 2500
+148000 snap w148
++200   stick R 0.6 0 900
+152000 snap w152
++200   stick L 0 1 2500
++0     press RT 400
+156000 snap w156
++200   stick R 0.6 0 900
+160000 snap w160
++200   stick L 0 1 2500
+164000 snap w164
++200   stick R 0.6 0 900
+168000 snap w168
++200   stick L 0 1 2500
+172000 snap w172
++200   stick R 0.6 0 900
++0     press RT 400
+176000 snap w176
++200   stick L 0 1 2500
+180000 snap w180
++200   stick R 0.6 0 900
+184000 snap w184
++200   stick L 0 1 2500
+188000 snap w188
++200   stick R 0.6 0 900
+192000 snap w192
++200   stick L 0 1 2500
++0     press RT 400
+196000 snap w196
++200   stick R 0.6 0 900
+200000 log end
++0     quit

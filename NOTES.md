@@ -1347,3 +1347,28 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       - new files only in `{data}` (icon, 3 shader cache files), `{install}/logs` (3 logs, none from the waiting
         program) and `{install}/graw.user.toml`; nothing in Documents, AppData\Local or AppData\Roaming.
     - Not done (owner): a release, the catalog, `dumps`, a run in the real launcher (Developer tools).
+
+53. **Glitch sweep at defaults (2026-12-19 from 20:50, ORDER.md "Focus 20:40").** Frozen build sw1 (= 2f7bc45),
+    warm shader store, 2x (a 1080p / 1440p player's first-start default), windowed 1920x1080 (16:9) and
+    2520x1080 (21:9), present captures with the FPS counter (the captures need an overlay drawn), guest snaps
+    every 3-4 s. Scripts: `tests/input/sweep_fe.txt`, `sweep_camp.txt`, `sweep_mp.txt`, `sweep_mp2.txt`.
+    - **Front end** (sw169_fc, sw219_fc): Ubisoft logo movie, ESRB notice, title, main menu as on the console
+      (ZetaMage 0:08-0:22). At 21:9 the menus are 16:9, centred.
+    - **Campaign** (sw169_c, sw219_c): Campaign menu, the saving box, Difficulty, the load (black with the skull),
+      Training's start and its first streets, the Cross-Com video (pilot), cover. At 21:9 the picture is 16:9 with
+      black sides, as at defaults it should be (Hor+ is the test switch only). Only Training can be picked on a
+      fresh profile (Missions lists Training only), and no save unlocks more: a later mission can't be reached
+      by a script yet. The walk ended in cover at a crate (the script's walking is blind).
+    - **Multiplayer** (sw169_mp2 Old Town 16:9, sw219_mp3 Wharf 21:9; sw169_mp / sw219_mp stayed on Setup Equipment:
+      the scripts didn't press A, fixed): the lobby, Map selection, Setup Equipment, the match with the
+      helicopter, walking and turning. Wharf is a night forest map (dark, as its preview).
+    - Looked at and **not glitches**:
+      - a cyan box without text right of the equipment panel: the objective box ("New Objective Added") fading in;
+      - a bright cyan square at Training's start: the Cross-Com window opening, with the pilot a frame later;
+      - red soft puffs in single snaps (sky, a wall edge), depth-clipped: the game's blood mist when the player is
+        hit (to confirm in footage);
+      - a wall near black (mean 35 of 255) with its texture: deep shadow;
+      - the pistol slot tinted red on Setup Equipment: the game's own highlight.
+    - **Found: none.** The HUD's old cyan block noise (PARITY) didn't show in the 4 runs.
+    - `tests/input/mp_tour.txt` now presses A on Setup Equipment at 38 s. Before, the cold tours' "turning" in the
+      match only moved the equipment rows, so the match itself was never played in them.
