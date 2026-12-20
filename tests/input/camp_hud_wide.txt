@@ -1,0 +1,18 @@
+# Campaign HUD at the edges (NOTES 51), run with --graw_wide_aspect_test=2.3333 and the multiplayer HUD's
+# squeeze (its shader C2BAA63F with four pixel shaders, mode r): the HUD at its shape in the corners? Then the
+# draws without a depth test, with their shaders (in case the campaign's HUD is drawn by others).
+0      log campaign start
+7000   snap hw_title
++1000  press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+36000  snap hw_play
++0     set debug_log_ui_extents 40
++500   set debug_log_draws_depth_off true
++0     set debug_log_draws_constants_vs *
++0     set debug_log_draws_ps *
++0     set debug_log_draws_remaining 300
++2000  snap hw_play2
++300   quit

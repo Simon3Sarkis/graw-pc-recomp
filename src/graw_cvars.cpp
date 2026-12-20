@@ -29,3 +29,6 @@ REXCVAR_DEFINE_DOUBLE(graw_wide_aspect_test, 0.0, "GRAW/Debug",
 REXCVAR_DEFINE_BOOL(graw_mp_wide_hud, true, "GRAW",
                     "Multiplayer on a wide picture (graw_wide_aspect_test): the match HUD at its own shape, its "
                     "corners at the picture's sides (off = stretched with the picture)");
+REXCVAR_DEFINE_BOOL(graw_campaign_wide_hud, true, "GRAW",
+                    "Campaign on a wide picture (graw_wide_aspect_test): the HUD and menus at their own shape, "
+                    "the HUD's corners at the picture's sides, as in multiplayer (off = stretched with the picture)");

@@ -1212,6 +1212,16 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         stick, 0x7D / 0x154 its curve, 0x74), no native given the yaw or the turn. The cos / sin pairs may be
         kept as tagged script values, 8 or more bytes apart, which rotfit did not try: now it tries 4, 8, 12 and
         16 bytes apart (yrot3).
+      - **cwide2** (frozen build day35, 2.3333, the aspect at sub_8212B1B0): the same wider world as cwide1, and
+        the objective's square sits where it did there, so the markers are placed on the GPU with the uploaded
+        projection; the game's culling now has the wide view too. Hor+ for the world: works.
+      - **yrot3** (frozen build day35): 43 pairs turned (25 side by side, 2 at +8, 16 at +12): the yaw is back the
+        next frame (-0.065 -> -0.465). Next (ylook1): points b + R (cos, sin) with R > 1.5 (a look-at target)
+        turned about their centre (`lookfit`).
+      - **chud1** (frozen build day36, 2.3333 with the multiplayer HUD's squeeze): the campaign HUD is unchanged,
+        so it is not drawn by C2BAA63F. Its depth-off draws: 0A6D1DD7 (ps 0, 640x360: 180), 6A0F6433 (many
+        pixel shaders, small viewports: the radar / panels' render targets), 8A2C9301, 54BAEAB9, 3D138035,
+        19A849A4, 163102E6. Next (chud2): every draw of two frames, depth test on too.
       - SDK 6658bdaf: input scripts' `look DX DY` (raw mouse motion for TakeMouseLook) for the mouse camera's
         tests.
     - **Multiplayer menu signal, tried and wrong** (nprobe1, `graw_probe_navbars`): the visibility bit (+24 bit 7)

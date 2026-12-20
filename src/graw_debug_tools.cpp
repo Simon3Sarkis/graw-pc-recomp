@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <map>
 #include <set>
 #include <cstdlib>
 #include <cstring>
@@ -467,6 +468,56 @@ void AffineScanCommand(std::string_view args) {
     const uint32_t stored = _byteswap_ulong(bits);
     std::memcpy(base + at, &stored, 4);
     REXLOG_INFO("[graw] affine scan: {:08X} set to {:.4f}", at, v);
+    return;
+  }
+  if (a.rfind("lookfit ", 0) == 0) {
+    // lookfit <radians>: every pair of float candidates that follow b + R cos(angle) and b' + R sin(angle) with the
+    // same R (> 1.5: a point R away in the aim's direction, a look-at target) 4 to 16 bytes apart is turned by that
+    // angle about its centre (b, b'). The aim may be kept as such a point.
+    double d = 0;
+    std::sscanf(a.c_str() + 8, "%lf", &d);
+    struct Fit { double k, b; };
+    std::map<uint32_t, Fit> cosf, sinf;
+    for (const auto& c : g_affine.candidates) {
+      if (c.kind != 0 || c.addr >= 0xA0000000u) continue;
+      for (int i : {1, 2}) {
+        if (!(c.shapes & (1u << i))) continue;
+        const double f0 = AffineShape(i, g_affine.r0), f1 = AffineShape(i, g_affine.r1);
+        if (std::abs(f1 - f0) < 1e-3) continue;
+        const double k = (c.v1 - c.v0) / (f1 - f0);
+        if (std::abs(k) < 1.5) continue;
+        (i == 2 ? cosf : sinf)[c.addr] = Fit{k, c.v0 - k * f0};
+      }
+    }
+    auto store = [&](uint32_t where, double v) {
+      const float f = float(v);
+      uint32_t bits;
+      std::memcpy(&bits, &f, 4);
+      const uint32_t stored = _byteswap_ulong(bits);
+      std::memcpy(base + where, &stored, 4);
+    };
+    int n = 0;
+    std::set<uint32_t> used;
+    for (const auto& [at, fc] : cosf) {
+      for (int s : {4, 8, 12, 16, -4, -8, -12, -16}) {
+        const uint32_t other = uint32_t(int64_t(at) + s);
+        auto it = sinf.find(other);
+        if (it == sinf.end() || used.count(at) || used.count(other)) continue;
+        const Fit fs = it->second;
+        if (std::abs(std::abs(fs.k) / std::abs(fc.k) - 1.0) > 0.03) continue;
+        const double cy = (as_float(word(at)) - fc.b) / fc.k, sy = (as_float(word(other)) - fs.b) / fs.k;
+        const double y = std::atan2(sy, cy);
+        store(at, fc.b + fc.k * std::cos(y + d));
+        store(other, fs.b + fs.k * std::sin(y + d));
+        used.insert(at);
+        used.insert(other);
+        REXLOG_INFO("[graw] affine scan: look point x {:08X} (R {:.2f}, centre {:.2f}) y {:08X} (R {:.2f}, centre "
+                    "{:.2f}): angle {:.4f} -> {:.4f}", at, fc.k, fc.b, other, fs.k, fs.b, y, y + d);
+        ++n;
+        break;
+      }
+    }
+    REXLOG_INFO("[graw] affine scan: lookfit {:.4f}: {} points turned", d, n);
     return;
   }
   if (a.rfind("rotfit ", 0) == 0) {

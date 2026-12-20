@@ -1,0 +1,18 @@
+# Campaign HUD at the edges (NOTES 51), run with --graw_wide_aspect_test=2.3333: every draw of about two frames in
+# play, depth test on or off, with shaders, viewport and c0-c3 (the campaign HUD is not drawn by the multiplayer
+# HUD's shader C2BAA63F, chud1).
+0      log campaign start
+7000   snap hw_title
++1000  press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+36000  snap hw_play
++0     set debug_log_ui_extents 40
++500   set debug_log_draws_depth_off false
++0     set debug_log_draws_constants_vs *
++0     set debug_log_draws_ps *
++0     set debug_log_draws_remaining 3000
++2000  snap hw_play2
++300   quit
