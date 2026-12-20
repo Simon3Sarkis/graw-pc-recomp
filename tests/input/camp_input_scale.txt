@@ -1,0 +1,37 @@
+# Campaign mouse camera (NOTES 51): Training in play; the script's input actions (graw_log_inputs) and the turn
+# (graw_log_look) with the right stick at 0.5 for 1.2 s while its value is multiplied by 1, 2, 3, 6, 20
+# (graw_input_scale_test): do values past 1 turn faster, and at once?
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+36000  snap is_play
++0     set graw_log_look true
++0     set graw_log_inputs true
++500   log scale 1
++0     stick R 0.5 0 1200
++1700  set graw_input_scale_test 2
++0     log scale 2
++0     stick R 0.5 0 1200
++1700  set graw_input_scale_test 3
++0     log scale 3
++0     stick R 0.5 0 1200
++1700  set graw_input_scale_test 6
++0     log scale 6
++0     stick R 0.5 0 1200
++1700  set graw_input_scale_test 20
++0     log scale 20
++0     stick R 0.5 0 1200
++1700  log scale 20 tap 100 ms
++0     stick R 0.5 0 100
++1200  set graw_input_scale_test 6
++0     log scale 6 pitch up
++0     stick R 0 0.5 600
++1500  set graw_input_scale_test 1
++0     log scale 1 left stick forward
++0     stick L 0 0.6 600
++1500  set graw_log_look false
++0     set graw_log_inputs false
++300   quit

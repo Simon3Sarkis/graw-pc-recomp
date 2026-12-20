@@ -1175,6 +1175,14 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
         whole-number angle, no half-angle value; only the cos / sin rows again and single sines at x 1.0017
         (40126584.., 424E8940.., 424F0ED0..: perhaps the soldier's body, trailing the aim). Next: the code that
         reads the right stick (sread1), the way in to where the turn is added.
+      - **sread1** (frozen build day28, `graw_affine_scan start:at:0.5` / `step:at:<v>` against the held
+        deflection, then `armrw`): the pad layer keeps the right stick's x at 407E4D90 as (x - 0.07) / 0.93; the
+        script's own copies at 424ED270 / 424ED27C / 424ED284 (+-) as (x - 0.35) / 0.64 (the dead zone seen in
+        scurve1). Readers of the pad value: sub_8212C4C8 / sub_8212C110 (the pad layer, < sub_8213E558 <
+        sub_8213E0D0 < sub_821D5C98) and **sub_820DC230 called as a script native** (< sub_820D80F0 <
+        sub_820D7890): `GetInput(action r3)` returns the action's float in f1 (its source's +16). The script then
+        applies the dead zone and the turn. Next (iscale1): `graw_log_inputs` (the action ids) and
+        `graw_input_scale_test` (values past 1: a faster turn without the ramp?).
       - SDK 6658bdaf: input scripts' `look DX DY` (raw mouse motion for TakeMouseLook) for the mouse camera's
         tests.
     - **Multiplayer menu signal, tried and wrong** (nprobe1, `graw_probe_navbars`): the visibility bit (+24 bit 7)

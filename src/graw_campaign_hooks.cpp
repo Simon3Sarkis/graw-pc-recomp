@@ -1263,3 +1263,29 @@ REX_HOOK_RAW(sub_824D8C38) {
   }
   __imp__sub_824D8C38(ctx, base);
 }
+
+// Mouse camera research (NOTES 51): sub_820DC230(action r3) is the script's read of an input action (a float in
+// f1; sread1: the right stick's x comes this way, as (x - 0.07) / 0.93, and the script then applies its own dead
+// zone of 0.35). graw_log_inputs logs each action's value when it changes; graw_input_scale_test multiplies every
+// analog value over 0.05 by that number (test only: do values past 1 turn the aim faster, without the ramp?).
+REXCVAR_DEFINE_BOOL(graw_log_inputs, false, "GRAW/Debug",
+                    "Campaign: log the script's input actions (sub_820DC230) when their value changes");
+REXCVAR_DEFINE_DOUBLE(graw_input_scale_test, 1.0, "GRAW/Debug",
+                      "Campaign test: multiply the script's analog input values (over 0.05) by this (1 = off)");
+
+REX_HOOK_RAW(sub_820DC230) {
+  const uint32_t action = ctx.r3.u32 & 0xFF;
+  __imp__sub_820DC230(ctx, base);
+  const double scale = REXCVAR_GET(graw_input_scale_test);
+  if (scale != 1.0 && std::abs(ctx.f1.f64) > 0.05 && std::abs(ctx.f1.f64) < 1.01) ctx.f1.f64 *= scale;
+  if (REXCVAR_GET(graw_log_inputs)) {
+    static std::mutex m;
+    static std::map<uint32_t, double> last;
+    std::lock_guard lock(m);
+    auto [it, fresh] = last.try_emplace(action, ctx.f1.f64);
+    if (fresh || std::abs(it->second - ctx.f1.f64) > 0.02) {
+      it->second = ctx.f1.f64;
+      REXLOG_INFO("[graw] input action {} = {:.4f} (lr {:08X})", action, ctx.f1.f64, uint32_t(ctx.lr));
+    }
+  }
+}
