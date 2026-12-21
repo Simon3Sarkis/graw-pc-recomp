@@ -33,6 +33,9 @@ REXCVAR_DEFINE_BOOL(graw_campaign_wide_hud, true, "GRAW",
                     "Campaign on a wide picture (graw_wide_aspect_test): the HUD and menus at their own shape, "
                     "the HUD's corners at the picture's sides, as in multiplayer (off = stretched with the picture)");
 
+REXCVAR_DEFINE_DOUBLE(graw_campaign_fov, 70.0, "GRAW",
+                      "Campaign: how wide the player's own view is, in degrees across a 16:9 picture (70 = the console's, "
+                      "up to 110). Aiming keeps part of it, a scope's zoom and the cutscenes stay as they are");
 REXCVAR_DEFINE_BOOL(graw_mouse_aim, true, "GRAW",
                     "The mouse turns the camera itself, by the same angle for every count (graw_mouse_degrees times "
                     "mnk_sensitivity): no imitated stick, no smoothing, no pull. Off = the mouse moves the right "

@@ -1388,9 +1388,23 @@ REX_HOOK_RAW(sub_82171228) {
 // and the game's own culling and screen markers use them. With graw_wide_aspect_test (the picture's shape, wider
 // than 16:9) the aspect given to sub_8212B1B0 is that shape for screen-shaped views (16:9 viewports): more of
 // the world at the sides, the same height (Hor+). Shadow maps and other square views are left alone.
+//
+// graw_campaign_fov: the same call gets a taller (so also wider) angle in the player's own view. The console's 0.75
+// rad (70 degrees across at 16:9) gets the full step; narrower ones less, so a scope keeps its zoom; scripted cameras,
+// menus and the small Cross-Com pictures (640x360) none. The game's culling and markers follow the projection.
 REXCVAR_DECLARE(double, graw_wide_aspect_test);
+REXCVAR_DECLARE(double, graw_campaign_fov);
 namespace {
 thread_local bool t_screen_view = false;
+thread_local bool t_player_view = false;
+
+double PlayerFov(double fov) {
+  constexpr double kStockAcross = 70.0, kHalfDegree = 3.14159265358979323846 / 360.0, kFull = 0.70, kNone = 0.35;
+  const double want = std::clamp(REXCVAR_GET(graw_campaign_fov), kStockAcross, 110.0);
+  const double share = std::clamp((fov - kNone) / (kFull - kNone), 0.0, 1.0);
+  const double wider = 1.0 + (std::tan(want * kHalfDegree) / std::tan(kStockAcross * kHalfDegree) - 1.0) * share;
+  return 2.0 * std::atan(std::tan(fov * 0.5) * wider);
+}
 }
 // The HUD's corners at the picture's sides in play, not in the menus (the menus are drawn by the same shader and
 // keep their layout): ui_wide_hud follows graw::MenuShown, checked every 50 ms from the first view built.
@@ -1424,11 +1438,29 @@ REX_HOOK_RAW(sub_821820C8) {
     static std::atomic<int> logged{0};
     if (logged.fetch_add(1) < 6) REXLOG_INFO("[graw] wide: view {:08X} {}x{}{}", view, w, h, screen ? " widened" : "");
   }
+  t_player_view = false;
+  if (REXCVAR_GET(graw_campaign_fov) > 70.01 && view >= 0x40000000u && view < 0xA0000000u &&
+      REX_LOAD_U32(view + 8) != 1 && graw::PlayerCamera() && !graw::MenuShown()) {
+    const uint32_t w = REX_LOAD_U16(view + 604), h = REX_LOAD_U16(view + 606);
+    t_player_view = w >= 1024 && h && std::abs(double(w) / h - 16.0 / 9.0) < 0.02;
+  }
   t_screen_view = screen;
   __imp__sub_821820C8(ctx, base);
-  t_screen_view = false;
+  t_screen_view = t_player_view = false;
 }
 REX_HOOK_RAW(sub_8212B1B0) {
+  if (t_player_view) {
+    t_player_view = false;
+    const double fov = ctx.f1.f64;
+    ctx.f1.f64 = float(PlayerFov(fov));
+    static float last = 0.0f;
+    static int left = 40;
+    if (std::abs(float(fov) - last) > 0.02f && left > 0) {
+      --left;
+      last = float(fov);
+      REXLOG_INFO("[graw] field of view: {:.4f} -> {:.4f} rad", fov, ctx.f1.f64);
+    }
+  }
   if (t_screen_view) {
     t_screen_view = false;  // the view's own perspective only
     ctx.f2.f64 = REXCVAR_GET(graw_wide_aspect_test);

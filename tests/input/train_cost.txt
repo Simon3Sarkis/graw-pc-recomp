@@ -1,0 +1,13 @@
+# Cost per frame (NOTES 63): the Training walk without snaps while it is measured. Phases for tools/frame_stats.py.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+34000  log phase: stand
+44000  log phase: walk
++0     stick L 0 1 14000
+58000  log phase: end
++500   snap cost_end
++500   quit

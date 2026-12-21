@@ -23,6 +23,8 @@ Every difference from the console, found or suspected, and every switch that cha
 | `mnk_click_aim` (SDK) | on (mouse only) | - | The frame a click is played in gets only the movement up to the click | not run yet; NOTES 58 |
 | `frame_rate_unlocked` (SDK) | off | 60 | "Unlocked" on Frame rate: no swap cap, guest vblank 240 Hz, real frames only; the front end stays at 240 | not run yet; NOTES 60 |
 | `graw_high_fps_slow_turns` (src/graw_campaign_aim.cpp) | on (above 60 FPS only) | turns under 0.001 rad a frame are dropped | Campaign: the limit shrinks with the frame time, so a slow stick still turns the camera at high frame rates | not run yet; NOTES 60 |
+| `graw_campaign_fov` (src/graw_campaign_hooks.cpp) | 70 = as the console | 70 degrees across at 16:9 | Campaign: a wider view for the player's own camera; scopes and cutscenes as they were | not run yet; NOTES 62 |
+| `menu_cursor`, `menu_cursor_scale` (src/graw_menu_mouse.cpp) | on, 1.0 | no mouse | A cursor in the game's style in its menus, after the mouse moves; hidden in play and with a pad | not run yet; NOTES 62 |
 | Pointer on the rows of Red Storm's menus (src/graw_rs_menu.h, with `graw_menu_mouse`) | on | pad only | Front end and multiplayer: the pointer chooses the row it is on | not run yet; NOTES 59 |
 | `graw_settings_overlay` (src/graw_settings.cpp) | off | - | Test only: PC settings opens the SDK's overlay instead of the game's pages; never for players | - |
 | First-start internal resolution (src/graw_launcher.cpp `ApplyDisplayDefaults`) | display height / 720, rounded up (1440p 2x, 4K 3x) | 1x | Owner: internal resolution matches the display until chosen in PC SETTINGS; 2x-4x match 1x (NOTES 35-37) | inst1_start2 (NOTES 41) |

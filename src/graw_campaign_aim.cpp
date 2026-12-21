@@ -26,6 +26,8 @@
 
 #include "graw_campaign_aim.h"
 
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 
@@ -74,6 +76,12 @@ struct State {
   double yaw = 0.0, pitch = 0.0;  // still to turn, right / down positive
 };
 State g;  // the scripts run on one thread
+std::atomic<int64_t> g_player_camera_ms{-1000};
+
+int64_t NowMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch())
+      .count();
+}
 
 float LoadF(uint8_t* base, uint32_t a) {
   const uint32_t bits = REX_LOAD_U32(a);
@@ -172,11 +180,16 @@ void AddTurn(uint8_t* base, uint32_t vm) {
 
 }  // namespace
 
+bool PlayerCamera() { return NowMs() - g_player_camera_ms.load(std::memory_order_relaxed) < 250; }
+
 int AimBeforeNative(uint8_t* base, uint32_t vm, uint32_t insn) {
   const Site site = Find(base, vm, insn);
   if (site == kNone) return kNone;
   if (site == kFirst) {
     g.turning = false;
+    if (REX_LOAD_U8(Vars(base, vm) + kVarControlMode) != kScriptedCamera) {
+      g_player_camera_ms.store(NowMs(), std::memory_order_relaxed);
+    }
     if (!REXCVAR_GET(graw_mouse_aim)) {
       g.active = false;
       g.aim_mode = false;

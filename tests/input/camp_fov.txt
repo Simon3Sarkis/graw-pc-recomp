@@ -1,0 +1,16 @@
+# Campaign field of view (NOTES 62): the same spot from the hip, aimed and through the scope. Run it with
+# --graw_campaign_fov=70 and =90 and compare the pictures and the "field of view" log lines.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+36000  snap hip
++800   trigger L 1 2500
++1500  snap aimed
++2500  press RS 120
++1500  snap scope
++500   press RS 120
++1500  snap back
++500   quit

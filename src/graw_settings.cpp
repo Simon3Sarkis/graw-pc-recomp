@@ -92,7 +92,7 @@ constexpr Category kCategories[] = {
     {"Display", "Display"}, {"Graphics", "Graphics"}, {"Performance", "Performance"},
     {"Audio", "Audio"},     {"Controls", "Controller"},
 };
-constexpr int kControls = 4;
+constexpr int kDisplay = 0, kControls = 4;
 
 // A setting of the port's own: a cvar and the values its choices stand for (empty: a key binding, shown).
 struct CvarRow {
@@ -123,6 +123,10 @@ const std::vector<CvarRow>& ControlsCvarRows() {
     r.push_back({"mnk_invert_y", "Invert mouse", off_on});
     r.push_back({"graw_mouse_aim", "Direct mouse aim", off_on});
     r.push_back({"graw_mouse_aim_assist", "Aim assist for the mouse", off_on});
+    r.push_back({"menu_cursor", "Game cursor", off_on});
+    r.push_back({"menu_cursor_scale", "Cursor size",
+                 {{"75%", "0.750000"}, {"100%", "1.000000"}, {"125%", "1.250000"}, {"150%", "1.500000"},
+                  {"200%", "2.000000"}}});
     r.push_back({"hid_paddle_right1", "Paddle upper right", buttons});
     r.push_back({"hid_paddle_left1", "Paddle upper left", buttons});
     r.push_back({"hid_paddle_right2", "Paddle lower right", buttons});
@@ -242,8 +246,19 @@ void SetSettingsDefaults(const std::filesystem::path& path) {
   g_defaults_path = path;
 }
 
+// The port's own rows of a page, after the settings model's.
+const std::vector<CvarRow>& CvarRows(int category) {
+  static const std::vector<CvarRow> none;
+  static const std::vector<CvarRow> display = {
+      {"graw_campaign_fov", "Campaign field of view",
+       {{"70 (console)", "70.000000"}, {"75", "75.000000"}, {"80", "80.000000"}, {"85", "85.000000"},
+        {"90", "90.000000"}, {"95", "95.000000"}, {"100", "100.000000"}}}};
+  return category == kControls ? ControlsCvarRows() : category == kDisplay ? display : none;
+}
+
 std::vector<std::string> OwnSettings() {
-  return {"mnk_mode", "mnk_mouse", "graw_mouse_aim", "graw_mouse_aim_ratio", "graw_mouse_aim_assist"};
+  return {"mnk_mode", "mnk_mouse", "graw_mouse_aim", "graw_mouse_aim_ratio", "graw_mouse_aim_assist",
+          "menu_cursor", "menu_cursor_scale", "graw_campaign_fov"};
 }
 
 const std::vector<std::string>& SettingCategories() {
@@ -273,8 +288,8 @@ std::vector<SettingRow> SettingRows(int category) {
     if (r.changed) r.changed = AppliedIndex(m.key) != m.index;
     rows.push_back(std::move(r));
   }
-  if (category == kControls) {
-    for (const CvarRow& c : ControlsCvarRows()) {
+  {
+    for (const CvarRow& c : CvarRows(category)) {
       SettingRow r;
       r.label = c.label;
       r.help = CvarHelp(c.cvar);
@@ -323,9 +338,8 @@ bool StepSetting(int category, int row, int delta) {
                 !ok ? "can't change" : held ? "held until Apply" : "applied");
     return ok;
   }
-  if (category != kControls) return false;
   const int c_index = row - int(model_rows.size());
-  const auto& cvars = ControlsCvarRows();
+  const auto& cvars = CvarRows(category);
   if (c_index >= int(cvars.size())) return false;
   const CvarRow& c = cvars[c_index];
   if (c.choices.empty()) return false;  // a key binding: shown only
@@ -365,11 +379,11 @@ void BeginSettings() {
   REXLOG_INFO("[graw] PC SETTINGS: changes held until Apply");
 }
 
-// The cvar row `row` of `category`, or null.
+// The port's own row `row` of `category`, or null.
 const CvarRow* CvarRowAt(int category, int row) {
-  if (category != kControls || row < 0) return nullptr;
+  if (category < 0 || category >= int(std::size(kCategories)) || row < 0) return nullptr;
   const int model_count = int(ModelRows(kCategories[category].model_page).size());
-  const auto& cvars = ControlsCvarRows();
+  const auto& cvars = CvarRows(category);
   const int c = row - model_count;
   return c >= 0 && c < int(cvars.size()) ? &cvars[c] : nullptr;
 }

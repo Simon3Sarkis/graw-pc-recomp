@@ -1,6 +1,10 @@
 // graw - the mouse in the game's own menus (graw_menu_mouse; NOTES 51).
 #pragma once
 
+namespace rex::ui {
+class Window;
+}
+
 namespace graw {
 
 // Each program's own answer to "is one of the game's menus up now" (any thread; cheap): the front end is
@@ -16,7 +20,9 @@ bool PointerInMenu(float* x, float* y);
 enum class PointerRow { kUnknown, kOnRow, kBesideRows };
 void SetPointerOnRow(PointerRow on);
 
-// Starts the menu mouse (once; from OnPostSetup).
-void StartMenuMouse();
+// Starts the menu mouse and gives the window the game-style cursor (once; UI thread, from OnPostSetup).
+void StartMenuMouse(rex::ui::Window* window);
+// Before the window goes (UI thread, from OnShutdown).
+void StopMenuMouse();
 
 }  // namespace graw

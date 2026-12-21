@@ -144,7 +144,7 @@ class GrawApp : public rex::ReXApp {
     }
     auto* w = window();
     if (!w) return;
-    graw::StartMenuMouse();  // the mouse in the game's menus (graw_menu_mouse)
+    graw::StartMenuMouse(w);  // the mouse in the game's menus (graw_menu_mouse)
     // PC SETTINGS on the game's own pages (graw_settings.h): the SDK's settings model behind them (values and
     // applying only, used on the UI thread).
     rex::ui::SettingsModel::Config config;
@@ -275,6 +275,7 @@ class GrawApp : public rex::ReXApp {
   }
 
   void OnShutdown() override {
+    graw::StopMenuMouse();
     graw::SetSettingsModel(nullptr, {});
     if (next_exe_.empty() || !REXCVAR_GET(graw_relaunch)) return;
     StartNext();

@@ -1585,3 +1585,18 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       lock / unlock request (sound event 0x171); back = sub_82185FE0; sub_821840B8 fills the rows, which depend on host /
       client and the match. The game goes on behind it. Leaving = sub_821863B8(menu, 0, pad). To hide: the page's draw
       (menu + 0x2C); which of rows 0-2 is which needs one run with the row texts logged.
+
+62. **2026-12-21 - The game-style cursor and the campaign's field of view (built, not run yet).**
+    - **Cursor** (SDK `menu_cursor.h`, cherry-picked from branch menu-cursor; look in src/graw_cursor.h, all three
+      programs): a hardware cursor. The menu mouse's thread (graw_menu_mouse.cpp, KeepCursor) owns when it shows: in a
+      menu (`graw::MenuShown`) from the first mouse movement until 10 s without one; hidden in play and with a pad.
+      It checks 5 times a second, because the SDK's keyboard driver also sets the cursor (mouse look, pad in use) and
+      puts back what it found. Rows "Game cursor" and "Cursor size" on the Controls page. It is a hardware cursor, so
+      snaps don't show it: **test by eye** - size at 1080p / 4K, orange while pressed, gone in play, back in the pause
+      menu, gone when a pad is used.
+    - **Field of view** (`graw_campaign_fov`, 70 = the console's, to 110; row "Campaign field of view" on Display): the
+      projection hook of NOTES 51 (sub_8212B1B0) gets a taller angle. The console's 0.75 rad gets the full step, less
+      below it and none at 0.35 rad, so a scope keeps its zoom. Only the player's own camera (its turn function ran
+      within 250 ms and the control mode isn't the scripted 0x14), only 16:9 views at least 1024 wide (not the Cross-Com
+      picture), not in menus. **Test:** `tests/input/camp_fov.txt` at 70 and 90: wider from the hip, the same scope,
+      the soldier and HUD whole, nothing missing at the sides; the "field of view" log lines give the game's angles.

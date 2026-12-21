@@ -9,6 +9,8 @@
 // - in Red Storm's menus the pointer chooses the row it is on, and a click beside the rows does nothing
 //   (graw_rs_menu.h);
 // - LMB / RMB / the wheel don't also give their play buttons (they are taken from the bindings).
+// - the cursor is the game-style one (graw_cursor.h, menu_cursor): it appears when the mouse moves and goes after
+//   kCursorIdleMs without moving; in play, and with a pad, it is hidden.
 // Esc stays START (the title's "press START", the pause menu's resume); Backspace is B, Enter / Space A.
 // The presses go in as pad buttons (rex::input::mnk::HoldButtons), so every menu sees them as its own.
 // Switch: graw_menu_mouse (off = the keys and mouse of mnk_mode only, as before).
@@ -26,6 +28,10 @@
 #include <rex/input/input.h>
 #include <rex/input/mnk/mnk_input_driver.h>
 #include <rex/logging.h>
+#include <rex/ui/window.h>
+#include <rex/ui/windowed_app_context.h>
+
+#include "graw_cursor.h"
 
 REXCVAR_DEFINE_BOOL(graw_menu_mouse, true, "GRAW",
                     "Keyboard / mouse play: in the game's menus the cursor is free, the left button confirms, the "
@@ -33,6 +39,7 @@ REXCVAR_DEFINE_BOOL(graw_menu_mouse, true, "GRAW",
 REXCVAR_DEFINE_BOOL(graw_log_menu_mouse, false, "GRAW/Debug",
                     "Log menu / play changes and the presses the mouse gives in the game's menus");
 REXCVAR_DECLARE(bool, mnk_mode);
+REXCVAR_DECLARE(bool, menu_cursor);
 
 namespace graw {
 namespace {
@@ -42,11 +49,32 @@ constexpr uint16_t kDpadUp = 0x0001, kDpadDown = 0x0002, kA = 0x1000, kB = 0x200
 // A press lasts this long (more than two frames at 30 FPS), and rests as long before the next one, so the game
 // sees each.
 constexpr int64_t kPressMs = 80;
+constexpr uint32_t kCursorIdleMs = 10000;
+constexpr int64_t kCursorCheckMs = 200;
+std::atomic<bool> g_cursor_menu{false};
+std::atomic<bool> g_cursor_queued{false};
+std::mutex g_window_mutex;
+rex::ui::Window* g_window = nullptr;  // changed only on the UI thread, under the mutex
 std::atomic<PointerRow> g_on_row{PointerRow::kUnknown};
 const char* const kTaken[] = {"LMB", "RMB", "WheelUp", "WheelDown"};
 
 int64_t NowMs() {
   return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now().time_since_epoch()).count();
+}
+
+// The cursor follows the menus. The keyboard driver also sets it (mouse look, pad in use) and puts back what it found,
+// so this is checked again and again instead of only when a menu comes or goes. A no-op while nothing changed.
+void KeepCursor() {
+  std::lock_guard lock(g_window_mutex);
+  if (!g_window || g_cursor_queued.exchange(true)) return;
+  g_window->app_context().CallInUIThreadDeferred([] {
+    g_cursor_queued = false;
+    rex::ui::Window* window = g_window;
+    if (!window || !REXCVAR_GET(menu_cursor) || !REXCVAR_GET(graw_menu_mouse)) return;
+    using Visibility = rex::ui::Window::CursorVisibility;
+    const Visibility want = g_cursor_menu ? Visibility::kAutoHidden : Visibility::kHidden;
+    if (window->GetCursorVisibility() != want) window->SetCursorVisibility(want);
+  });
 }
 
 void Loop() {
@@ -55,7 +83,7 @@ void Loop() {
   bool was[4] = {};
   std::deque<uint16_t> queue;
   uint16_t current = 0;
-  int64_t current_until = 0, rest_until = 0;
+  int64_t current_until = 0, rest_until = 0, cursor_check = 0;
   for (;;) {
     std::this_thread::sleep_for(std::chrono::milliseconds(8));
     const int64_t now = NowMs();
@@ -69,6 +97,11 @@ void Loop() {
       current = 0;
       for (bool& w : was) w = false;
       if (REXCVAR_GET(graw_log_menu_mouse)) REXLOG_INFO("[graw] menu mouse: {}", menu ? "menu (cursor free)" : "play");
+    }
+    if (now >= cursor_check) {
+      cursor_check = now + kCursorCheckMs;
+      g_cursor_menu = menu;
+      KeepCursor();
     }
     if (current && now >= current_until) {
       current = 0;
@@ -111,9 +144,22 @@ bool PointerInMenu(float* x, float* y) {
 
 void SetPointerOnRow(PointerRow on) { g_on_row.store(on, std::memory_order_relaxed); }
 
-void StartMenuMouse() {
+void StartMenuMouse(rex::ui::Window* window) {
   static std::once_flag once;
-  std::call_once(once, [] { std::thread(Loop).detach(); });
+  std::call_once(once, [window] {
+    window->SetCursorAutoHideDelayMs(kCursorIdleMs);
+    window->SetMenuCursor(MakeMenuCursor());
+    {
+      std::lock_guard lock(g_window_mutex);
+      g_window = window;
+    }
+    std::thread(Loop).detach();
+  });
+}
+
+void StopMenuMouse() {
+  std::lock_guard lock(g_window_mutex);
+  g_window = nullptr;
 }
 
 }  // namespace graw
