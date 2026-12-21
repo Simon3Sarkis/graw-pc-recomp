@@ -18,6 +18,7 @@
 
 #include "generated/default/graw_init.h"
 #include "graw_menu_mouse.h"
+#include "graw_rs_menu.h"
 #include "graw_shader_prep.h"
 
 REXCVAR_DEFINE_BOOL(graw_log_shader_compile, false, "GRAW/Debug",
@@ -243,3 +244,6 @@ REX_HOOK_RAW(sub_82171900) {
 
 // The menu mouse (graw_menu_mouse.cpp): the front end is always its menus.
 bool graw::MenuShown() { return true; }
+
+// The pointer on the rows (graw_rs_menu.h): the same functions as the multiplayer program's.
+GRAW_RS_MENU_HOOKS(sub_822CE4C0, sub_822C9798, sub_82402C68)

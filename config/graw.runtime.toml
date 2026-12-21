@@ -78,7 +78,8 @@ async_shader_compilation = false
 
 # Keyboard and mouse (owner's round 3): GRIN's GRAW PC keys (2006 PC manual, sections 3.1-3.4) on the console's
 # Controller configuration A (pause menu > Options > Controller; run ctl1). docs/CONTROLS.md has the tables. Every key
-# can be changed in PC SETTINGS > Controls. The mouse turns the camera through the right stick (mnk_mouse_to_stick).
+# can be changed in PC SETTINGS > Controls. The mouse turns the camera itself, by an exact angle per count
+# (graw_mouse_aim, NOTES 58); with that off it plays as the right stick (mnk_mouse_to_stick).
 mnk_mode = true
 mnk_mouse = true
 mnk_modifiers_exact = false            # bare Ctrl is a stance key, and keys still work with Shift held

@@ -27,6 +27,7 @@
 #include <rex/system/xmemory.h>
 
 #include "campaign/generated/default/grawsp_init.h"
+#include "graw_campaign_aim.h"
 #include "graw_pc_menu.h"
 #include "graw_settings.h"
 #include "graw_menu_mouse.h"
@@ -150,12 +151,14 @@ REX_HOOK_RAW(sub_820D80F0) {
     asked = want;
     g_native_log_left = want;
   }
+  const uint32_t vm = ctx.r3.u32, insn = ctx.r4.u32;
+  const int aim_site = graw::AimBeforeNative(base, vm, insn);
   if (g_native_log_left.load(std::memory_order_relaxed) <= 0) {
     __imp__sub_820D80F0(ctx, base);
+    if (aim_site) graw::AimAfterNative(base, vm, aim_site);
     return;
   }
   --g_native_log_left;
-  const uint32_t vm = ctx.r3.u32, insn = ctx.r4.u32;
   const uint32_t index = REX_LOAD_U16(insn) & 0x1FFFu;
   const uint32_t fn = REX_LOAD_U32(vm + 4 * (index + 17)), top = REX_LOAD_U32(vm + 8);
   const std::string args = fmt::format("{:08X} {:08X} {:08X} {:08X}", REX_LOAD_U32(top - 4), REX_LOAD_U32(top - 8),
@@ -164,6 +167,7 @@ REX_HOOK_RAW(sub_820D80F0) {
   const uint32_t after = REX_LOAD_U32(vm + 8);
   REXLOG_INFO("[graw] native {:04X} sub_{:08X} sig {:02X} stack {} -> top {:+d} {:08X}", index, fn,
               REX_LOAD_U8(insn + 3), args, int32_t(after - top) / 4, REX_LOAD_U32(after - 4));
+  if (aim_site) graw::AimAfterNative(base, vm, aim_site);
 }
 
 

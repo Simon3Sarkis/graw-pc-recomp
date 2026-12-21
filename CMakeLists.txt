@@ -75,9 +75,9 @@ if(EXISTS "${GRAWSP_GEN}/sources.cmake")
     add_custom_target(grawsp_codegen DEPENDS "${GRAWSP_GEN}/codegen.build.stamp")
 
     if(WIN32)
-        add_executable(graw_campaign WIN32 src/main_campaign.cpp src/graw_cvars.cpp src/graw_campaign_hooks.cpp src/graw_shader_prep.cpp src/graw_launcher.cpp src/graw_icon.cpp src/graw_install.cpp src/graw_settings.cpp src/graw_perf_overlay.cpp src/graw_menu_mouse.cpp src/graw_debug_tools.cpp)
+        add_executable(graw_campaign WIN32 src/main_campaign.cpp src/graw_cvars.cpp src/graw_campaign_hooks.cpp src/graw_campaign_aim.cpp src/graw_shader_prep.cpp src/graw_launcher.cpp src/graw_icon.cpp src/graw_install.cpp src/graw_settings.cpp src/graw_perf_overlay.cpp src/graw_menu_mouse.cpp src/graw_debug_tools.cpp)
     else()
-        add_executable(graw_campaign src/main_campaign.cpp src/graw_cvars.cpp src/graw_campaign_hooks.cpp src/graw_shader_prep.cpp src/graw_launcher.cpp src/graw_icon.cpp src/graw_install.cpp src/graw_settings.cpp src/graw_perf_overlay.cpp src/graw_menu_mouse.cpp src/graw_debug_tools.cpp)
+        add_executable(graw_campaign src/main_campaign.cpp src/graw_cvars.cpp src/graw_campaign_hooks.cpp src/graw_campaign_aim.cpp src/graw_shader_prep.cpp src/graw_launcher.cpp src/graw_icon.cpp src/graw_install.cpp src/graw_settings.cpp src/graw_perf_overlay.cpp src/graw_menu_mouse.cpp src/graw_debug_tools.cpp)
     endif()
     add_library(graw_campaign_recomp OBJECT ${GRAWSP_GENERATED_SOURCES})
     target_include_directories(graw_campaign_recomp PRIVATE

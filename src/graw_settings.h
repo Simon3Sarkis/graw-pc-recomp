@@ -36,6 +36,9 @@ struct SettingRow {
 
 // The categories, in order ("Display", "Graphics", "Performance", "Audio", "Controls").
 const std::vector<std::string>& SettingCategories();
+
+// The port's own settings the SDK's settings model doesn't know: it saves them with the rest.
+std::vector<std::string> OwnSettings();
 // The rows of a category, as they stand now.
 std::vector<SettingRow> SettingRows(int category);
 // Moves row `row` of `category` by `delta` choices (wraps). Held until ApplySettings while the pages are

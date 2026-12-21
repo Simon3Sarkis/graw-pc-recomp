@@ -65,13 +65,15 @@ The owner paused GRAW until after the weekly reset (Dec 25). Nothing is running 
   Done 2026-12-19 23:00: merged into `graw` (SDK 314021f8, switches off), cold7 run, lines sent (NOTES 53).
   Waiting for the SDK session: prepare a game-made pixel shader's fragment libraries for the vertex shaders it
   meets (multiplayer play still builds 19, 169-302 ms each).
-- **Mouse camera (campaign):** not possible with what's found. The aim's state isn't in any form the scans reach
-  (NOTES 51, yrot1-6, ylook1); the stick path tops out at ~0.6 rad/s plus a ramp (iscale1). The SDK's
-  mouse-to-stick stays. Next, if resumed: the YETI script's variables (the interpreter sub_820D5FC8 writes the aim
-  block).
+- **Mouse camera:** written for the campaign and multiplayer (2026-12-21, NOTES 58): an exact angle per mouse count
+  in the camera's own turn. Not run yet: the tests are in NOTES 58.
+- **Unlocked frame rate:** written (NOTES 60), not run yet. It becomes the PC default once those tests pass.
+- **Custom pause menu:** the stock menus are mapped (NOTES 61); the shared one is being built in the SDK
+  (`_shared/PAUSE-MENU.md`).
 - **Mouse in menus / keyboard prompts:** done for the campaign (title, before a mission, pause: ymenu1; "[Bksp] Back
-  [Enter] Select" on the bar: axkp1, `graw_campaign_key_prompts`). Open: the multiplayer in-match menu signal
-  (its `MenuShown` returns false); the pad pictures beside the words.
+  [Enter] Select" on the bar: axkp1, `graw_campaign_key_prompts`). The multiplayer in-match menu's
+  signal and pointing at rows in Red Storm's menus are written, not run yet (NOTES 59). Open: the pad pictures beside
+  the words.
 - **Campaign Hor+:** works for the world (`graw_wide_aspect_test`, the aspect given to sub_8212B1B0 from
   sub_821820C8: cwide2, cwin2). The SDK's draw-time `wide_projection_vs` isn't needed for the campaign.
   Menus and HUD at their own shape (`graw_campaign_wide_hud`, 163102E6:s). Open: the HUD's corners to the sides

@@ -1,0 +1,91 @@
+# Multiplayer (NOTES 58, 59): the pointer on the menu rows (front of the program and in the match) and the direct
+# mouse aim. Main menu: the pointer down the rows; Local Play by pad; in the match `look`, then START: the in-match
+# menu with the pointer on its rows, a click beside them (nothing), a click on Resume.
+0      set graw_log_menu_mouse true
+0      set graw_log_mouse_aim true
+6000   snap mm_main
++300   pointer 0.31 0.20
++300   snap mm_main0
++300   pointer 0.30 0.28
++300   snap mm_main1
++300   pointer 0.31 0.36
++300   snap mm_main2
++300   pointer 0.30 0.44
++300   snap mm_main3
++300   pointer 0.31 0.52
++300   snap mm_main4
++300   pointer 0.30 0.60
++300   snap mm_main5
++300   pointer 0.31 0.68
++300   snap mm_main6
++300   pointer 0.30 0.76
++300   snap mm_main7
++500   pointer 0.99 0.99
++300   press UP 120
++300   press UP 120
++300   press UP 120
++300   press UP 120
++500   press DOWN 120
++800   snap mm_local
++0     press A 150
++4000  press A 150
++2500  press A 150
++3000  snap mm_lobby
++300   pointer 0.31 0.20
++200   snap mm_lobby0
++300   pointer 0.30 0.28
++200   snap mm_lobby1
++300   pointer 0.31 0.36
++200   snap mm_lobby2
++300   pointer 0.30 0.44
++200   snap mm_lobby3
++300   pointer 0.31 0.52
++200   snap mm_lobby4
++300   pointer 0.30 0.60
++200   snap mm_lobby5
++300   pointer 0.31 0.68
++200   snap mm_lobby6
++300   pointer 0.30 0.76
++200   snap mm_lobby7
++1000  press START 150
++22000 press A 150
++3000  snap mm_play
++300   look 500 0
++1000  snap mm_play_right
++300   look -500 0
++1000  snap mm_play_left
++300   look 0 200
++1000  snap mm_play_down
++300   look 0 -200
++300   key RMB 2500
++1000  look 500 0
++1000  snap mm_play_aim
++1500  press START 150
++1500  snap mm_pause
++300   pointer 0.31 0.20
++200   snap mm_pause0
++300   pointer 0.30 0.26
++200   snap mm_pause1
++300   pointer 0.31 0.32
++200   snap mm_pause2
++300   pointer 0.30 0.38
++200   snap mm_pause3
++300   pointer 0.31 0.44
++200   snap mm_pause4
++300   pointer 0.30 0.50
++200   snap mm_pause5
++300   pointer 0.31 0.56
++200   snap mm_pause6
++300   pointer 0.30 0.62
++200   snap mm_pause7
++300   pointer 0.31 0.68
++200   snap mm_pause8
++300   pointer 0.30 0.74
++200   snap mm_pause9
++500   pointer 0.98 0.02
++300   key LMB 100
++1000  snap mm_beside
++500   press START 150
++1500  snap mm_back
++300   look 200 0
++800   quit

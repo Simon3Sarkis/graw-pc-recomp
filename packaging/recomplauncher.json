@@ -294,14 +294,15 @@
       "id": "frame_rate",
       "label": "Frame rate",
       "group": "Performance",
-      "help": "60 as on the console. Automatic: 60, or the nearest rate above it that your display shows evenly. The game keeps its normal speed.",
+      "help": "60 as on the console. Automatic: 60, or the nearest rate above it that your display shows evenly. Unlocked: as many as the PC can draw. The game keeps its normal speed.",
       "choices": [
         {
           "label": "60 FPS",
           "set": {
             "video_mode_refresh_rate": "60.0",
             "frame_rate_even": "false",
-            "frame_rate_match_display": "false"
+            "frame_rate_match_display": "false",
+            "frame_rate_unlocked": "false"
           }
         },
         {
@@ -309,14 +310,25 @@
           "set": {
             "video_mode_refresh_rate": "60.0",
             "frame_rate_even": "true",
-            "frame_rate_match_display": "false"
+            "frame_rate_match_display": "false",
+            "frame_rate_unlocked": "false"
+          }
+        },
+        {
+          "label": "Unlocked",
+          "set": {
+            "video_mode_refresh_rate": "60.0",
+            "frame_rate_even": "false",
+            "frame_rate_match_display": "false",
+            "frame_rate_unlocked": "true"
           }
         }
       ],
       "defaults": {
         "video_mode_refresh_rate": "60.0",
         "frame_rate_even": "false",
-        "frame_rate_match_display": "false"
+        "frame_rate_match_display": "false",
+        "frame_rate_unlocked": "false"
       }
     },
     {
@@ -466,7 +478,7 @@
       "id": "mnk_mouse",
       "label": "Mouse camera",
       "group": "Controls",
-      "help": "The mouse moves the camera (the right stick).",
+      "help": "The mouse moves the camera.",
       "choices": [
         {
           "label": "Off",
@@ -499,6 +511,22 @@
       },
       "defaults": {
         "mnk_sensitivity": "1.0"
+      }
+    },
+    {
+      "id": "graw_mouse_aim_ratio",
+      "label": "Sensitivity while aiming",
+      "group": "Controls",
+      "help": "Times the mouse sensitivity while aiming or zoomed in. 1: the same as when not aiming.",
+      "slider": {
+        "key": "graw_mouse_aim_ratio",
+        "min": 0.25,
+        "max": 1.5,
+        "step": 0.25,
+        "format": "%g"
+      },
+      "defaults": {
+        "graw_mouse_aim_ratio": "1.0"
       }
     },
     {

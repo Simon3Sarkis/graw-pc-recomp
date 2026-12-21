@@ -1,0 +1,74 @@
+# Campaign (NOTES 58): the direct mouse aim. Training in play; the aim matrix (forward at +0x18) is read before and
+# after each `look`: right 500, left 500, 1 count x 20, down / up 300, 500 while aiming (RMB held), then the stick.
+# At graw_mouse_degrees 0.022 and sensitivity 1, 500 counts = 11 degrees. tools/aim_check.py reads the log.
+0      log campaign start
+0      set graw_log_mouse_aim true
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   log pressing A on New game
++0     press A 150
++6000  log pressing A on Normal
++0     press A 150
+36000  snap ma_start
++100   log aim start
++0     set graw_peek 828F1804>1C>0>24>4>28>0,40
++300   look 500 0
++700   log aim right500
++0     set graw_peek 828F1804>1C>0>24>4>28>0,38
++300   look -500 0
++700   log aim left500
++0     set graw_peek 828F1804>1C>0>24>4>28>0,40
++300   look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++50    look 1 0
++700   log aim ones20
++0     set graw_peek 828F1804>1C>0>24>4>28>0,38
++300   look 0 300
++700   log aim down300
++0     set graw_peek 828F1804>1C>0>24>4>28>0,40
++300   look 0 -300
++700   log aim up300
++0     set graw_peek 828F1804>1C>0>24>4>28>0,38
++300   key RMB 6000
++1200  snap ma_aiming
++700   log aim aiming
++0     set graw_peek 828F1804>1C>0>24>4>28>0,40
++300   look 500 0
++700   log aim aiming_right500
++0     set graw_peek 828F1804>1C>0>24>4>28>0,38
++300   look -500 0
++700   log aim aiming_left500
++0     set graw_peek 828F1804>1C>0>24>4>28>0,40
++300   look 2000 0
++700   log aim aiming_right2000
++0     set graw_peek 828F1804>1C>0>24>4>28>0,38
++3000  log released
++700   log aim released
++0     set graw_peek 828F1804>1C>0>24>4>28>0,40
++300   stick R 1 0 500
++700   log aim stick
++0     set graw_peek 828F1804>1C>0>24>4>28>0,38
++300   look 300 0
++0     key LMB 100
++600   snap ma_shot
++700   log aim end
++0     set graw_peek 828F1804>1C>0>24>4>28>0,40
++600   quit

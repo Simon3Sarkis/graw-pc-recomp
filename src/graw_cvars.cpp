@@ -32,3 +32,22 @@ REXCVAR_DEFINE_BOOL(graw_mp_wide_hud, true, "GRAW",
 REXCVAR_DEFINE_BOOL(graw_campaign_wide_hud, true, "GRAW",
                     "Campaign on a wide picture (graw_wide_aspect_test): the HUD and menus at their own shape, "
                     "the HUD's corners at the picture's sides, as in multiplayer (off = stretched with the picture)");
+
+REXCVAR_DEFINE_BOOL(graw_mouse_aim, true, "GRAW",
+                    "The mouse turns the camera itself, by the same angle for every count (graw_mouse_degrees times "
+                    "mnk_sensitivity): no imitated stick, no smoothing, no pull. Off = the mouse moves the right "
+                    "stick, as before (NOTES 58)");
+REXCVAR_DEFINE_DOUBLE(graw_mouse_degrees, 0.022, "GRAW",
+                      "Direct mouse aim: degrees the camera turns for one mouse count at sensitivity 1")
+    .range(0.001, 1.0);
+REXCVAR_DEFINE_DOUBLE(graw_mouse_aim_ratio, 1.0, "GRAW",
+                      "Direct mouse aim: the sensitivity while aiming (left trigger, scopes), as a share of the "
+                      "normal one; 1 = the same angle per count at every zoom")
+    .range(0.05, 5.0);
+REXCVAR_DEFINE_BOOL(graw_mouse_aim_assist, false, "GRAW",
+                    "Direct mouse aim: keep the game's aim assist pulling the camera to a target (made for a stick)");
+REXCVAR_DEFINE_BOOL(graw_high_fps_slow_turns, true, "GRAW",
+                    "Campaign above 60 FPS: the stick's slow turns still turn the camera. The game drops turns under "
+                    "0.001 rad a frame, which at high frame rates is much of the stick (off = as the game does)");
+REXCVAR_DEFINE_BOOL(graw_log_mouse_aim, false, "GRAW/Debug",
+                    "Log every turn the direct mouse aim makes: angles, frame time, aiming or not");

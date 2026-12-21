@@ -50,7 +50,8 @@ reference for the feel, not a list of the same actions.
 ## This port's keyboard and mouse
 
 Each key presses the console button next to it, so every action, menu and prompt works as on the console.
-The mouse turns the camera (as the right stick). Several keys on one line all work.
+The mouse turns the camera itself, by the same angle for every count (with "Direct mouse aim" off it plays as the
+right stick). Several keys on one line all work.
 
 | Console | Keys | Why these |
 | --- | --- | --- |
@@ -73,5 +74,5 @@ The mouse turns the camera (as the right stick). Several keys on one line all wo
 
 Q and E (GRAW PC's peek left / right) are left free for peek: they do nothing until the port has a peek.
 
-Not there yet: the mouse straight into the game's camera (today it plays as the right stick), the mouse in
-the game's own menus, and key names in the game's prompts (they show the pad's buttons).
+In menus the pointer is free: left click confirms, right click goes back, the wheel moves up and down. In the front
+end's and multiplayer's menus the pointer also chooses the row it is on.

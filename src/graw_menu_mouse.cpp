@@ -6,6 +6,8 @@
 // (graw::MenuShown, per program):
 // - the cursor is free (the SDK's mouse look is off);
 // - LMB confirms (A), RMB goes back (B), the wheel moves up / down (the D-pad);
+// - in Red Storm's menus the pointer chooses the row it is on, and a click beside the rows does nothing
+//   (graw_rs_menu.h);
 // - LMB / RMB / the wheel don't also give their play buttons (they are taken from the bindings).
 // Esc stays START (the title's "press START", the pause menu's resume); Backspace is B, Enter / Space A.
 // The presses go in as pad buttons (rex::input::mnk::HoldButtons), so every menu sees them as its own.
@@ -40,6 +42,7 @@ constexpr uint16_t kDpadUp = 0x0001, kDpadDown = 0x0002, kA = 0x1000, kB = 0x200
 // A press lasts this long (more than two frames at 30 FPS), and rests as long before the next one, so the game
 // sees each.
 constexpr int64_t kPressMs = 80;
+std::atomic<PointerRow> g_on_row{PointerRow::kUnknown};
 const char* const kTaken[] = {"LMB", "RMB", "WheelUp", "WheelDown"};
 
 int64_t NowMs() {
@@ -77,7 +80,8 @@ void Loop() {
     static const uint16_t kPress[4] = {kA, kB, kDpadUp, kDpadDown};
     for (int i = 0; i < 4; ++i) {
       const bool down = mnk::KeyDown(kTaken[i]);
-      if (down && !was[i] && queue.size() < 4) queue.push_back(kPress[i]);
+      const bool nothing_there = i == 0 && g_on_row.load(std::memory_order_relaxed) == PointerRow::kBesideRows;
+      if (down && !was[i] && !nothing_there && queue.size() < 4) queue.push_back(kPress[i]);
       was[i] = down;
     }
     if (!current && now >= rest_until && !queue.empty()) {
@@ -91,6 +95,21 @@ void Loop() {
 }
 
 }  // namespace
+
+bool PointerInMenu(float* x, float* y) {
+  if (!REXCVAR_GET(graw_menu_mouse) || !REXCVAR_GET(mnk_mode) || !MenuShown()) return false;
+  float aspect = 0.0f;
+  if (!rex::input::mnk::PointerInWindow(x, y, &aspect) || aspect <= 0.0f) return false;
+  constexpr float kPicture = 16.0f / 9.0f;
+  if (aspect > kPicture) {
+    *x = (*x - 0.5f) * (aspect / kPicture) + 0.5f;
+  } else {
+    *y = (*y - 0.5f) * (kPicture / aspect) + 0.5f;
+  }
+  return true;
+}
+
+void SetPointerOnRow(PointerRow on) { g_on_row.store(on, std::memory_order_relaxed); }
 
 void StartMenuMouse() {
   static std::once_flag once;

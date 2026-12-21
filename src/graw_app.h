@@ -151,6 +151,7 @@ class GrawApp : public rex::ReXApp {
     config.settings_path = SettingsPath();
     config.defaults_path = rex::filesystem::GetExecutableFolder() / (std::string(GRAW_APP_NAME) + ".toml");
     config.in_game = true;
+    config.extra_cvars = graw::OwnSettings();
     config.reset_gpu_context = [this]() {
       auto* gs = runtime() ? runtime()->graphics_system() : nullptr;
       return gs && gs->RequestContextReset();
@@ -175,6 +176,11 @@ class GrawApp : public rex::ReXApp {
   // Launch data handed over by the other program (written by it just before it ended).
   void OnPreLaunchModule() override {
     graw::StartDebugTimers();  // test switches (graw_debug_tools.cpp)
+#if defined(GRAW_FRONT_END)
+    // Frame rate "Unlocked": the front end only shows menus and presents without waiting (2,600 times a second at
+    // the title, NOTES boot 11), so it stays at 240. The campaign and multiplayer have no cap then.
+    rex::cvar::SetFlagByName("guest_swap_limit_when_unlocked", "true");
+#endif
     // Multiplayer above 1x: half a guest pixel with the SDK's edge fill (graw_mp_host_half_pixel_offset).
     if (std::string_view(GRAW_APP_NAME) == "graw_mp" && !REXCVAR_QUERY(bool, graw_mp_host_half_pixel_offset)) {
       rex::cvar::SetFlagByName("draw_resolution_scaled_half_pixel_offset", "false");

@@ -117,7 +117,12 @@ const std::vector<CvarRow>& ControlsCvarRows() {
     r.push_back({"mnk_sensitivity", "Mouse sensitivity",
                  {{"0.25", "0.250000"}, {"0.5", "0.500000"}, {"0.75", "0.750000"}, {"1", "1.000000"},
                   {"1.25", "1.250000"}, {"1.5", "1.500000"}, {"2", "2.000000"}, {"3", "3.000000"}}});
+    r.push_back({"graw_mouse_aim_ratio", "Sensitivity while aiming",
+                 {{"25%", "0.250000"}, {"50%", "0.500000"}, {"75%", "0.750000"}, {"100%", "1.000000"},
+                  {"125%", "1.250000"}, {"150%", "1.500000"}}});
     r.push_back({"mnk_invert_y", "Invert mouse", off_on});
+    r.push_back({"graw_mouse_aim", "Direct mouse aim", off_on});
+    r.push_back({"graw_mouse_aim_assist", "Aim assist for the mouse", off_on});
     r.push_back({"hid_paddle_right1", "Paddle upper right", buttons});
     r.push_back({"hid_paddle_left1", "Paddle upper left", buttons});
     r.push_back({"hid_paddle_right2", "Paddle lower right", buttons});
@@ -143,7 +148,10 @@ const std::vector<CvarRow>& ControlsCvarRows() {
 std::string CvarHelp(std::string_view cvar) {
   if (cvar == "input_prompts") return "The button pictures in the game's prompts.";
   if (cvar == "mnk_mode") return "Play with the keyboard and mouse.";
-  if (cvar == "mnk_mouse") return "The mouse moves the camera (the right stick).";
+  if (cvar == "mnk_mouse") return "The mouse moves the camera.";
+  if (cvar == "graw_mouse_aim") return "On: every mouse move turns the camera by the same angle. Off: the mouse plays as the right stick.";
+  if (cvar == "graw_mouse_aim_ratio") return "The mouse sensitivity while aiming or zoomed in. 100%: the same as when not aiming.";
+  if (cvar == "graw_mouse_aim_assist") return "Campaign: the game's pull towards targets also works with the mouse.";
   if (cvar == "mnk_sensitivity") return "How far the camera turns for a mouse move.";
   if (cvar == "mnk_invert_y") return "Mouse up looks down.";
   if (cvar.starts_with("hid_paddle")) return "The button a controller paddle presses.";
@@ -232,6 +240,10 @@ void SetSettingsModel(rex::ui::SettingsModel* model, std::function<void(std::fun
 void SetSettingsDefaults(const std::filesystem::path& path) {
   std::lock_guard lock(g_held_mutex);
   g_defaults_path = path;
+}
+
+std::vector<std::string> OwnSettings() {
+  return {"mnk_mode", "mnk_mouse", "graw_mouse_aim", "graw_mouse_aim_ratio", "graw_mouse_aim_assist"};
 }
 
 const std::vector<std::string>& SettingCategories() {

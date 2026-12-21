@@ -1492,3 +1492,96 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     - SDK (same code as Top Spin 3 / Knights Contract): `gpu_batch_type0_writes` and `gpu_fast_state_register_writes` default on; `gpu_skip_unchanged_fetch_constant_writes` now always invalidates vertex buffer residency for the written fetch-constant range (in-place dynamic vertex updates); `texture/cache.cpp` reads the team-profile debug cvar with `REXCVAR_GET` instead of a registry lookup on every candidate binding.
     - Main: removed the old SDK ImGui `LauncherDialog` / settings overlay hooks from `graw_app.h`, `graw_launcher.cpp`, `graw_pc_menu.*`, `graw_settings.*`, `graw_campaign_hooks.cpp`.
     - Smoke check `graw_dec22_smoke` (`tests/input/to_menu.txt`, 65 s, PC RTX 4090, binaries + DLL built 04:40): boots to the title, START/A through prompts, 0 errors. Binaries in `out/build/win-amd64-relwithdebinfo` and SDK `out/win-amd64` match; cold shader proof and 4K cost measurement vs the performance bar still to redo on this exact build.
+
+58. **2026-12-21 - Direct mouse aim, both programs (written and read from the code; not run yet).** The mouse no longer
+    imitates a stick: the camera's own turn gets an exact angle per mouse count (`graw_mouse_degrees`, 0.022 at
+    sensitivity 1), with no dead zone, response curve, smoothing or pull.
+    - **The YETI script format is decoded** (this is where the campaign's camera lives, and why the scans of NOTES 51
+      never found it). `tools/yeti/`: `natives.py` (native index -> function, from the registration code), `dec.py <key>`
+      (one script), `mod.py` (every module into `work/yeti/mods/`). An instruction is a u32 {u16 arg, u8 op (low 6
+      bits), u8 flags}, little endian in Yeti.big, big endian in memory; a resource starts with the keys that fill the
+      zero placeholders of its code. Resource types: 0x0905 states, 0x1865 functions, 0x3485 modules, 0x5925 variables.
+      VM: + 0x24 the state's code, + 0x28 the function's, + 0x2C locals, + 0x30 object, + 0x38 module slot.
+    - **Campaign chain:** pad script C40079B9 (dead zone 0.3, 8-way angle snapping) -> camera script C4006F35, state 05
+      -> its function 0D (key C40071DD, angle, length): function 12 = response curve, assist slowdown and smoothing,
+      giving rad/s in locals 48 (yaw) and 52 (pitch); function 14 = while aiming the crosshair moves first and the
+      camera follows by a spring (function 11); then rate * frame time + the assist's pull (m494 / m498), the limits,
+      and native 0x88, which drops turns under 0.001 rad.
+    - **Campaign hook** (`src/graw_campaign_aim.cpp`, from the native call sub_820D80F0): in function 0D the mouse's
+      angle / frame time is added to locals 48 / 52, the pull is zeroed, the aiming branch is skipped for that call, so
+      the camera turns exactly by the angle and the game's own limits still hold. A deflected stick gets the stock
+      aiming back. Function 0D is recognised by its code words, so another build of the disc just keeps the stick.
+    - **Multiplayer** (native code): sub_824C4DF0 updates the local player; sub_8244BDF8(player, yaw rate) and
+      sub_82447AD0(player, pitch rate) turn it by rate * dt (dt = *(0x82950D38) + 0xB8). The hook adds angle / dt and
+      lifts the acceleration limit (player + 0x510 / + 0x514) for the call. The assist only slows the stick's rate,
+      so the mouse is free of it. Two local players: the mouse stays with the pad emulation.
+    - **Improvements over a plain mouse aim:** the same angle per count at every zoom, with "Sensitivity while aiming"
+      (`graw_mouse_aim_ratio`) for those who want it slower; `mnk_click_aim` (SDK): the frame a click is played in gets
+      only the movement up to the click, so the shot goes where the pointer was when it was clicked.
+    - The mouse is taken at the moment the camera turns, once per drawn frame, so what remains is that frame's own CPU
+      time. A second turn just before drawing is not written.
+    - Switches: `graw_mouse_aim` (off = the stick, as before), `graw_mouse_aim_assist` (campaign, off),
+      `graw_mouse_aim_ratio`, `graw_log_mouse_aim`. Rows on PC SETTINGS > Controls. Found on the way: the rows
+      "Keyboard and mouse" and "Mouse camera" were never saved to the settings file; they are now.
+    - **Tests to run:** (a) `run.ps1 -Exe graw_campaign -Script tests/input/camp_mouse_aim.txt -GameArgs --headless=true`,
+      then `tools/aim_check.py <log>`: each step within 0.05 degrees of the wanted angle, also while aiming, and the
+      stick still turns; again with `--frame_rate_unlocked=true`: the same angles. (b) `tests/input/mp_mouse.txt`, the
+      logged yaw / pitch against the turns, up / down the right way round. (c) By hand: does the shot of a flick go
+      where the crosshair was at the click (is it fired before or after the camera's turn in a frame)?
+
+59. **2026-12-21 - Red Storm's menus read: the pointer on the rows, and multiplayer's in-match menu (not run yet).**
+    - The in-match menu is the page "P_Pause_Menu", a singleton at *0x8281A330: + 0x52 shown (set by
+      sub_821863B8(menu, show, pad), from the START handler sub_82122078), + 0x2C its page, + 0x34 the main list, + 0x30
+      the options list, + 0x4E options shown. This is the signal NOTES 51 was missing.
+    - Pages sit on a stack ("push page" sub_822C9A18, front end sub_822C9798). A list widget keeps its rows'
+      rectangle, first row shown and chosen row; "choose row" sub_822CFA18 (front end sub_822CE4C0) is what the D-pad
+      calls. Layout in `src/graw_rs_menu.h`.
+    - So in the front end and in multiplayer the pointer now chooses the row it is on (only when it moved), a click
+      beside the rows does nothing, and `MenuShown` answers for multiplayer: the in-match menu, or a page with a focus
+      while no local player is being updated.
+    - **Test to run:** `tests/input/mp_mouse.txt`: `[graw] menu list` lines (is the rectangle in 1280x720 screen
+      units?), the snaps' chosen row against the pointer, look moves in play with no menu detected.
+
+60. **2026-12-21 - "Unlocked" frame rate (not run yet), and the deadlock of NOTES 36 checked in the code.**
+    - `frame_rate_unlocked` (SDK): no swap cap; the guest vblank at 240 Hz, its highest. Row "Unlocked" at the end of
+      Frame rate, in PC SETTINGS and the launcher manifest. The front end stays at 240: it presents without waiting and
+      would draw its menus thousands of times a second (`guest_swap_limit_when_unlocked`).
+    - Real frames only: this SDK branch has no frame interpolation, so there was no smoothed row to remove.
+    - **Per-frame constants in the campaign's scripts** (searched in all 8,605): they step by FrameTime nearly
+      everywhere. The one that matters: the camera drops turns under 0.001 rad **a frame**, so at 240 FPS a stick below
+      0.24 rad/s (of ~0.6 at full stick) wouldn't turn at all. `graw_high_fps_slow_turns` (on) lowers the limit with the
+      frame time; 60 FPS and below are as they were. Left alone: a screen fade of 1/16 a frame (FC00046D) and the end of
+      the breathing sway (0.4 a frame, C4006F35 function 1D), both just quicker. Native code not searched yet.
+    - **The deadlock** (allocation holds the heap lock and waits for the global one, a release the other way round):
+      in today's `xmemory.cpp` Alloc, AllocFixed and AllocRange of PhysicalHeap all let go of the heap lock before
+      `InvalidateCommittedRange` takes the global one; Release, Decommit and Protect take global, then heap. No path is
+      left that waits for the global lock while holding a heap lock (only the debug `scribble_heap` could, by a fault).
+    - **Tests to run:** Training walk with `--frame_rate_unlocked=true` against 60: the same place at the same times
+      (`tools/res_compare.py`), clean HUD (`tools/hud_garbage.py`), the frame rate reached; a slow stick (0.35) turning as
+      fast at 240 as at 60; then 30 short starts for the
+      deadlock (1 in 15 before) with `graw_dump_stacks_at_s`. Only after that can it become the PC default.
+
+61. **2026-12-21 - The stock pause menus, mapped for the shared custom one (`_shared/PAUSE-MENU.md`; read, not run).**
+    - **Campaign**, script 8F0089ED ("InGameMenu"), state 02 = play, state 03 = the main page. The rows post their key,
+      function 24 reads it, state 03 acts; pop-up answers are handled in state 0C by kind (mB0), answer 0 = yes:
+
+      | Row (key) | What it does |
+      |---|---|
+      | Statistics (E384BEBF) | page 2, state 04 |
+      | Tips (5BB40145) | page 3, state 05 (plays the tips videos) |
+      | Skip the training / Load last save (DAA5963E) | pop-up kind 10 in Training: 32032EF6.fn13 + fn1D (next mission); kind 3 elsewhere: fn16 (reload the save) |
+      | Restart mission (2F431AA0) | pop-up kind 2: 32032EF6.fn15 (m278 = 1, then native 0x2D with 0x15) |
+      | Options (188FC220) | page 5, state 08: ACEECBDE page 4 (controller layout and invert), 7991FB5F switches a sound channel on / off, 3209050E page 7 (a list, the profile's value 2), 70800964 page 6 (a slider, value 1), E4195721 asks for the save device |
+      | Quit game (8BCDF569) | pop-up kind 1: fade 0.7 s, wait 600 ms, fn3E, 32032EF6.fn2D(1), fn24 (back to the Campaign menu) |
+
+      Rows go grey by 32032EF6.fn27 / fn33 (no reload or restart at some points) and by the sign-in state.
+    - **Enter / leave:** 32032EF6.fn2D(pause, menu) counts pauses (m242); the first one takes the pad from the player
+      (C40079B9.fn23(4), fn37), starts the pause (native 0x448, 0x44A) and fades the sound (0x2F0). The menu calls it
+      through its function 0D(1 / 0); leaving from any page = functions 2B, 0D(0), state 02.
+    - **To hide:** the MAGMA package MenuInGame (8F00B5BC, FC06AC0B, FC06ACA5): the page 9318C61F, its frame CBF87133
+      and the pop-up 322D31F9; natives 0x5AF / 0x5C4 show them, 0x5C5 hides one.
+    - **Multiplayer**, "P_Pause_Menu" (59): accept = sub_82185528 by the chosen row's id (list + 0x74, row + 0x1C):
+      0 sub_82184488, 1 sub_82183F38, 2 sub_82183E88 (each opens or asks), 3 sub_821852A0(menu, 0) = options, 4 = the
+      lock / unlock request (sound event 0x171); back = sub_82185FE0; sub_821840B8 fills the rows, which depend on host /
+      client and the match. The game goes on behind it. Leaving = sub_821863B8(menu, 0, pad). To hide: the page's draw
+      (menu + 0x2C); which of rows 0-2 is which needs one run with the row texts logged.
