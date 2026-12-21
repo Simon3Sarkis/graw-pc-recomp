@@ -18,6 +18,7 @@
 
 #include "mp/generated/default/grawmp_init.h"
 #include "graw_menu_mouse.h"
+#include "graw_fence_wait.h"
 #include "graw_rs_menu.h"
 #include "graw_shader_prep.h"
 
@@ -178,6 +179,9 @@ REX_HOOK_RAW(sub_82447AD0) {
 
 // The pointer on the rows of the menus (graw_rs_menu.h).
 GRAW_RS_MENU_HOOKS(sub_822CFA18, sub_822C9A18, sub_82402E80)
+
+// Direct3D's GPU waits (graw_fence_wait.h).
+GRAW_FENCE_HOOKS(sub_82209540, sub_821FFC38, sub_821FFCE8)
 
 // Is a menu up (graw_menu_mouse.cpp, NOTES 59): the in-match menu's own flag, else a page with a focus on the stack
 // while no local player is being updated (the pages before and after a match).

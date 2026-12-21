@@ -1,0 +1,21 @@
+#!/bin/bash
+# On the Deck, from the package's folder: run one GRAW program with an input script, log busy threads, clocks and
+# watts next to it (monitor.sh). Usage: tools/deck/run_native.sh <graw|graw_campaign|graw_mp> <name> <script> [--flags]
+# Fresh user data per run (userdata-<name>); results: runs/<name>.log, runs/<name>.mon.txt, snaps/<name>/.
+# Doesn't start while another game runs. LIMIT=<s> ends a run that hangs (default 420: the first start prepares shaders).
+set -u
+cd "$(dirname "$0")/../.." || exit 1
+EXE="$1"; NAME="$2"; SCRIPT="$3"; shift 3
+if pgrep -af "SuperOdyssey|fifastreet|forza3|topspin|knights|graw" | grep -v "bash\|pgrep\|ssh"; then echo "another game runs"; exit 76; fi
+UD="$PWD/userdata-$NAME"; [ -e "$UD" ] && { echo "$UD exists; pick another name"; exit 1; }
+mkdir -p "$UD" runs "snaps/$NAME"
+export DISPLAY="${DISPLAY:-:0}" LD_LIBRARY_PATH="$PWD"
+rm -f "runs/$NAME.mon.txt"
+bash tools/deck/monitor.sh "runs/$NAME.mon.txt" 4 &
+START=$(date +%s)
+timeout "${LIMIT:-420}" "./$EXE" --input_script="$PWD/$SCRIPT" --input_script_clock_from_first_poll=true --user_data_root="$UD" \
+  --cache_root="$PWD/cache" --input_script_snap_dir="$PWD/snaps/$NAME" --headless=true "$@" > "runs/$NAME.stdout.txt" 2>&1
+echo "exit $? after $(( $(date +%s) - START )) s"
+LOG=$(find logs "$UD" -maxdepth 2 -name "*.log" -newermt "@$START" 2>/dev/null | head -1)
+[ -n "$LOG" ] && cp "$LOG" "runs/$NAME.log"
+grep -E "critical|FATAL|\[error\]" "runs/$NAME.log" 2>/dev/null | head -5

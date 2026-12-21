@@ -33,6 +33,11 @@ REXCVAR_DEFINE_BOOL(graw_campaign_wide_hud, true, "GRAW",
                     "Campaign on a wide picture (graw_wide_aspect_test): the HUD and menus at their own shape, "
                     "the HUD's corners at the picture's sides, as in multiplayer (off = stretched with the picture)");
 
+REXCVAR_DEFINE_INT32(graw_fence_pause_us, 0, "GRAW",
+                     "Sleep this many microseconds each time Direct3D's wait for the GPU asks whether to go on waiting, "
+                     "instead of spinning (0 = spins, as the console). 100 saved Forza 3 2.4 W on the Steam Deck");
+REXCVAR_DEFINE_BOOL(graw_log_fence_waits, false, "GRAW/Debug",
+                    "Every 2 s, log how long the game waited for the GPU (fence, room in the command ring)");
 REXCVAR_DEFINE_DOUBLE(graw_campaign_fov, 70.0, "GRAW",
                       "Campaign: how wide the player's own view is, in degrees across a 16:9 picture (70 = the console's, "
                       "up to 110). Aiming keeps part of it, a scope's zoom and the cutscenes stay as they are");

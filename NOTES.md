@@ -1600,3 +1600,18 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       within 250 ms and the control mode isn't the scripted 0x14), only 16:9 views at least 1024 wide (not the Cross-Com
       picture), not in menus. **Test:** `tests/input/camp_fov.txt` at 70 and 90: wider from the hip, the same scope,
       the soldier and HUD whole, nothing missing at the sides; the "field of view" log lines give the game's angles.
+
+63. **2026-12-21 - Cost per frame and the Deck: what is written (no result yet).**
+    - **GPU waits** (src/graw_fence_wait.h): the XDK's Direct3D spins for a fence (campaign sub_824D6A60, front end
+      82216298, multiplayer 821FFC38) and for room in the command ring (824D6B10 / 82216348 / 821FFCE8). Each turn asks
+      one function "keep waiting?" (824E0A00 / 8221FBA0 / 82209540; two more callers per program, one of them
+      sub_824D7830, the wait for a resource the GPU still uses). `graw_fence_pause_us` sleeps after each "yes" (0 = off;
+      Forza 3 saved 2.4 W with 100). `graw_log_fence_waits` logs the time waited.
+    - SDK: `rt_skip_overwritten_transfers` picked from Top Spin 3 (off). Off here and on in Top Spin 3 / Knights
+      Contract: `vulkan_deferred_resolve_clears`, `vulkan_scaled_resolve_write_barrier_overlap_only`,
+      `vulkan_storage_image_texture_loads`; on here and off there: `vulkan_submit_on_primary_buffer_end`. To compare.
+    - **cost720** (first uncapped start; the driver built 9,288 pipeline libraries for 84 s first): only 6 s of play
+      were left, at 112-118 FPS with the SDK's command thread never out of commands; the menus sit at 240 (the guest
+      vblank). Its thread profile was taken in the menus: not a result for play.
+    - Tests: `tests/input/train_cost.txt` with `tools/sample_threads.py` (PC), `tests/input/deck_walk.txt` with
+      `tools/deck/remote_run.sh` and `walk_stats.py` (Deck). `tools/wsl_build.sh` builds the Linux version.

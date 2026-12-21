@@ -1,0 +1,15 @@
+# Steam Deck, campaign: Training, standing for 30 s, then the walk to the first objective. Power and frame times for
+# tools/deck/walk_stats.py; the snaps show that the mission was really on screen.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+38000  snap dw_stand
++1000  log phase: stand
+70000  log phase: walk
++0     stick L 0 1 14000
+84000  log phase: end
++500   snap dw_end
++500   quit

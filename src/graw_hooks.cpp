@@ -18,6 +18,7 @@
 
 #include "generated/default/graw_init.h"
 #include "graw_menu_mouse.h"
+#include "graw_fence_wait.h"
 #include "graw_rs_menu.h"
 #include "graw_shader_prep.h"
 
@@ -247,3 +248,6 @@ bool graw::MenuShown() { return true; }
 
 // The pointer on the rows (graw_rs_menu.h): the same functions as the multiplayer program's.
 GRAW_RS_MENU_HOOKS(sub_822CE4C0, sub_822C9798, sub_82402C68)
+
+// Direct3D's GPU waits (graw_fence_wait.h).
+GRAW_FENCE_HOOKS(sub_8221FBA0, sub_82216298, sub_82216348)

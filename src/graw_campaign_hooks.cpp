@@ -28,6 +28,7 @@
 
 #include "campaign/generated/default/grawsp_init.h"
 #include "graw_campaign_aim.h"
+#include "graw_fence_wait.h"
 #include "graw_pc_menu.h"
 #include "graw_settings.h"
 #include "graw_menu_mouse.h"
@@ -1493,3 +1494,6 @@ REX_HOOK_RAW(sub_82181730) {
   }
   __imp__sub_82181730(ctx, base);
 }
+
+// Direct3D's GPU waits (graw_fence_wait.h).
+GRAW_FENCE_HOOKS(sub_824E0A00, sub_824D6A60, sub_824D6B10)
