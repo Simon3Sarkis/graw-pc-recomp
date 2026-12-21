@@ -10,9 +10,4 @@ namespace graw {
 void SetExitHandler(std::function<void()> handler);
 void RequestExit();
 
-// How the app opens PC SETTINGS over the paused game (the pause menu's PC settings row): set by the app,
-// called on the game thread.
-void SetPcSettingsHandler(std::function<void()> handler);
-void RequestPcSettings();
-
 }  // namespace graw

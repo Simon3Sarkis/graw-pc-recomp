@@ -226,8 +226,6 @@ class GrawApp : public rex::ReXApp {
         if (auto* w = window()) w->RequestClose();
       });
     });
-    // Pause menu > PC settings (graw_campaign_hooks.cpp): the PC SETTINGS pages over the paused game.
-    graw::SetPcSettingsHandler([this]() { app_context().CallInUIThreadDeferred([this]() { OpenPcSettings(); }); });
 #if defined(GRAW_FRONT_END)
     // The game's icon from the player's default.xex (title image), once.
     if (graw::SaveGameIcon(runtime()->virtual_membase(), user_data_root())) {
@@ -270,64 +268,6 @@ class GrawApp : public rex::ReXApp {
     }
   }
 
-  // Test only (graw_settings_overlay): the SDK's settings overlay over the paused game. Players get PC SETTINGS
-  // on the game's own pages (graw_settings.h).
-  void OnPcSettingsClosed() {
-    app_context().CallInUIThreadDeferred([this]() {
-      settings_.reset();
-      SetGuestInputBlocked(false);
-    });
-  }
-  void OpenPcSettings() {
-    if (settings_ || !imgui_drawer()) return;
-    rex::ui::LauncherDialog::Options options;
-    options.title = "PC SETTINGS";
-    options.subtitle = "Ghost Recon Advanced Warfighter";
-    options.settings_path = SettingsPath();
-    options.defaults_path = rex::filesystem::GetExecutableFolder() / (std::string(GRAW_APP_NAME) + ".toml");
-    options.in_game = true;
-    options.in_game_note = "B: back to the game";
-    options.game_menus_note.clear();
-    // A new render scale applies at once (the GPU's host state rebuilt) instead of at the next start.
-    options.reset_gpu_context = [this]() {
-      auto* gs = runtime() ? runtime()->graphics_system() : nullptr;
-      return gs && gs->RequestContextReset();
-    };
-    // Controls tab: the game's actions (Controller configuration A, docs/CONTROLS.md), in the order a player
-    // reads them.
-    options.key_bindings = {{"Move forward", "keybind_lstick_up"},
-                            {"Move back", "keybind_lstick_down"},
-                            {"Move left", "keybind_lstick_left"},
-                            {"Move right", "keybind_lstick_right"},
-                            {"Stance", "keybind_lstick_press"},
-                            {"Fire", "keybind_right_trigger"},
-                            {"Aim", "keybind_left_trigger"},
-                            {"Reload / fire mode", "keybind_a"},
-                            {"Select weapon", "keybind_b"},
-                            {"Action", "keybind_y"},
-                            {"Vision", "keybind_x"},
-                            {"Scope", "keybind_rstick_press"},
-                            {"Engagement mode", "keybind_left_shoulder"},
-                            {"Switch camera side", "keybind_right_shoulder"},
-                            {"Give orders (up)", "keybind_dpad_up"},
-                            {"Give orders (down)", "keybind_dpad_down"},
-                            {"Cycle speaker (left)", "keybind_dpad_left"},
-                            {"Cycle speaker (right)", "keybind_dpad_right"},
-                            {"Tactical map", "keybind_back"},
-                            {"Pause menu", "keybind_start"}};
-    settings_ = std::make_unique<rex::ui::LauncherDialog>(
-        imgui_drawer(), window(), std::move(options), graw::CheckGame,
-        [this](const std::filesystem::path&) { OnPcSettingsClosed(); },
-        [this]() {
-          app_context().CallInUIThreadDeferred([this]() {
-            settings_.reset();
-            if (auto* w = window()) w->RequestClose();
-          });
-        });
-    SetGuestInputBlocked(true);
-    REXLOG_INFO("[graw] PC SETTINGS opened over the game");
-  }
-
   void OnShutdown() override {
     graw::SetSettingsModel(nullptr, {});
     if (next_exe_.empty() || !REXCVAR_GET(graw_relaunch)) return;
@@ -335,7 +275,6 @@ class GrawApp : public rex::ReXApp {
   }
 
  private:
-  std::unique_ptr<rex::ui::LauncherDialog> settings_;  // test only: the SDK's overlay
   std::unique_ptr<rex::ui::SettingsModel> settings_model_;  // behind the game's own PC SETTINGS pages
   void StartNext() {
 #if defined(_WIN32)

@@ -539,10 +539,6 @@ REX_HOOK_RAW(FN_ACCEPT) {
     ShowPopup(ctx, base, kDialogExitGame, g.exit_title, g.exit_message, 2);
   } else {
     REXLOG_INFO("[graw] main menu: PC Settings");
-    if (graw::SettingsOverlayForTests()) {
-      graw::RequestPcSettings();  // test only: the SDK's overlay (graw_app.h)
-      return;
-    }
     EnterPcMenu(ctx, base, self, false);
   }
 }
@@ -788,10 +784,6 @@ REX_HOOK_RAW(sub_82185528) {
     ShowPopup(ctx, base, kDialogExitGame, g.exit_title, g.exit_message, 2);
   } else if (tag == kTagPcSettings) {
     REXLOG_INFO("[graw] pause menu: PC Settings");
-    if (graw::SettingsOverlayForTests()) {
-      graw::RequestPcSettings();  // test only: the SDK's overlay (graw_app.h)
-      return;
-    }
     EnterPcMenu(ctx, base, self, true);
   }
 }

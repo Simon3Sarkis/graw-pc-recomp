@@ -281,20 +281,6 @@ void RequestExit() {
   if (g_exit_handler) g_exit_handler();
 }
 
-namespace {
-std::function<void()> g_pc_settings_handler;
-}  // namespace
-
-void SetPcSettingsHandler(std::function<void()> handler) {
-  std::lock_guard<std::mutex> lock(g_exit_mutex);
-  g_pc_settings_handler = std::move(handler);
-}
-
-void RequestPcSettings() {
-  std::lock_guard<std::mutex> lock(g_exit_mutex);
-  REXLOG_INFO("[graw] PC Settings: opening");
-  if (g_pc_settings_handler) g_pc_settings_handler();
-}
 // ---- RecompLauncher ----
 
 namespace {

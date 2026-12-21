@@ -489,10 +489,6 @@ bool OnMenuEvent(uint8_t* base, uint32_t e) {
   if (key == kRowPcSettings) {
     REXLOG_INFO("[graw] pause menu: PC settings picked");
     g_exit_armed = false;
-    if (graw::SettingsOverlayForTests()) {
-      graw::RequestPcSettings();
-      return true;
-    }
     // The game's own Options page, as PC SETTINGS (graw_campaign_settings below): posted as a pick of
     // Options, so the script opens it; its rows get our texts once the event is posted.
     REX_STORE_U32(e + 12, kRowOptions);

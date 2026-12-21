@@ -69,8 +69,4 @@ bool KeyCaptureWaiting();
 void CancelKeyCaptureNow();
 uint32_t SettingsGeneration();
 
-// Test switch graw_settings_overlay (off): PC settings opens the SDK's settings overlay instead of the game's
-// own pages. Never for players.
-bool SettingsOverlayForTests();
-
 }  // namespace graw

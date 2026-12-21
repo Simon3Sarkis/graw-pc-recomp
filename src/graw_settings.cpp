@@ -20,9 +20,6 @@
 #include <rex/ui/overlay/launcher_overlay.h>
 #include <toml++/toml.hpp>
 
-REXCVAR_DEFINE_BOOL(graw_settings_overlay, false, "GRAW/Debug",
-                    "Test only: PC settings opens the SDK's settings overlay instead of the game's own pages");
-
 namespace graw {
 
 namespace {
@@ -522,8 +519,6 @@ std::string PendingRestartText() {
   return list + (one ? " takes" : " take") + " effect at the next start: the game reads " + (one ? "it" : "them") +
          " only when it starts.";
 }
-
-bool SettingsOverlayForTests() { return REXCVAR_GET(graw_settings_overlay); }
 
 std::string SettingText(const SettingRow& row) {
   if (row.value.empty()) return row.label;

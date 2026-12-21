@@ -1487,3 +1487,8 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       program is started on its own, so the three UPs landed there instead of New game).
     - Still to check: campaign mission play on the Deck (Training load and in-mission frame times), the campaign
       hand-over in play, and the RecompLauncher manifest on Linux.
+
+57. **2026-12-21 - GPU command optimizations committed, old settings overlay removed (SDK `graw` 885085ad, pushed):**
+    - SDK (same code as Top Spin 3 / Knights Contract): `gpu_batch_type0_writes` and `gpu_fast_state_register_writes` default on; `gpu_skip_unchanged_fetch_constant_writes` now always invalidates vertex buffer residency for the written fetch-constant range (in-place dynamic vertex updates); `texture/cache.cpp` reads the team-profile debug cvar with `REXCVAR_GET` instead of a registry lookup on every candidate binding.
+    - Main: removed the old SDK ImGui `LauncherDialog` / settings overlay hooks from `graw_app.h`, `graw_launcher.cpp`, `graw_pc_menu.*`, `graw_settings.*`, `graw_campaign_hooks.cpp`.
+    - Smoke check `graw_dec22_smoke` (`tests/input/to_menu.txt`, 65 s, PC RTX 4090, binaries + DLL built 04:40): boots to the title, START/A through prompts, 0 errors. Binaries in `out/build/win-amd64-relwithdebinfo` and SDK `out/win-amd64` match; cold shader proof and 4K cost measurement vs the performance bar still to redo on this exact build.
