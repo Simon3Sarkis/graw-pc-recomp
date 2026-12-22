@@ -1,5 +1,33 @@
 # GRAW (Xbox 360) PC port: plan
 
+## Resume here (paused 2026-12-22 05:50 on the owner's word; go on only when the coordinator says so)
+
+Nothing of GRAW's runs or waits, on the PC or the Deck. Pushed: main (this commit), SDK `graw` 7563ebd1.
+
+**Unbuilt code, in the working folder; the same is saved in the local branches `wip-pause` (this repo and the SDK; "not built",
+never pushed).** Main's SDK pointer stays at 7563ebd1 until the newer SDK is built, has run and is pushed.
+- SDK: the shared pause menu (9 commits on local `graw`, head 2778ce3d) and, uncommitted, passing over the command buffers of bands 2
+  and 3 (`vulkan_merge_bands_pass_over`, a switch of its own) and merging above 1x.
+- Campaign: the shared pause menu (`graw_pause_menu`, off; NOTES 68), a mission's material shaders built while it loads
+  (`graw_prepare_material_shaders`; NOTES 69), the mouse on the rows of its menus (`graw_campaign_mouse_rows`; NOTES 70).
+- Multiplayer / front end: the main menu's help text follows the pointer (`src/graw_rs_menu.h`).
+
+**In this order:**
+1. Build: Windows (`work/runs/build.sh skip1`), then Linux (`tools/wsl_build.sh`). Fix what doesn't compile.
+2. PC, `-Share`: `camp_pause_menu.txt` (`--graw_pause_menu=true --present_capture_interval_ms=600000`), `camp_rows.txt`,
+   `mp_mouse.txt` (the rows of the in-match menu, the help text), then rows in the front end.
+3. Deck: `deck_skip.txt` with `--vulkan_merge_bands=true` (sk_a, new package first): is any passed-over buffer reported as wrong?
+4. Deck: the cold sweep, `sweep_camp.txt` with COLD=1 and merging on: cold_a, and cold_b with `--vulkan_offline_draw_needed_only=true`.
+   Are the 1 to 3 s freezes gone (NOTES 67, 69)?
+5. Deck: power, `deck_walk.txt`: w_off1, w_on2, w_off2 (w_on1 is done), the last one without the switch.
+6. PC, exact picture comparison of merged bands while paused: explain the kerb edge (NOTES 67). Then bands_a (`camp_bands.txt`, -Timing).
+7. PC: starts_c to starts_f (the hang check: 10 of 30 unlocked starts are fine so far), then loads_a (`camp_loads.txt`).
+8. Commit and push what has run, the SDK first.
+
+**Decided by these:** merged bands on by default only after 3, 5, 6 and a fuller campaign sweep (the last one stood in cover from 84 s on);
+Forza 3 and GRAW 2 wait for 6. "Unlocked" as the PC default only after 30 good starts. The pause menu on by default once 2 is right.
+**Known problem until 4 is right:** "no shader builds in play" holds only for what the recorded tours drew.
+
 ## Update (2026-12-20 16:45, DeepSeek later session): cold-start zero shader builds in play (NOTES 54)
 
 - **Cold proof, empty store + empty driver cache: 0 libraries made while playing in all four tours** - front end

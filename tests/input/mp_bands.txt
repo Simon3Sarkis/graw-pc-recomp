@@ -1,0 +1,38 @@
+# Multiplayer (NOTES 67): a co-op match with vulkan_merge_bands off / on in turn, standing, then turning and walking with
+# it on. Run graw_mp with --debug_log_bands=100000 (does multiplayer draw its scene in bands at all?).
+0      log multiplayer start
+10000  press UP 120
++400   press UP 120
++400   press UP 120
++400   press DOWN 120
++500   press DOWN 120
++800   snap b_local
++0     press A 150
++4000  press A 150
++2500  press A 150
++3000  snap b_lobby
++0     press START 150
++24000 press A 150
++7000  log phase off1
++4000  snap b_off1
++0     set vulkan_merge_bands true
++500   log phase on1
++4000  snap b_on1
++0     set vulkan_merge_bands false
++500   log phase off2
++4000  snap b_off2
++0     set vulkan_merge_bands true
++500   log phase on2
++4000  snap b_on2
++0     log phase move
++0     stick L 0 1 6000
++1500  snap b_m1
++1500  stick R 1 0 1500
++1500  snap b_m2
++1500  snap b_m3
++0     stick L 0 1 6000
++0     stick R -0.6 0 3000
++1500  snap b_m4
++1500  snap b_m5
++1500  snap b_m6
++1500  quit

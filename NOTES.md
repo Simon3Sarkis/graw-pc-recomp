@@ -1800,3 +1800,9 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     - **Found by the sweep, nothing to do with bands:** five shaders outside the recipe were built at their first draw in play, 18
       pipeline libraries each: single frames of 1.0, 1.0, 1.5 and 3.0 s on the Deck. So "no shader builds in play" holds only for what the
       recorded tours drew.
+    - **Deck, walking and standing with it on** (w_on1, one run; the runs with it off to compare were stopped by the pause): standing
+      60.0 FPS, 0.2 % of frames over 18 ms, worst 27 ms, command thread 10.2 ms, 10.90 W; walking 59.9 FPS, 0.2 %, worst 35 ms, 10.1 ms, 9.69 W
+      (2 power samples only). No comparison yet.
+    - **Multiplayer** (`tests/input/mp_bands.txt`, dbm, Deck): a match on Old Town, off / on / off / on while standing and then on while
+      moving. With the switch and `debug_log_bands` on, **not one `[bands]` line**, so no banded 4x MSAA scene was seen there and nothing was
+      merged: no gain and no change to expect on this map. The 12 pictures look right, about 60 FPS while moving. One map only.
