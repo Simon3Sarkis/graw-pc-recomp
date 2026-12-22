@@ -36,8 +36,8 @@ Paris, 2006) into native Windows programs, built with a fork of the
   then the new key; Escape keeps the old one).
 - A first start installs the game from your disc, prepares shaders and makes shortcuts.
 - Keyboard and mouse work, with keys after GRAW PC's ([docs/CONTROLS.md](docs/CONTROLS.md)), and the game
-  switches between them and a controller by itself. Next: the mouse straight into the camera, and the mouse
-  in the game's menus.
+  switches between them and a controller by itself. The mouse turns the camera directly, and points at the rows of
+  the multiplayer menus.
 
 Details are in [PLAN.md](PLAN.md), [NOTES.md](NOTES.md) and [docs/PARITY.md](docs/PARITY.md).
 

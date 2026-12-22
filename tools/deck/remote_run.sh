@@ -3,7 +3,7 @@
 # the Forza 3 port's script). Holds _shared/locks/deck.lock for this one run.
 # Usage: tools/deck/remote_run.sh <graw|graw_campaign|graw_mp> <name> <script.txt> [--flags...]
 # Results: work/runs/<name>.log, .mon.txt; work/snaps/<name>/. "OVERLAP" in the output = another game or build ran on
-# the Deck meanwhile: not a result. PERF=<phase>: tools/deck/perf_phase.sh from that phase on (20 s). Exit 75 = gave up waiting.
+# the Deck meanwhile: not a result. COLD=1: with an empty shader store and no driver cache. PERF=<phase>: tools/deck/perf_phase.sh from that phase on (20 s). Exit 75 = gave up waiting.
 set -u
 cd "$(dirname "$0")/../.."
 DECK="${DECK:-steamdeck}"; DEST="${DEST:-Projects/graw-native}"
@@ -26,7 +26,7 @@ trap 'rm -f "$LOCK"' EXIT INT TERM
 ssh "$DECK" "cd ~/$DEST && md5sum $EXE librexgpu-xenosrd.so | cut -c1-12,33-"  # which build this was
 ssh "$DECK" "cd ~/$DEST && rm -rf userdata-$NAME snaps/$NAME && mkdir -p runs && \
   systemd-run --user --unit=graw-$NAME --collect --working-directory=\$HOME/$DEST -E DISPLAY=:0 \
-    -E XDG_RUNTIME_DIR=/run/user/\$(id -u) bash -c '${PERF:+(bash tools/deck/perf_phase.sh runs/$NAME $PERF 20 > runs/$NAME.perf.txt 2>&1 &) ; }bash tools/deck/run_native.sh $EXE $NAME $SCRIPT --hid_rumble_enabled=false$EXTRA > runs/$NAME.out 2>&1' >/dev/null && \
+    -E XDG_RUNTIME_DIR=/run/user/\$(id -u) ${COLD:+-E COLD=1} bash -c '${PERF:+(bash tools/deck/perf_phase.sh runs/$NAME $PERF 20 > runs/$NAME.perf.txt 2>&1 &) ; }bash tools/deck/run_native.sh $EXE $NAME $SCRIPT --hid_rumble_enabled=false$EXTRA > runs/$NAME.out 2>&1' >/dev/null && \
   for i in \$(seq 1 200); do systemctl --user is-active -q graw-$NAME || break; \
     o=\$(ps -eo comm= | grep -E '^(SuperOdyssey|fifastreet|forza3|topspin|knights|clang|cc1plus|ld\.lld)' | sort -u | tr '\n' ' '); \
     [ -n \"\$o\" ] && echo \"OVERLAP \$(date +%T) \$o\"; sleep 3; done; \

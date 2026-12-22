@@ -66,7 +66,7 @@ The owner paused GRAW until after the weekly reset (Dec 25). Nothing is running 
   Waiting for the SDK session: prepare a game-made pixel shader's fragment libraries for the vertex shaders it
   meets (multiplayer play still builds 19, 169-302 ms each).
 - **Mouse camera:** written for the campaign and multiplayer (2026-12-21, NOTES 58): an exact angle per mouse count
-  in the camera's own turn. Proven in the campaign at 60, 120 and unlocked, slow stick too (NOTES 64, 65). Left: multiplayer (NOTES 66).
+  in the camera's own turn. Proven in the campaign at 60, 120 and unlocked, slow stick too (NOTES 64, 65), and in multiplayer (NOTES 66).
 - **Unlocked frame rate:** 237-273 FPS at 720p (the GPU command thread's limit), 143-149 at 4K (the GPU's), walking speed as at 60
   (NOTES 66). Left: 30 short starts. It becomes the PC default once those pass.
 - **Steam Deck:** Training holds 60 standing and walking (38 and 42 at first; NOTES 66). Next: watts, then other missions.

@@ -48,6 +48,11 @@
 +200   snap mm_lobby6
 +300   pointer 0.30 0.76
 +200   snap mm_lobby7
++300   pointer 0.30 0.61
++300   key LMB 100
++1500  snap mm_advanced
++0     press B 150
++1500  snap mm_lobby8
 +1000  press START 150
 +22000 press A 150
 +3000  snap mm_play
@@ -63,26 +68,16 @@
 +1000  snap mm_play_aim
 +1500  press START 150
 +1500  snap mm_pause
-+300   pointer 0.31 0.20
++300   pointer 0.30 0.280
 +200   snap mm_pause0
-+300   pointer 0.30 0.26
++300   pointer 0.50 0.225
 +200   snap mm_pause1
-+300   pointer 0.31 0.32
++300   pointer 0.49 0.285
 +200   snap mm_pause2
-+300   pointer 0.30 0.38
++300   pointer 0.50 0.345
 +200   snap mm_pause3
-+300   pointer 0.31 0.44
++300   pointer 0.49 0.225
 +200   snap mm_pause4
-+300   pointer 0.30 0.50
-+200   snap mm_pause5
-+300   pointer 0.31 0.56
-+200   snap mm_pause6
-+300   pointer 0.30 0.62
-+200   snap mm_pause7
-+300   pointer 0.31 0.68
-+200   snap mm_pause8
-+300   pointer 0.30 0.74
-+200   snap mm_pause9
 +500   pointer 0.98 0.02
 +300   key LMB 100
 +1000  snap mm_beside

@@ -88,7 +88,7 @@ REX_HOOK_RAW(sub_823464B8) {
 // each adds rate * dt to the angle (+ 0x254 yaw, + 0x258 pitch) and keeps it inside the stance's limits. The mouse's
 // angle / dt is added to the rate, and the last rate is set to it for the call, so the acceleration limit, made for
 // a stick, doesn't hold it back; the stick's own last rate is put back after.
-// Signs: right turns yaw up; the pad's Y is negated twice (sub_824025E0, sub_820F6360), so up is pitch up.
+// Signs, from pictures (mmp_d, NOTES 66): a growing yaw turns left, a growing pitch looks down.
 REXCVAR_DECLARE(bool, graw_mouse_aim);
 REXCVAR_DECLARE(double, graw_mouse_aim_ratio);
 REXCVAR_DECLARE(double, graw_mouse_degrees);
@@ -97,8 +97,11 @@ REXCVAR_DECLARE(bool, graw_log_mouse_aim);
 
 namespace {
 constexpr uint32_t kGameTime = 0x82950D38;  // -> the clock: + 0xB8 this frame's time in seconds
+// The game's own "is this a person" (vtable + 0x98, sub_82450570, asked by its aim assist): the AI's soldiers go
+// through the same turn functions.
+constexpr uint32_t kFlags = 0x690, kHuman = 2;
 constexpr uint32_t kZoom = 0x50C, kLastYawRate = 0x510, kLastPitchRate = 0x514;
-double g_mouse_pitch = 0.0;  // up, for the pitch call that follows the yaw call
+double g_mouse_pitch = 0.0;  // down, for the pitch call that follows the yaw call
 uint32_t g_mouse_player = 0;
 
 std::atomic<int64_t> g_player_ms{0};  // when a local player last turned
@@ -113,7 +116,7 @@ double FrameSeconds(uint8_t* base) {
   return clock ? double(LoadFloat(base, clock + 0xB8)) : 0.0;
 }
 
-// Two local players (split screen): the mouse stays with the pad emulation, which knows whose it is.
+// Two local people (split screen): the mouse stays with the pad emulation, which knows whose it is.
 bool OnlyLocalPlayer(uint32_t player) {
   static uint32_t last = 0;
   static std::chrono::steady_clock::time_point two_until{};
@@ -146,12 +149,13 @@ void TurnWithMouse(PPCContext& ctx, uint8_t* base, uint32_t last_rate, double an
 
 REX_HOOK_RAW(sub_8244BDF8) {
   const uint32_t player = ctx.r3.u32;
-  g_player_ms.store(NowMs(), std::memory_order_relaxed);
+  const bool person = (base[player + kFlags] & kHuman) != 0;
+  if (person) g_player_ms.store(NowMs(), std::memory_order_relaxed);
   g_mouse_pitch = 0.0;
   g_mouse_player = 0;
   double yaw = 0.0;
   const double dt = FrameSeconds(base);
-  if (REXCVAR_GET(graw_mouse_aim) && OnlyLocalPlayer(player) && dt > 1e-6) {
+  if (REXCVAR_GET(graw_mouse_aim) && person && dt > 1e-6 && OnlyLocalPlayer(player)) {
     float dx = 0.0f, dy = 0.0f;
     rex::input::mnk::TakeMouseLookDirect(&dx, &dy);
     if (dx != 0.0f || dy != 0.0f) {
@@ -159,12 +163,12 @@ REX_HOOK_RAW(sub_8244BDF8) {
       const double per_count = REXCVAR_GET(graw_mouse_degrees) * REXCVAR_GET(mnk_sensitivity) *
                                (3.14159265358979323846 / 180.0) *
                                (zoom > 0.0f ? REXCVAR_GET(graw_mouse_aim_ratio) : 1.0);
-      yaw = double(dx) * per_count;
-      g_mouse_pitch = -double(dy) * per_count;
+      yaw = -double(dx) * per_count;
+      g_mouse_pitch = double(dy) * per_count;
       g_mouse_player = player;
       if (REXCVAR_GET(graw_log_mouse_aim)) {
         REXLOG_INFO("[graw] mouse aim: right {:.5f} up {:.5f} rad, dt {:.5f}, zoom {:.1f}, was yaw {:.5f} pitch {:.5f}",
-                    yaw, g_mouse_pitch, dt, zoom, LoadFloat(base, player + 0x254), LoadFloat(base, player + 0x258));
+                    -yaw, -g_mouse_pitch, dt, zoom, LoadFloat(base, player + 0x254), LoadFloat(base, player + 0x258));
       }
     }
   }
@@ -178,7 +182,7 @@ REX_HOOK_RAW(sub_82447AD0) {
 }
 
 // The pointer on the rows of the menus (graw_rs_menu.h).
-GRAW_RS_MENU_HOOKS(sub_822CFA18, sub_822C9A18, sub_82402E80)
+GRAW_RS_MENU_HOOKS(sub_822CFA18, sub_822C9A18, sub_82402E80, &sub_822CA018, 0x82085508)
 
 // Direct3D's GPU waits (graw_fence_wait.h).
 GRAW_FENCE_HOOKS(sub_82209540, sub_821FFC38, sub_821FFCE8)

@@ -1770,6 +1770,10 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       and the mouse was never used. The game's own mark for a person is bit 2 of player + 0x690 (sub_82450570, vtable + 0x98).
       The rows of the in-match menu are placed inside their panel: the panel's corner is in the item's caption (+ 0x5C).
       Lobby: every row is an item of its own; sub_822CA018(page, item) moves the focus.
+      **Run on the Deck** (`tests/input/mp_mouse.txt`, dmmp, native Linux): 500 counts right turn right by 0.192 rad (11.00 degrees), 500
+      left bring the same picture back, 200 down look down; aiming (zoom 1.6) turns by the same angle. The pointer moves the
+      row in the main menu (4) and the lobby (8 of 8), a click on Advanced Settings opens it, a click beside the in-match menu does
+      nothing. **Not covered:** the rows of the in-match menu (the script pointed beside them).
     - **Vibration** is off in every test run on the Deck (`tools/deck/remote_run.sh`, `run_native.sh`); players keep it.
 
 67. **2026-12-22 - The scene is drawn once instead of three times (`vulkan_merge_bands`, off).**
@@ -1785,3 +1789,14 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     - **Deck, standing in Training, switched inside one run** (`tests/input/deck_bands.txt`, db_a, 20 s each): 60.0 FPS always;
       off 14.6 and 14.8 W, on 10.2 and 10.4 W; the command thread 13.4 and 13.5 ms a frame off, 11.5 and 11.4 on. 3,758 scenes
       merged, none failed.
+    - **A small real difference in the picture** (`tests/input/deck_bands_avg.txt`, `tools/avgdiff.py`: 30 paused pictures a side averaged, so the
+      film grain goes; db_avg, Deck): off against itself 0 pixels over 4 levels, on against itself 3, off against on **184, at most 26
+      levels**. All but a couple lie in the third band, on a strip about 3 pixels wide along a kerb edge close to the camera: its seam sits
+      less than a pixel elsewhere. Nothing is missing, nothing at the lines between the bands. Likely the clipping and
+      rounding of a large, near triangle, which another viewport offset changes; **not proven**. The switch stays off until it is understood.
+      **Tried and wrong:** comparing single pictures (db_a) didn't show it; the grain hid it.
+    - **Campaign sweep** with it on (db_sweep, Deck, Training, 170 s): 9,747 scenes merged, 1 fell back (as the mission
+      started), 5.87 million draws skipped; no wrong picture seen. A thin sweep: the soldier stood in cover from 84 s on.
+    - **Found by the sweep, nothing to do with bands:** five shaders outside the recipe were built at their first draw in play, 18
+      pipeline libraries each: single frames of 1.0, 1.0, 1.5 and 3.0 s on the Deck. So "no shader builds in play" holds only for what the
+      recorded tours drew.

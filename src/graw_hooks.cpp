@@ -247,7 +247,7 @@ REX_HOOK_RAW(sub_82171900) {
 bool graw::MenuShown() { return true; }
 
 // The pointer on the rows (graw_rs_menu.h): the same functions as the multiplayer program's.
-GRAW_RS_MENU_HOOKS(sub_822CE4C0, sub_822C9798, sub_82402C68)
+GRAW_RS_MENU_HOOKS(sub_822CE4C0, sub_822C9798, sub_82402C68, &sub_822C9D98, 0x820854C8)
 
 // Direct3D's GPU waits (graw_fence_wait.h).
 GRAW_FENCE_HOOKS(sub_8221FBA0, sub_82216298, sub_82216348)

@@ -1,0 +1,81 @@
+# Steam Deck, campaign (Training), paused: vulkan_merge_bands off / on in turn, 6 pictures each, 5 times (NOTES 67).
+# The film grain differs in every picture, so tools/avgdiff.py compares the averages.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+46000  press START 150
++2000  log paused
++300   set vulkan_merge_bands false
++700   snap av_off_00
++230   snap av_off_01
++230   snap av_off_02
++230   snap av_off_03
++230   snap av_off_04
++230   snap av_off_05
++300   set vulkan_merge_bands true
++700   snap av_on_00
++230   snap av_on_01
++230   snap av_on_02
++230   snap av_on_03
++230   snap av_on_04
++230   snap av_on_05
++300   set vulkan_merge_bands false
++700   snap av_off_10
++230   snap av_off_11
++230   snap av_off_12
++230   snap av_off_13
++230   snap av_off_14
++230   snap av_off_15
++300   set vulkan_merge_bands true
++700   snap av_on_10
++230   snap av_on_11
++230   snap av_on_12
++230   snap av_on_13
++230   snap av_on_14
++230   snap av_on_15
++300   set vulkan_merge_bands false
++700   snap av_off_20
++230   snap av_off_21
++230   snap av_off_22
++230   snap av_off_23
++230   snap av_off_24
++230   snap av_off_25
++300   set vulkan_merge_bands true
++700   snap av_on_20
++230   snap av_on_21
++230   snap av_on_22
++230   snap av_on_23
++230   snap av_on_24
++230   snap av_on_25
++300   set vulkan_merge_bands false
++700   snap av_off_30
++230   snap av_off_31
++230   snap av_off_32
++230   snap av_off_33
++230   snap av_off_34
++230   snap av_off_35
++300   set vulkan_merge_bands true
++700   snap av_on_30
++230   snap av_on_31
++230   snap av_on_32
++230   snap av_on_33
++230   snap av_on_34
++230   snap av_on_35
++300   set vulkan_merge_bands false
++700   snap av_off_40
++230   snap av_off_41
++230   snap av_off_42
++230   snap av_off_43
++230   snap av_off_44
++230   snap av_off_45
++300   set vulkan_merge_bands true
++700   snap av_on_40
++230   snap av_on_41
++230   snap av_on_42
++230   snap av_on_43
++230   snap av_on_44
++230   snap av_on_45
++500   quit

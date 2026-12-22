@@ -10,12 +10,17 @@ if ps -eo comm= | grep -E "^(SuperOdyssey|fifastreet|forza3|topspin|knights|graw
 UD="$PWD/userdata-$NAME"; [ -e "$UD" ] && { echo "$UD exists; pick another name"; exit 1; }
 mkdir -p "$UD" runs "snaps/$NAME"
 export DISPLAY="${DISPLAY:-:0}" LD_LIBRARY_PATH="$PWD"
+CACHE="$PWD/cache"
+# COLD=1: a first start - an empty shader store and no driver cache for this one program (nothing on the Deck is cleared).
+if [ -n "${COLD:-}" ]; then CACHE="$PWD/cache-$NAME"; rm -rf "$CACHE"; mkdir -p "$CACHE"; export MESA_SHADER_CACHE_DISABLE=true; fi
 rm -f "runs/$NAME.mon.txt"
 bash tools/deck/monitor.sh "runs/$NAME.mon.txt" 4 &
 START=$(date +%s)
 timeout "${LIMIT:-420}" "./$EXE" --input_script="$PWD/$SCRIPT" --input_script_clock_from_first_poll=true --user_data_root="$UD" \
-  --cache_root="$PWD/cache" --input_script_snap_dir="$PWD/snaps/$NAME" --headless=true --hid_rumble_enabled=false "$@" > "runs/$NAME.stdout.txt" 2>&1
+  --cache_root="$CACHE" --input_script_snap_dir="$PWD/snaps/$NAME" --headless=true --hid_rumble_enabled=false "$@" > "runs/$NAME.stdout.txt" 2>&1
 echo "exit $? after $(( $(date +%s) - START )) s"
 LOG=$(find logs "$UD" -maxdepth 2 -name "*.log" -newermt "@$START" 2>/dev/null | head -1)
 [ -n "$LOG" ] && cp "$LOG" "runs/$NAME.log"
 grep -E "critical|FATAL|\[error\]" "runs/$NAME.log" 2>/dev/null | head -5
+[ -n "${COLD:-}" ] && rm -rf "$PWD/cache-$NAME"
+true

@@ -32,7 +32,7 @@
 +200   stick R 0.6 0 900
 72000  snap w072
 +200   stick L 0 1 2500
-+0     press RT 400
++0     trigger R 1 400
 76000  snap w076
 +200   stick R 0.6 0 900
 80000  snap w080
@@ -43,7 +43,7 @@
 +200   stick L 0 1 2500
 92000  snap w092
 +200   stick R 0.6 0 900
-+0     press RT 400
++0     trigger R 1 400
 96000  snap w096
 +200   stick L 0 1 2500
 100000 snap w100
@@ -54,7 +54,7 @@
 +200   stick R 0.6 0 900
 112000 snap w112
 +200   stick L 0 1 2500
-+0     press RT 400
++0     trigger R 1 400
 116000 snap w116
 +200   stick R 0.6 0 900
 120000 snap w120
@@ -65,7 +65,7 @@
 +200   stick L 0 1 2500
 132000 snap w132
 +200   stick R 0.6 0 900
-+0     press RT 400
++0     trigger R 1 400
 136000 snap w136
 +200   stick L 0 1 2500
 140000 snap w140
@@ -76,7 +76,7 @@
 +200   stick R 0.6 0 900
 152000 snap w152
 +200   stick L 0 1 2500
-+0     press RT 400
++0     trigger R 1 400
 156000 snap w156
 +200   stick R 0.6 0 900
 160000 snap w160
@@ -87,7 +87,7 @@
 +200   stick L 0 1 2500
 172000 snap w172
 +200   stick R 0.6 0 900
-+0     press RT 400
++0     trigger R 1 400
 176000 snap w176
 +200   stick L 0 1 2500
 180000 snap w180
@@ -98,7 +98,7 @@
 +200   stick R 0.6 0 900
 192000 snap w192
 +200   stick L 0 1 2500
-+0     press RT 400
++0     trigger R 1 400
 196000 snap w196
 +200   stick R 0.6 0 900
 200000 log end
