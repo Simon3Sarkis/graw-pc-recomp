@@ -551,4 +551,27 @@ std::string SettingText(const SettingRow& row) {
   return row.label + ": " + row.value + (row.changed ? " *" : "");
 }
 
+rex::ui::PauseMenuExtras PauseMenuSettingsExtras() {
+  rex::ui::PauseMenuExtras extras;
+  for (int category = 0; category < int(std::size(kCategories)); ++category) {
+    for (const CvarRow& c : CvarRows(category)) {
+      if (c.choices.empty()) {
+        extras.keys.push_back({c.label, c.cvar});
+        continue;
+      }
+      rex::ui::PauseMenuExtras::CvarRow row;
+      row.cvar = c.cvar;
+      row.page = kCategories[category].model_page;
+      row.label = c.label;
+      row.help = CvarHelp(c.cvar);
+      for (const auto& [shown, value] : c.choices) {
+        row.choices.push_back(shown);
+        row.values.push_back(value);
+      }
+      extras.rows.push_back(std::move(row));
+    }
+  }
+  return extras;
+}
+
 }  // namespace graw

@@ -1,0 +1,11 @@
+# Campaign (Training), standing: every resolve and every texture load of about ten frames (NOTES 67).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+38000  set debug_log_resolves_remaining 400
++0     set debug_log_texture_loads_range 00000001-1FFFFFFF
++250   set debug_log_texture_loads_range 1-0
++500   quit

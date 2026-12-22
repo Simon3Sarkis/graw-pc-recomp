@@ -1,0 +1,35 @@
+# vulkan_merge_bands (NOTES 67): what the game changes from band to band, the paused picture off, on, off, on, and then
+# the frame cost standing and walking with it off and on ([frame cpu] / [frame gpu] lines in the log).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+42000  set debug_log_bands 12
++500   set debug_compare_bands 700
++500   set debug_log_indirect_buffers 400
++2000  press START 150
++2000  snap mb_off1
++500   set debug_log_bands 6
++0     set vulkan_merge_bands true
++2000  snap mb_on1
++500   set debug_log_bands 6
++500   set vulkan_merge_bands false
++2000  snap mb_off2
++500   set vulkan_merge_bands true
++2000  snap mb_on2
++500   press START 150
++2500  log stand on
++4000  set vulkan_merge_bands false
++500   log stand off
++4000  set vulkan_merge_bands true
++500   log walk on
++0     stick L 0 1 3000
++1500  snap mb_walk1
++2500  set debug_log_bands 12
++500   set vulkan_merge_bands false
++500   log walk off
++0     stick L 0 -1 3000
++3500  snap mb_walk2
++500   quit

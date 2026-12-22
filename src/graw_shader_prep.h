@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <span>
 
 namespace rex {
 class Runtime;
@@ -20,6 +21,10 @@ void PrepareShaders(rex::Runtime* runtime, const std::filesystem::path& cache_ro
 // Hands the shader to the GPU code (SDK PrepareGuestShader), which builds the stored pipelines that use
 // it before their first draw. `container` is a guest address.
 void GiveCompiledShader(uint8_t* base, uint32_t container);
+
+// The same for microcode alone (type 0 vertex, 1 pixel). `compiled`: the game made it from HLSL while running
+// (else it comes from the .sdf). False: handed over before, or nobody to hand it to.
+bool GiveShaderCode(uint32_t type, std::span<const uint8_t> ucode, bool compiled);
 
 // The setup window's marker: written when "prepare every shader" has run for this recipe.
 bool ShadersPrepared(const std::filesystem::path& cache_root);

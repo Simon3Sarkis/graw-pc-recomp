@@ -40,6 +40,11 @@
 #include "graw_install.h"
 #include "graw_launcher.h"
 #include "graw_menu_mouse.h"
+#if defined(GRAW_PAUSE_MENU)
+#include <rex/ui/overlay/pause_menu.h>
+#include "graw_pause_menu.h"
+#include "graw_pause_style.h"
+#endif
 #include "graw_pc_menu.h"
 #include "graw_settings.h"
 #include "graw_shader_prep.h"
@@ -224,6 +229,9 @@ class GrawApp : public rex::ReXApp {
         }
       }
     }
+#if defined(GRAW_PAUSE_MENU)
+    CreatePauseMenu();
+#endif
     // Shaders and pipelines from the recipe, before the shader cache loads (graw_shader_prep.cpp).
     graw::PrepareShaders(runtime(), cache_root());
     // Exit Game > ACCEPT (graw_pc_menu.cpp): close the game the way the window's close does.
@@ -275,6 +283,9 @@ class GrawApp : public rex::ReXApp {
   }
 
   void OnShutdown() override {
+#if defined(GRAW_PAUSE_MENU)
+    graw::TakePauseMenu().reset();
+#endif
     graw::StopMenuMouse();
     graw::SetSettingsModel(nullptr, {});
     if (next_exe_.empty() || !REXCVAR_GET(graw_relaunch)) return;
@@ -282,6 +293,20 @@ class GrawApp : public rex::ReXApp {
   }
 
  private:
+#if defined(GRAW_PAUSE_MENU)
+  // The port's pause menu, drawn over the paused game (graw_campaign_hooks.cpp opens it).
+  void CreatePauseMenu() {
+    if (!window() || !imgui_drawer() || !settings_model_) return;  // no window when building shaders
+    rex::ui::PauseMenuExtras extras = graw::PauseMenuSettingsExtras();
+    extras.settings_path = SettingsPath();
+    extras.defaults_path = rex::filesystem::GetExecutableFolder() / (std::string(GRAW_APP_NAME) + ".toml");
+    rex::ui::PauseMenuConfig config;
+    config.style = pause_styles::graw::MakePauseMenuStyle();
+    config.settings = rex::ui::MakePauseMenuSettings(settings_model_.get(), std::move(extras));
+    ConnectPauseMenu(config);
+    graw::SetPauseMenu(std::make_unique<rex::ui::PauseMenu>(imgui_drawer(), window(), std::move(config)));
+  }
+#endif
   std::unique_ptr<rex::ui::SettingsModel> settings_model_;  // behind the game's own PC SETTINGS pages
   void StartNext() {
 #if defined(_WIN32)

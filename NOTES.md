@@ -1806,3 +1806,42 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     - **Multiplayer** (`tests/input/mp_bands.txt`, dbm, Deck): a match on Old Town, off / on / off / on while standing and then on while
       moving. With the switch and `debug_log_bands` on, **not one `[bands]` line**, so no banded 4x MSAA scene was seen there and nothing was
       merged: no gain and no change to expect on this map. The 12 pictures look right, about 60 FPS while moving. One map only.
+
+68. **2026-12-22 - Written while the PC was taken: the port's pause menu and command buffers passed over (not built, not run).**
+    - **Pause menu** (`graw_pause_menu`, off until it has run; SDK branch pause-menu to 0fb58da5 cherry-picked; look in
+      src/graw_pause_style.h): the game's own menu goes on underneath and its list isn't drawn. **When the list is up:** its
+      script (8F0089ED) sets the states of the rows with native 0x93B (sub_82104BC8) in every frame of state 03 and in no other
+      state, so those calls open our menu, and their absence for 200 ms closes it. The same calls say which rows the game offers
+      (1 = yes, 0 or 2 = no); the others are left out. Labels are the game's own texts, in its language.
+      Reload, restart and quit are asked in our menu; the game then opens its pop-up (fn1B, which hands its Yes row to native
+      0x936, sub_82104C10), which isn't drawn, and its Yes is posted for it. If no pop-up comes, the game's menu shows again after 1.5 s.
+      Statistics, tips and options open the game's own pages; ours comes back with the list.
+      Test: `tests/input/camp_pause_menu.txt`. By hand: mouse, another language, quit to desktop, a mission after Training.
+    - **Command buffers passed over** (SDK `vulkan_merge_bands_pass_over`, off; `band_buffers.h`): with merged bands the draws of bands
+      2 and 3 are skipped, but their packets are still read. Now the first run of an indirect buffer is kept: the last value of
+      each register it wrote, its shaders, its bin mask, and what its predicated packets did. The same buffer in a later band then only
+      writes those registers. Not for buffers with a resolve, memory writes, waits on memory or scratch registers.
+      `debug_check_passed_over_buffers` executes them all the same and compares every register. Test: `tests/input/deck_skip.txt`.
+    - `vulkan_merge_bands` is meant to work above 1x too: each band is copied back before its resolves.
+
+69. **2026-12-22 - The shaders of a mission's materials, built while it loads (`graw_prepare_material_shaders`; not built, not run).**
+    - **Why:** the sweep of NOTES 67. The recipe knows only shaders a recorded tour drew.
+    - **What the game does** (read from the recompiled code): at its start it creates all shaders of NewYetiShadersX360.sdf
+      (sub_82198DE0; CreateVertexShader = sub_824CA438, CreatePixelShader = sub_824CA528), so creation says nothing about need. Its shader
+      table (0x828F1420) lists per material key the shader pairs that go with it, and each material has a load function
+      (sub_8219ACE8, registered in sub_82141A60).
+    - **The hook** keeps the microcode of each created shader and, after a material has loaded, hands its pairs to the SDK
+      (`PrepareGuestShader`), which builds them on background threads. To measure: how many shaders that is per mission, whether they are
+      ready before the first draw, and `vulkan_offline_draw_needed_only` for those that aren't (cold_a, cold_b).
+    - **Menu help text:** the pointer chose a row without telling the page, so the text under the main menu stayed. The list's input
+      handler (sub_822D0DF8) calls the item's vtable + 12 after a step; the pointer does the same now (not built, not run).
+
+70. **2026-12-22 - The mouse on the rows of the campaign's menus (`graw_campaign_mouse_rows`; not built, not run).**
+    - GRAW 2's way (its NOTES 44, 46), whose MAGMA is a newer version of this one; the functions were matched by their
+      instructions. A row's rectangle is the engine's own (object bounds sub_82364718 plus the place on the renderer's stack), noted
+      while the page is drawn (sub_82343A40, all menus sub_8216E9F8). Where the game reads the pads (sub_8216E7B0), if the mouse moved,
+      the row under it gets the focus with sub_8234D698(page, widget), the function behind the script's own "focus this row".
+      It tells the old and the new row, as a D-pad step does, so the script shows the row's text.
+    - Only rows that are shown and can have the focus, only on the page the keys go to. A click beside them does nothing.
+      Not covered: lists of another kind (object type 10), if the campaign has any.
+    - Test: `tests/input/camp_rows.txt`.

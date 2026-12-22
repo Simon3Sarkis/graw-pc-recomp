@@ -1,0 +1,50 @@
+# Campaign menus: the pointer on the rows (NOTES 70). Run graw_campaign on the PC with -Share, or on the Deck. The log's
+# "menu rows" lines give each row's rectangle to compare with the pictures.
+0      set graw_log_menu_mouse true
+0      log campaign start
+7000   pointer 0.30 0.21
++500   snap r_main0
++300   pointer 0.29 0.29
++500   snap r_main1
++300   pointer 0.30 0.37
++500   snap r_main2
++300   pointer 0.29 0.45
++500   snap r_main3
++300   pointer 0.30 0.53
++500   snap r_main4
++300   pointer 0.29 0.61
++500   snap r_main5
++300   pointer 0.30 0.685
++500   snap r_main6
++300   pointer 0.90 0.50
++300   key LMB 100
++1000  snap r_beside
++300   pointer 0.30 0.29
++500   log clicking New game
++0     key LMB 100
++5000  snap r_name
++0     press START 150
++4000  snap r_level
++0     press A 150
++26000 press START 150
++1500  snap r_pause
++300   pointer 0.50 0.20
++500   snap r_pause0
++300   pointer 0.49 0.27
++500   snap r_pause1
++300   pointer 0.50 0.34
++500   snap r_pause2
++300   pointer 0.49 0.41
++500   snap r_pause3
++300   pointer 0.50 0.48
++500   snap r_pause4
++300   pointer 0.49 0.55
++500   snap r_pause5
++300   pointer 0.50 0.62
++500   snap r_pause6
++300   pointer 0.49 0.69
++500   snap r_pause7
++300   pointer 0.97 0.05
++300   key LMB 100
++1000  snap r_pause_beside
++500   quit

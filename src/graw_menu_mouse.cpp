@@ -53,6 +53,7 @@ constexpr uint32_t kCursorIdleMs = 10000;
 constexpr int64_t kCursorCheckMs = 200;
 std::atomic<bool> g_cursor_menu{false};
 std::atomic<bool> g_cursor_queued{false};
+std::atomic<bool> g_off{false};
 std::mutex g_window_mutex;
 rex::ui::Window* g_window = nullptr;  // changed only on the UI thread, under the mutex
 std::atomic<PointerRow> g_on_row{PointerRow::kUnknown};
@@ -114,7 +115,7 @@ void Loop() {
     for (int i = 0; i < 4; ++i) {
       const bool down = mnk::KeyDown(kTaken[i]);
       const bool nothing_there = i == 0 && g_on_row.load(std::memory_order_relaxed) == PointerRow::kBesideRows;
-      if (down && !was[i] && !nothing_there && queue.size() < 4) queue.push_back(kPress[i]);
+      if (down && !was[i] && !nothing_there && !g_off && queue.size() < 4) queue.push_back(kPress[i]);
       was[i] = down;
     }
     if (!current && now >= rest_until && !queue.empty()) {
@@ -141,6 +142,8 @@ bool PointerInMenu(float* x, float* y) {
   }
   return true;
 }
+
+void SetMenuMouseOff(bool off) { g_off = off; }
 
 void SetPointerOnRow(PointerRow on) { g_on_row.store(on, std::memory_order_relaxed); }
 

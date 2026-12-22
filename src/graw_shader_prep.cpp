@@ -203,7 +203,10 @@ void GiveCompiledShader(uint8_t* base, uint32_t container) {
     return;
   }
   const uint32_t type = (flags & 1) ? 0 : 1;
-  const std::span<const uint8_t> ucode(c + vsize, psize);
+  GiveShaderCode(type, std::span<const uint8_t>(c + vsize, psize), true);
+}
+
+bool GiveShaderCode(uint32_t type, std::span<const uint8_t> ucode, bool compiled) {
   const uint64_t source_hash = XXH3_64bits(ucode.data(), ucode.size());
   {
     // Each distinct shader once (the hooked function also serves constant lookups of existing shaders).
@@ -211,22 +214,22 @@ void GiveCompiledShader(uint8_t* base, uint32_t container) {
     static std::set<uint64_t> seen;
     std::lock_guard<std::mutex> guard(seen_lock);
     if (!seen.insert(source_hash ^ type).second) {
-      return;
+      return false;
     }
   }
   const std::string dump = REXCVAR_GET(graw_shader_dump);
-  if (!dump.empty()) {
+  if (compiled && !dump.empty()) {
     DumpShader(type, ucode, dump);
   }
   if (REXCVAR_GET(graw_prep_log_handoff)) {
     static std::atomic<uint32_t> logged_handoff{0};
     if (logged_handoff.fetch_add(1, std::memory_order_relaxed) < 400) {
-      REXLOG_INFO("[graw] prep handoff: {} {:016X} ({} bytes)", type ? "pixel" : "vertex", source_hash, psize);
+      REXLOG_INFO("[graw] prep handoff: {} {:016X} ({} bytes)", type ? "pixel" : "vertex", source_hash, ucode.size());
     }
   }
   rex::system::IGraphicsSystem* graphics = g_graphics.load(std::memory_order_acquire);
   if (!graphics) {
-    return;
+    return false;
   }
   const PrepShader key{source_hash};
   auto [first, last] = std::equal_range(
@@ -241,12 +244,13 @@ void GiveCompiledShader(uint8_t* base, uint32_t container) {
       // hand it to the SDK as compiled so its pipeline libraries are made before the first draw.
       static std::atomic<uint32_t> logged_unknown{0};
       if (logged_unknown.fetch_add(1, std::memory_order_relaxed) < 40) {
-        REXLOG_INFO("[graw] shader preparation: compiled {} shader {:016X} not in the recipe: handed to "
-                    "the SDK as compiled", type ? "pixel" : "vertex", source_hash);
+        REXLOG_INFO("[graw] shader preparation: {} {} shader {:016X} not in the recipe: handed to the SDK as "
+                    "it is", compiled ? "compiled" : "stored", type ? "pixel" : "vertex", source_hash);
       }
-      graphics->PrepareGuestShader(type, reinterpret_cast<const uint32_t*>(ucode.data()), psize / 4);
+      graphics->PrepareGuestShader(type, reinterpret_cast<const uint32_t*>(ucode.data()),
+                                   uint32_t(ucode.size() / 4));
     }
-    return;
+    return true;
   }
   std::vector<uint8_t> words;
   for (auto it = first; it != last; ++it) {
@@ -263,6 +267,7 @@ void GiveCompiledShader(uint8_t* base, uint32_t container) {
     graphics->PrepareGuestShader(it->type, reinterpret_cast<const uint32_t*>(words.data()), it->dword_count);
     ++g_given;
   }
+  return true;
 }
 
 void PrepareShaders(rex::Runtime* runtime, const std::filesystem::path& cache_root) {

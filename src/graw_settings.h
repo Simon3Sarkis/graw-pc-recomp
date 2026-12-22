@@ -14,6 +14,7 @@
 
 namespace rex::ui {
 class SettingsModel;
+struct PauseMenuExtras;
 }
 
 namespace graw {
@@ -71,5 +72,8 @@ bool KeyCaptureWaiting();
 // Ends a waiting capture (the page closed, or a controller button pressed meanwhile).
 void CancelKeyCaptureNow();
 uint32_t SettingsGeneration();
+
+// The port's rows and keys for the port's pause menu (graw_pause_menu.h); the paths are the app's to fill in.
+rex::ui::PauseMenuExtras PauseMenuSettingsExtras();
 
 }  // namespace graw

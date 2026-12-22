@@ -10,6 +10,8 @@ namespace graw {
 // Each program's own answer to "is one of the game's menus up now" (any thread; cheap): the front end is
 // always its menus; the campaign and multiplayer read the game's pause state.
 bool MenuShown();
+// While the port's own pause menu is up: the cursor stays, the clicks and the wheel are that menu's.
+void SetMenuMouseOff(bool off);
 
 // The pointer in the game's picture (0..1 each way; 16:9 in the middle of the window) while the menu mouse is on and a
 // menu is up. False otherwise.

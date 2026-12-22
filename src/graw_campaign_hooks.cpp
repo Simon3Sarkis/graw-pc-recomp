@@ -11,7 +11,9 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <iterator>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <set>
 #include <string>
@@ -27,10 +29,12 @@
 #include <rex/logging.h>
 #include <rex/runtime.h>
 #include <rex/system/xmemory.h>
+#include <rex/ui/overlay/pause_menu.h>
 
 #include "campaign/generated/default/grawsp_init.h"
 #include "graw_campaign_aim.h"
 #include "graw_fence_wait.h"
+#include "graw_pause_menu.h"
 #include "graw_pc_menu.h"
 #include "graw_settings.h"
 #include "graw_menu_mouse.h"
@@ -132,6 +136,109 @@ REX_HOOK_RAW(sub_8240A0A0) {
     if (buffer >= 0x10000 && buffer < 0xF0000000u - 16) {
       graw::GiveCompiledShader(base, REX_LOAD_U32(buffer + 12));
     }
+  }
+}
+
+// --- Shaders of a mission's materials, before their first draw (NOTES 69) -----------------------------------------
+// At its start the campaign creates every shader of NewYetiShadersX360.sdf (sub_82198DE0), far more than a mission
+// draws, so creation says nothing about need. The material resource's load function (sub_8219ACE8, registered in
+// sub_82141A60; r3 = the material's number) does: the shader table (0x828F1420) lists, per material key, the shader
+// pairs it was ever drawn with. The hook remembers the microcode each created shader object came from, and after a
+// material has loaded hands the microcode of its pairs to the SDK, which builds them in the background.
+//   material table entry: [0x828F12E8] + 24 -> 16 bytes per number, +8 the key
+//   shader table: +0 entries (36 bytes: +0 key, +16 the pair), +6 their count (16 bits)
+//   pair: +0 pixel, +4 vertex: each an object with the D3D shader at +4
+REXCVAR_DEFINE_BOOL(graw_prepare_material_shaders, true, "GRAW",
+                    "Campaign: build the shaders of each material as the mission loads it, not at the first draw that "
+                    "uses them (needs graw_prepare_shaders)")
+    .lifecycle(rex::cvar::Lifecycle::kHotReload);
+REXCVAR_DECLARE(bool, graw_prepare_shaders);
+
+namespace {
+struct CreatedShader {
+  uint32_t type;
+  std::vector<uint8_t> ucode;
+};
+std::mutex g_created_lock;
+std::unordered_map<uint32_t, CreatedShader> g_created_shaders;  // by D3D shader object
+
+bool ReadShaderContainer(uint8_t* base, uint32_t c, CreatedShader& out) {
+  if (c < 0x10000 || c >= 0xF0000000u - 16) return false;
+  const uint32_t flags = REX_LOAD_U32(c), vsize = REX_LOAD_U32(c + 4), psize = REX_LOAD_U32(c + 8);
+  if ((flags & 0xFFFFFF00u) != 0x102A0E00u || vsize < 0x24 || vsize >= 0x10000 || !psize || psize % 4 ||
+      psize >= 0x100000) {
+    return false;
+  }
+  out.type = (flags & 1) ? 0 : 1;
+  out.ucode.assign(base + c + vsize, base + c + vsize + psize);
+  return true;
+}
+
+void RememberCreatedShader(uint32_t object, bool read, CreatedShader&& shader) {
+  if (!object) return;
+  std::lock_guard<std::mutex> lock(g_created_lock);
+  if (read) {
+    g_created_shaders[object] = std::move(shader);
+  } else {
+    g_created_shaders.erase(object);  // the address of a freed shader, used again
+  }
+}
+}  // namespace
+
+// The D3D library's CreateVertexShader and CreatePixelShader: r3 = container, returns the shader object.
+REX_HOOK_RAW(sub_824CA438) {
+  CreatedShader shader;
+  const bool read = REXCVAR_GET(graw_prepare_shaders) && ReadShaderContainer(base, ctx.r3.u32, shader);
+  __imp__sub_824CA438(ctx, base);
+  RememberCreatedShader(ctx.r3.u32, read, std::move(shader));
+}
+REX_HOOK_RAW(sub_824CA528) {
+  CreatedShader shader;
+  const bool read = REXCVAR_GET(graw_prepare_shaders) && ReadShaderContainer(base, ctx.r3.u32, shader);
+  __imp__sub_824CA528(ctx, base);
+  RememberCreatedShader(ctx.r3.u32, read, std::move(shader));
+}
+
+REX_HOOK_RAW(sub_8219ACE8) {
+  const uint32_t material = ctx.r3.u32;
+  __imp__sub_8219ACE8(ctx, base);
+  if (!ctx.r3.u32 || !REXCVAR_GET(graw_prepare_shaders) || !REXCVAR_GET(graw_prepare_material_shaders)) return;
+  const uint32_t manager = REX_LOAD_U32(0x828F12E8), table = REX_LOAD_U32(0x828F1420);
+  const uint32_t materials = manager ? REX_LOAD_U32(manager + 24) : 0;
+  const uint32_t entries = table ? REX_LOAD_U32(table) : 0;
+  if (!materials || !entries) return;
+  const uint32_t key = REX_LOAD_U32(materials + material * 16 + 8);
+  const uint32_t count = REX_LOAD_U16(table + 6);
+  uint32_t pairs = 0, given = 0, unknown = 0;
+  for (uint32_t i = 0; i < count; ++i) {
+    const uint32_t entry = entries + i * 36;
+    if (REX_LOAD_U32(entry) != key) continue;
+    const uint32_t pair = REX_LOAD_U32(entry + 16);
+    if (!pair) continue;
+    ++pairs;
+    for (uint32_t half : {4u, 0u}) {  // the vertex shader first: cheap, and every draw needs one
+      const uint32_t holder = REX_LOAD_U32(pair + half);
+      const uint32_t object = holder ? REX_LOAD_U32(holder + 4) : 0;
+      if (!object) continue;
+      std::lock_guard<std::mutex> lock(g_created_lock);
+      const auto it = g_created_shaders.find(object);
+      if (it == g_created_shaders.end()) {
+        ++unknown;
+        continue;
+      }
+      given += graw::GiveShaderCode(it->second.type, it->second.ucode, false);
+    }
+  }
+  static std::atomic<uint32_t> total_materials{0}, total_pairs{0}, total_given{0}, total_unknown{0};
+  const uint32_t n = ++total_materials;
+  const uint32_t all = total_given += given;
+  total_pairs += pairs;
+  total_unknown += unknown;
+  static std::atomic<uint32_t> logged{0};
+  if ((given && logged.fetch_add(1) < 60) || n % 200 == 0) {
+    REXLOG_INFO("[graw] shader preparation: material {:08X} key {:08X}: {} pairs, {} new shaders | {} materials, {} "
+                "pairs, {} shaders handed over, {} unknown objects",
+                material, key, pairs, given, n, total_pairs.load(), all, total_unknown.load());
   }
 }
 
@@ -257,12 +364,11 @@ REXCVAR_DEFINE_STRING(graw_log_magma_page, "", "GRAW/Debug",
 REXCVAR_DEFINE_BOOL(graw_pause_rows, true, "GRAW",
                     "Campaign pause menu: PC settings (after Options) and Exit game (after Quit game) rows; "
                     "Exit game asks with the game's own Quit popup, then closes the game");
-REXCVAR_DEFINE_BOOL(graw_pause_own, false, "GRAW/Debug",
-                    "Campaign: the game's own pause list is not drawn and takes its picks from graw_pause_pick. Off "
-                    "until the shared pause menu draws in its place");
-REXCVAR_DEFINE_STRING(graw_pause_pick, "", "GRAW/Debug",
-                      "The row to pick in the pause list (with graw_pause_own): resume statistics tips load restart "
-                      "options pcsettings quit exit");
+REXCVAR_DEFINE_BOOL(graw_pause_menu, false, "GRAW",
+                    "Campaign: the port's pause menu, with PC Settings and Quit to desktop, in place of the game's pause "
+                    "list. Off = the game's own");
+REXCVAR_DEFINE_BOOL(graw_pause_hide_hud, true, "GRAW",
+                    "Campaign: nothing else of the game's menus and HUD is drawn behind the port's pause menu");
 
 namespace {
 // --- Pause menu rows (graw_pause_rows; NOTES 39) ---------------------------------------------------------
@@ -935,12 +1041,30 @@ namespace {
 int g_fake_b = 0;  // 1: B goes down in this poll, 2: up
 bool g_in_poll = false;
 
-// --- Under a pause menu of our own (graw_pause_own; _shared/PAUSE-MENU.md, NOTES 61 and 65) -----------------------
-// The game's pause menu goes on working: it stops the world and does what a pick does. Only its main page is not drawn
-// (sub_82343A40, a page's draw with all it holds) and the picks come from graw_pause_pick, posted as the game's own
-// events. The page is known by the tag of its rows' handles (0x000N<tag>), learnt when they get their texts.
-uint32_t g_pause_tag = 0;
-std::atomic<int64_t> g_pause_page_ms{0};  // when the page was last to be drawn: the pause list is what the player sees
+// --- The port's pause menu (graw_pause_menu; _shared/PAUSE-MENU.md, NOTES 61 and 68) ------------------------------
+// The game's pause menu goes on working underneath: it stops the world and does what a pick does. Its list isn't drawn
+// (sub_82343A40, a page's draw with all it holds), and what the player picks in ours is posted as the game's own event.
+// Its script (8F0089ED) says when: only while state 03, the list, runs does it set the rows' states (native 0x93B, every
+// frame). So those calls mean "the list waits for a pick", and tell which rows the game offers now.
+// Rows with a question (reload, restart, quit) are asked in ours; the game then opens its own pop-up, which isn't drawn
+// and gets its Yes from here. Rows with a page of their own (statistics, tips, options) show the game's page; ours comes
+// back with the list.
+constexpr uint32_t kRowStatistics = 0xE384BEBF, kRowTips = 0x5BB40145, kRowLoad = 0xDAA5963E, kRowRestart = 0x2F431AA0;
+constexpr uint32_t kPauseRowKeys[] = {kRowStatistics, kRowTips, kRowLoad, kRowRestart, kRowOptions, kRowQuit};
+
+std::recursive_mutex g_pause_menu_mutex;  // the pointer, not the menu; a row's action may open or close it
+std::unique_ptr<rex::ui::PauseMenu> g_pause_menu;
+std::atomic<bool> g_have_pause_menu{false};
+std::atomic<bool> g_pause_menu_up{false};     // on the screen, fading included
+std::atomic<int64_t> g_popup_hidden_until{0};  // the game's pop-up gets its answer from here
+
+// The page and its rows are known by the tag of the rows' handles (0x000N<tag>), learnt when they get their texts.
+std::atomic<uint32_t> g_pause_tag{0};
+std::atomic<int64_t> g_pause_list_ms{0};    // the script's list ran last
+std::atomic<uint32_t> g_pause_offered{~0u};  // bit N: the game offers row N now
+std::atomic<int64_t> g_popup_ms{0};         // a pop-up with a Yes opened last
+std::mutex g_pause_texts_mutex;
+std::unordered_map<uint32_t, std::u16string> g_row_texts;  // by handle; the pause list's once its tag is known
 
 int64_t SteadyMs() {
   return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch())
@@ -962,33 +1086,178 @@ uint32_t PageOf(uint8_t* base, uint32_t tag) {
   return 0;
 }
 
-// graw_pause_pick: once, while the pause list is up. "resume" = the game's own B.
-void TakePausePick(PPCContext& ctx, uint8_t* base) {
-  if (!REXCVAR_GET(graw_pause_own) || SteadyMs() - g_pause_page_ms.load() > 200) return;
-  const std::string pick = REXCVAR_GET(graw_pause_pick);
-  if (pick.empty()) return;
-  REXCVAR_SET(graw_pause_pick, "");
-  if (pick == "resume") {
-    g_fake_b = 1;
-    REXLOG_INFO("[graw] pause menu of our own: resume");
-    return;
+std::string Utf8(const std::u16string& text) {
+  std::string out;
+  for (size_t i = 0; i < text.size(); ++i) {
+    uint32_t c = text[i];
+    if (c >= 0xD800 && c < 0xDC00 && i + 1 < text.size()) c = 0x10000 + ((c - 0xD800) << 10) + (text[++i] - 0xDC00u);
+    if (c < 0x80) {
+      out += char(c);
+    } else if (c < 0x800) {
+      out += char(0xC0 | c >> 6);
+      out += char(0x80 | (c & 63));
+    } else if (c < 0x10000) {
+      out += char(0xE0 | c >> 12);
+      out += char(0x80 | (c >> 6 & 63));
+      out += char(0x80 | (c & 63));
+    } else {
+      out += char(0xF0 | c >> 18);
+      out += char(0x80 | (c >> 12 & 63));
+      out += char(0x80 | (c >> 6 & 63));
+      out += char(0x80 | (c & 63));
+    }
   }
-  constexpr std::pair<std::string_view, uint32_t> kPicks[] = {
-      {"statistics", 0xE384BEBF}, {"tips", 0x5BB40145},           {"load", 0xDAA5963E}, {"restart", 0x2F431AA0},
-      {"options", kRowOptions},   {"pcsettings", kRowPcSettings}, {"quit", kRowQuit},   {"exit", kRowExitGame}};
-  for (const auto& [id, key] : kPicks) {
-    if (pick != id) continue;
-    static uint32_t event = 0;
-    if (!event) event = rex::Runtime::instance()->memory()->SystemHeapAlloc(16);
-    REX_STORE_U32(event, kEventPicked);
-    REX_STORE_U32(event + 4, 0);
-    REX_STORE_U32(event + 8, 0);
-    REX_STORE_U32(event + 12, key);
-    REXLOG_INFO("[graw] pause menu of our own: {} picked", pick);
-    CallGuest(ctx, base, sub_821B8390, {0x8266B3DC, event});  // with our hook: PC settings and Exit game are ours
-    return;
+  return out;
+}
+
+struct OwnPause {
+  PPCContext* ctx = nullptr;  // of the poll the rows' actions run in
+  uint8_t* base = nullptr;
+  bool opened = false;        // ours stands for the list that is up now
+  bool answer_yes = false;    // the game's pop-up, once it is there
+  int64_t picked_ms = 0;
+  uint32_t offered = 0;       // as shown
+};
+OwnPause g_own;
+
+void PostPick(uint32_t key) {
+  static uint32_t event = 0;
+  if (!event) event = rex::Runtime::instance()->memory()->SystemHeapAlloc(16);
+  uint8_t* base = g_own.base;
+  REX_STORE_U32(event, kEventPicked);
+  REX_STORE_U32(event + 4, 0);
+  REX_STORE_U32(event + 8, 0);
+  REX_STORE_U32(event + 12, key);
+  CallGuest(*g_own.ctx, base, sub_821B8390, {0x8266B3DC, event});
+}
+
+void PickPauseRow(uint32_t key, bool answer_yes) {
+  REXLOG_INFO("[graw] pause menu: {:08X} picked{}", key, answer_yes ? ", its question answered" : "");
+  g_own.picked_ms = SteadyMs();
+  g_own.answer_yes = answer_yes;
+  if (answer_yes) {
+    g_popup_ms = 0;
+    g_popup_hidden_until = g_own.picked_ms + 1500;
   }
-  REXLOG_WARN("[graw] pause menu of our own: no row '{}'", pick);
+  PostPick(key);
+}
+
+std::vector<rex::ui::PauseMenuRow> PauseRows() {
+  using Row = rex::ui::PauseMenuRow;
+  std::vector<Row> rows;
+  auto add = [&](Row::Place place, const char* id, std::string label, const char* help) -> Row& {
+    Row& row = rows.emplace_back();
+    row.place = place;
+    row.id = id;
+    row.label = std::move(label);
+    row.help = help;
+    return row;
+  };
+  // The game's own words for its rows, in its language; an English one where a text wasn't seen.
+  auto text = [](uint32_t n, const char* english) {
+    std::lock_guard lock(g_pause_texts_mutex);
+    const auto it = g_row_texts.find(n << 16 | g_pause_tag.load());
+    if (it == g_row_texts.end() || it->second.empty()) {
+      REXLOG_WARN("[graw] pause menu: no text of the game's for row {}", n);
+      return std::string(english);
+    }
+    return Utf8(it->second);
+  };
+  auto offered = [](uint32_t n) { return (g_own.offered >> n & 1) != 0; };
+  add(Row::Place::kResume, "resume", "Resume", "Back to the mission.").action = [] {
+    REXLOG_INFO("[graw] pause menu: resume");
+    g_own.picked_ms = SteadyMs();
+    g_fake_b = 1;  // the game's own B
+  };
+  if (offered(1)) {
+    add(Row::Place::kGame, "statistics", text(1, "Statistics"), "How the mission is going.").action = [] {
+      PickPauseRow(kRowStatistics, false);
+    };
+  }
+  if (offered(2)) {
+    add(Row::Place::kGame, "tips", text(2, "Tips"), "The game's short training films.").action = [] {
+      PickPauseRow(kRowTips, false);
+    };
+  }
+  // Two rows that lose progress: asked first. In Training the first one is "Skip the training".
+  if (offered(3)) {
+    Row& row = add(Row::Place::kGame, "load", text(3, "Load last save"), "Progress since the last save is lost.");
+    row.confirm = row.label + "?";
+    row.action = [] { PickPauseRow(kRowLoad, true); };
+  }
+  if (offered(4)) {
+    Row& row = add(Row::Place::kGame, "restart", text(4, "Restart mission"), "Begin this mission again.");
+    row.confirm = row.label + "?";
+    row.action = [] { PickPauseRow(kRowRestart, true); };
+  }
+  if (offered(5)) {
+    add(Row::Place::kGame, "options", text(5, "Options"), "The game's own options: controller, brightness, camera, music.")
+        .action = [] { PickPauseRow(kRowOptions, false); };
+  }
+  add(Row::Place::kSettings, "settings", "PC Settings", "Picture, sound, controls and keys.");
+  if (offered(6)) {
+    Row& row = add(Row::Place::kLeave, "quit", text(6, "Quit game"), "Back to the campaign's menu.");
+    row.confirm = "Quit to the campaign's menu? Progress since the last save is lost.";
+    row.action = [] { PickPauseRow(kRowQuit, true); };
+  }
+  Row& row = add(Row::Place::kQuit, "exit", "Quit to desktop", "Close the game.");
+  row.confirm = "Quit to desktop? Progress since the last save is lost.";
+  row.stay_open = true;
+  row.action = [] {
+    REXLOG_INFO("[graw] pause menu: quit to desktop");
+    graw::RequestExit();
+  };
+  return rows;
+}
+
+// Once a frame, before the menus' pad poll.
+void RunPauseMenu(PPCContext& ctx, uint8_t* base) {
+  if (!g_have_pause_menu) return;
+  std::lock_guard lock(g_pause_menu_mutex);
+  if (!g_pause_menu) return;
+  static bool prepared = false;
+  if (!prepared && REXCVAR_GET(graw_pause_menu)) {
+    prepared = true;
+    g_pause_menu->Prepare();  // the game's font, read ahead
+  }
+  g_own.ctx = &ctx;
+  g_own.base = base;
+  const int64_t now = SteadyMs();
+  const bool list = g_pause_list_ms && now - g_pause_list_ms < 200;
+  // The game's pop-up is there: its Yes. (A pop-up that never comes is drawn again after 1.5 s, for the player.)
+  if (g_own.answer_yes && g_popup_ms) {
+    g_own.answer_yes = false;
+    g_popup_hidden_until = now + 500;
+    REXLOG_INFO("[graw] pause menu: the game's question gets its Yes");
+    PostPick(kPopupYes);
+  } else if (g_own.answer_yes && now > g_popup_hidden_until) {
+    g_own.answer_yes = false;
+    REXLOG_WARN("[graw] pause menu: the game asked nothing; its own menu goes on");
+  }
+  if (!list) {
+    // Left by a pick, or by the game itself.
+    if (g_pause_menu->IsOpen()) {
+      REXLOG_INFO("[graw] pause menu: the game left its pause list");
+      g_pause_menu->Close();
+    }
+    g_own.opened = false;
+  } else if (REXCVAR_GET(graw_pause_menu)) {
+    const uint32_t offered = g_pause_offered;
+    if (g_own.opened && !g_pause_menu->IsOpen() && now - g_own.picked_ms > 1500) {
+      g_own.opened = false;  // the pick changed nothing: never a pause without a menu
+    }
+    if (!g_own.opened || (g_pause_menu->IsOpen() && offered != g_own.offered)) {
+      REXLOG_INFO("[graw] pause menu: {} (rows offered {:02X})", g_own.opened ? "other rows" : "opened", offered & 0x7E);
+      g_own.opened = true;
+      g_own.offered = offered;
+      g_own.picked_ms = now;
+      g_pause_menu->Open(PauseRows());
+    }
+  }
+  g_pause_menu->RunActions();
+  g_pause_menu_up = g_pause_menu->HidesGameMenu();
+  graw::SetMenuMouseOff(g_pause_menu_up);  // it has the mouse itself
+  g_own.ctx = nullptr;
 }
 
 bool IsB(uint8_t* base, uint32_t i) {
@@ -996,13 +1265,154 @@ bool IsB(uint8_t* base, uint32_t i) {
 }
 }  // namespace
 
+// --- The mouse on the rows of the campaign's menus (graw_campaign_mouse_rows; NOTES 70) ----------------------------
+// The same idea as GRAW 2's campaign (its graw2_menu_point.cpp), on this game's older MAGMA:
+//   page   : + 8 / + 0xC its widgets (pointers), + 0x20 bit 0x40 = shown, + 0x24 the widget with the focus
+//   widget : + 8 its object, + 0x18 bit 0x80 = shown, + 0x4C bit 0x40 = can have the focus, bit 0x10 = has it;
+//            vtable + 0xC / + 0x10 = gained / lost the focus (they tell the script, which shows the row's text)
+//   object : vtable + 0xC its type; a menu row is type 2, vtable 0x82001410, bounds sub_82364718(object, out:
+//            {x0, x1, y0, y1} s16)
+//   the renderer (0x8264BC20): u8 + 0 places on its stack, 12 bytes each from + 4: + 8 / + 0xA x and y, already added up
+// All menus are drawn by sub_8216E9F8, a page by sub_82343A40. The keys go to the page on top of two stacks (the menu
+// manager + 0x1F4 and + 0x210, 8 bytes an entry; sub_8216E6A0). The D-pad moves the focus in sub_82351338: old "lost",
+// new "gained"; sub_8234D698(page, widget) does the same and writes the page's focus too, as the script's own
+// "focus this row" (sub_82170568).
+REXCVAR_DEFINE_BOOL(graw_campaign_mouse_rows, true, "GRAW",
+                    "Campaign menus: moving the mouse over a row selects it (off = the wheel and keys only)")
+    .lifecycle(rex::cvar::Lifecycle::kHotReload);
+REXCVAR_DECLARE(bool, graw_log_menu_mouse);
+
+namespace {
+struct MenuRow {
+  uint32_t page, widget;
+  int x0, x1, y0, y1;  // 1280x720
+};
+thread_local bool t_drawing_menus = false;
+thread_local std::vector<MenuRow> t_rows;
+std::mutex g_rows_mutex;
+std::vector<MenuRow> g_shown_rows;  // the last picture's, from the drawing thread to the one that hands out the keys
+
+bool GuestHeap(uint32_t a) { return a >= 0x40000000u && a < 0xC0000000u && !(a & 3); }
+
+template <typename F>
+void ForEachWidget(uint8_t* base, uint32_t page, F&& f) {
+  const uint32_t begin = REX_LOAD_U32(page + 8), end = REX_LOAD_U32(page + 0xC);
+  if (!GuestHeap(begin) || end < begin || end - begin > 4 * 256) return;
+  for (uint32_t p = begin; p < end; p += 4) {
+    const uint32_t widget = REX_LOAD_U32(p);
+    if (GuestHeap(widget)) f(widget);
+  }
+}
+
+// A page is about to be drawn: where its rows will be.
+void NoteMenuRows(PPCContext& ctx, uint8_t* base, uint32_t page) {
+  constexpr uint32_t kRowVtable = 0x82001410;
+  if (!t_drawing_menus || !GuestHeap(page) || !(REX_LOAD_U8(page + 0x20) & 0x40)) return;
+  const uint32_t renderer = REX_LOAD_U32(0x8264BC20), depth = renderer ? REX_LOAD_U8(renderer) : 0;
+  const uint32_t place = depth ? renderer + 4 + (depth - 1) * 12 : 0;
+  const int px = place ? int16_t(REX_LOAD_U16(place + 8)) : 0, py = place ? int16_t(REX_LOAD_U16(place + 10)) : 0;
+  const uint32_t out = ((ctx.r1.u32 - 0x200) & ~15u) + 0x100;  // free space in CallGuest's frame
+  ForEachWidget(base, page, [&](uint32_t widget) {
+    const uint32_t object = REX_LOAD_U32(widget + 8);
+    if (!GuestHeap(object) || !(REX_LOAD_U8(widget + 0x18) & 0x80) || REX_LOAD_U32(object) != kRowVtable) return;
+    REX_STORE_U32(out, 0);
+    REX_STORE_U32(out + 4, 0);
+    CallGuest(ctx, base, sub_82364718, {object, out});
+    const auto at = [&](uint32_t i) { return int(int16_t(REX_LOAD_U16(out + i * 2))); };
+    const MenuRow row{page, widget, px + at(0), px + at(1), py + at(2), py + at(3)};
+    if (row.x1 > row.x0 && row.y1 > row.y0 && t_rows.size() < 256) t_rows.push_back(row);
+  });
+}
+
+// The page the keys go to, 0 = none with rows.
+uint32_t KeyPage(uint8_t* base, const std::vector<MenuRow>& rows) {
+  const uint32_t manager = REX_LOAD_U32(0x8264BA54);
+  if (!manager) return 0;
+  for (uint32_t stack : {manager + 0x210, manager + 0x1F4}) {
+    const uint32_t begin = REX_LOAD_U32(stack + 4), end = REX_LOAD_U32(stack + 8);
+    if (!GuestHeap(begin) || end < begin + 8) continue;
+    const uint32_t page = REX_LOAD_U32(end - 8);
+    for (const MenuRow& r : rows) {
+      if (r.page == page) return page;
+    }
+  }
+  return 0;
+}
+
+// Once per read of the pads, on the menus' own thread. A mouse that doesn't move leaves the focus to the keys and pad.
+void PointAtMenuRows(PPCContext& ctx, uint8_t* base) {
+  if (!REXCVAR_GET(graw_campaign_mouse_rows)) return;
+  float u = 0.0f, v = 0.0f;
+  if (!graw::PointerInMenu(&u, &v)) {
+    graw::SetPointerOnRow(graw::PointerRow::kUnknown);
+    return;
+  }
+  std::vector<MenuRow> rows;
+  {
+    std::lock_guard<std::mutex> lock(g_rows_mutex);
+    rows = g_shown_rows;
+  }
+  static float last_u = -1.0f, last_v = -1.0f;
+  const bool moved = u != last_u || v != last_v;
+  last_u = u;
+  last_v = v;
+  const int x = int(u * 1280.0f), y = int(v * 720.0f);
+  const uint32_t page = KeyPage(base, rows);
+  static int64_t logged_ms = 0;
+  if (REXCVAR_GET(graw_log_menu_mouse) && SteadyMs() - logged_ms > 1000) {
+    logged_ms = SteadyMs();
+    REXLOG_INFO("[graw] menu rows: {} drawn, keys go to page {:08X}, pointer {} {}", rows.size(), page, x, y);
+    for (const MenuRow& r : rows) {
+      REXLOG_INFO("[graw] menu rows:   page {:08X} widget {:08X} flags {:02X} x {}..{} y {}..{}", r.page, r.widget,
+                  REX_LOAD_U8(r.widget + 0x4C), r.x0, r.x1, r.y0, r.y1);
+    }
+  }
+  if (!page) {
+    graw::SetPointerOnRow(graw::PointerRow::kUnknown);
+    return;
+  }
+  // A row's bounds hold its glow too, so neighbours can overlap: the one whose middle is nearest.
+  const MenuRow* hit = nullptr;
+  for (const MenuRow& r : rows) {
+    if (r.page != page || x < r.x0 || x >= r.x1 || y < r.y0 || y >= r.y1) continue;
+    if (!hit || std::abs(2 * y - r.y0 - r.y1) < std::abs(2 * y - hit->y0 - hit->y1)) hit = &r;
+  }
+  bool usable = false, focused = false;
+  if (hit) {
+    ForEachWidget(base, page, [&](uint32_t widget) {  // still there?
+      if (widget != hit->widget) return;
+      const uint8_t flags = REX_LOAD_U8(widget + 0x4C);
+      usable = (REX_LOAD_U8(widget + 0x18) & 0x80) && (flags & 0x40);
+      focused = (flags & 0x10) != 0;
+    });
+  }
+  graw::SetPointerOnRow(usable ? graw::PointerRow::kOnRow : graw::PointerRow::kBesideRows);
+  if (!usable || focused || !moved) return;
+  if (REXCVAR_GET(graw_log_menu_mouse)) {
+    REXLOG_INFO("[graw] menu mouse: widget {:08X} -> {:08X}", REX_LOAD_U32(page + 0x24), hit->widget);
+  }
+  CallGuest(ctx, base, sub_8234D698, {page, hit->widget});
+}
+}  // namespace
+
+// All menus of a picture are drawn.
+REX_HOOK_RAW(sub_8216E9F8) {
+  t_rows.clear();
+  t_drawing_menus = REXCVAR_GET(graw_campaign_mouse_rows) && graw::MenuShown();
+  __imp__sub_8216E9F8(ctx, base);
+  t_drawing_menus = false;
+  std::lock_guard<std::mutex> lock(g_rows_mutex);
+  g_shown_rows.swap(t_rows);
+}
+
 REX_HOOK_RAW(sub_8216E7B0) {
   if (g_close_pc_page) {
     g_close_pc_page = false;
     g_fake_b = 1;
     REXLOG_INFO("[graw] PC SETTINGS: the page closes (a B press)");
   }
-  TakePausePick(ctx, base);
+  RunPauseMenu(ctx, base);
+  if (!g_pause_menu_up) PointAtMenuRows(ctx, base);
   g_in_poll = true;
   __imp__sub_8216E7B0(ctx, base);
   g_in_poll = false;
@@ -1045,6 +1455,19 @@ REX_HOOK_RAW(sub_82104B40) {
   }
   __imp__sub_82104B40(ctx, base);
   const uint32_t n = handle >> 16;
+  if (n >= 1 && n <= std::size(kPauseRowKeys)) {
+    std::lock_guard lock(g_pause_texts_mutex);
+    g_row_texts[handle] = text;
+    // Its script gives the list's rows their texts at the start of a mission, Quit game last.
+    if (n == std::size(kPauseRowKeys) && (handle & 0xFFFFu) != g_pause_tag) {
+      const uint32_t obj = CallGuest(ctx, base, sub_821B7AD8, {REX_LOAD_U32(0x8264BA54), handle});
+      if (obj && HoldsKey(base, obj, kRowQuit)) {
+        g_pause_tag = handle & 0xFFFFu;
+        g_pause_offered = ~0u;
+        REXLOG_INFO("[graw] pause menu: the list's rows are 0x000N{:04X}", handle & 0xFFFFu);
+      }
+    }
+  }
   if (n >= 1 && n <= uint32_t(kPageRows)) {
     // Every page's row texts, by handle: the Options page's are kept once its tag is known.
     static std::unordered_map<uint32_t, std::u16string> seen;
@@ -1074,20 +1497,57 @@ REX_HOOK_RAW(sub_82104B40) {
       continue;
     }
     CallGuest(ctx, base, sub_8216E568, {REX_LOAD_U32(obj + 8), row.text});
-    g_pause_tag = handle & 0xFFFFu;
     REXLOG_INFO("[graw] pause menu: row {:08X} labelled (handle {:08X})", row.key, h);
   }
 }
 
 
+void graw::SetPauseMenu(std::unique_ptr<rex::ui::PauseMenu> menu) {
+  std::lock_guard lock(g_pause_menu_mutex);
+  g_pause_menu = std::move(menu);
+  g_have_pause_menu = g_pause_menu != nullptr;
+}
+
+std::unique_ptr<rex::ui::PauseMenu> graw::TakePauseMenu() {
+  std::lock_guard lock(g_pause_menu_mutex);
+  g_have_pause_menu = g_pause_menu_up = false;
+  return std::move(g_pause_menu);
+}
+
+// sub_82104BC8(group, row handle, state): native 0x93B. The pause script's state 03 calls it for its rows every frame:
+// state 1 = the row can be picked, 0 and 2 = not now.
+REX_HOOK_RAW(sub_82104BC8) {
+  const uint32_t row = ctx.r4.u32, n = row >> 16, tag = g_pause_tag;
+  if (tag && (row & 0xFFFFu) == tag && n >= 1 && n <= std::size(kPauseRowKeys)) {
+    if (ctx.r5.u32 == 1) {
+      g_pause_offered.fetch_or(1u << n);
+    } else {
+      g_pause_offered.fetch_and(~(1u << n));
+    }
+    // Restart and Quit: only state 03 sets those to 0 or 1 (the setup before gives 2).
+    if (n == 4 && ctx.r5.u32 != 2) g_pause_list_ms = SteadyMs();
+  }
+  __imp__sub_82104BC8(ctx, base);
+}
+
+// sub_82104C10(row handle): native 0x936. The pop-up's opening (fn1B) calls it with its Yes row.
+REX_HOOK_RAW(sub_82104C10) {
+  const uint32_t handle = ctx.r3.u32;
+  __imp__sub_82104C10(ctx, base);
+  if (!REXCVAR_GET(graw_pause_menu)) return;
+  const uint32_t obj = CallGuest(ctx, base, sub_821B7AD8, {REX_LOAD_U32(0x8264BA54), handle});
+  if (obj && HoldsKey(base, obj, kPopupYes)) g_popup_ms = SteadyMs();
+}
+
 // sub_82343A40(page): draws a menu page's rows, panel and title (its list, +8), each with sub_8234FB00.
 REX_HOOK_RAW(sub_82343A40) {
-  if (g_pause_tag && REXCVAR_GET(graw_pause_own) && ctx.r3.u32 && ctx.r3.u32 == PageOf(base, g_pause_tag)) {
-    if (SteadyMs() - g_pause_page_ms.exchange(SteadyMs()) > 1000) {
-      REXLOG_INFO("[graw] pause menu of our own: the pause list is up, not drawn (page {:08X})", ctx.r3.u32);
-    }
-    return;
+  if (g_have_pause_menu && REXCVAR_GET(graw_pause_menu)) {
+    const uint32_t page = ctx.r3.u32, tag = g_pause_tag;
+    // The list itself: never. The others: not while ours is up or the game's question gets its answer from it.
+    if (tag && page && page == PageOf(base, tag)) return;
+    if ((g_pause_menu_up && REXCVAR_GET(graw_pause_hide_hud)) || SteadyMs() < g_popup_hidden_until) return;
   }
+  NoteMenuRows(ctx, base, ctx.r3.u32);
   __imp__sub_82343A40(ctx, base);
 }
 

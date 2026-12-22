@@ -16,7 +16,8 @@
 //                 338 x 48 pixels, 88 right of and 8 below that (measured in the lobby, NOTES 66). The item's flags,
 //                 item + 0x4C: 0x40 = can have the focus.
 //   "set focus"(page, item) tells the old and the new item, then sets page + 0x28.
-//   "choose row"(list, row, redraw, force) is what the D-pad's steps call.
+//   "choose row"(list, row, redraw, force) is what the D-pad's steps call; the list's input handler (sub_822D0DF8) then
+//   calls the item's vtable + 12, which "set focus" calls too.
 // The pointer chooses a row only when it moved, so a resting mouse never fights the pad. The call is made on the
 // game's own thread, just before it reads the pads.
 #pragma once
@@ -30,6 +31,7 @@
 #include <rex/hook.h>
 #include <rex/logging.h>
 #include <rex/memory/utils.h>
+#include <rex/ppc/func.h>
 
 #include "graw_menu_mouse.h"
 
@@ -172,6 +174,14 @@ inline void PointAtRows(PPCContext& ctx, uint8_t* base, GuestCall choose_row, Gu
   ctx.r5.u64 = 0;
   ctx.r6.u64 = 0;
   choose_row(ctx, base);
+  // As the list's own input handler does after a step: the item's "changed" (its vtable + 12), which the page
+  // answers by showing the row's help text.
+  const uint32_t changed = GuestPointer(item) ? U32(base, U32(base, item) + 12) : 0;
+  if (changed >= 0x82000000 && changed < 0x83000000) {
+    ctx.r3.u64 = item;
+    ctx.ctr.u64 = changed;
+    if (PPCFunc* fn = rex::runtime::ResolveIndirectFunction(changed)) fn(ctx, base);
+  }
   ctx = saved;
 }
 
