@@ -1771,3 +1771,17 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       The rows of the in-match menu are placed inside their panel: the panel's corner is in the item's caption (+ 0x5C).
       Lobby: every row is an item of its own; sub_822CA018(page, item) moves the focus.
     - **Vibration** is off in every test run on the Deck (`tools/deck/remote_run.sh`, `run_native.sh`); players keep it.
+
+67. **2026-12-22 - The scene is drawn once instead of three times (`vulkan_merge_bands`, off).**
+    - **What the game does:** the campaign's 4x MSAA scene (1280x720) doesn't fit the EDRAM, so the game draws it in three bands of
+      256, 256 and 208 lines (predicated tiling): the same command buffers three times with another PA_SC_WINDOW_OFFSET. The
+      GPU trace shows the three bands to be the same draw for draw (684 draws and 1.04 million vertices each; the first band has
+      one more at its start, a clear). No culling per band. Each band ends with a depth and a colour resolve, which clear.
+    - **What the switch does:** the scene goes into render targets 720 lines high (host targets of this pitch have 512), the draws
+      of bands 2 and 3 are skipped, and each band's resolve reads its own lines. Same render pass, so no new pipelines.
+      `BandMerge` (SDK, `band_merge.h`) decides: only if the scene before was a clean set of bands (the same draws in each,
+      resolves only at the end, depth and colour cleared by them). Anything else ends the merge, the lines go back to the usual
+      targets, and it tries again later, more rarely each time. Only at 1x, because it needs `vulkan_direct_resolve_msaa4x`.
+    - **Deck, standing in Training, switched inside one run** (`tests/input/deck_bands.txt`, db_a, 20 s each): 60.0 FPS always;
+      off 14.6 and 14.8 W, on 10.2 and 10.4 W; the command thread 13.4 and 13.5 ms a frame off, 11.5 and 11.4 on. 3,758 scenes
+      merged, none failed.

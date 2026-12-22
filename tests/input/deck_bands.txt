@@ -1,0 +1,34 @@
+# Steam Deck, campaign (Training): vulkan_merge_bands (NOTES 67). Paused pictures off, on, off, on; then watts and frame
+# times standing, 20 s each, off and on in turn, and a walk with it on. Read with tools/deck/walk_stats.py.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+44000  set debug_log_bands 12
++500   set debug_log_indirect_buffers 400
++1500  press START 150
++2000  snap db_off1
++500   set debug_log_bands 6
++0     set vulkan_merge_bands true
++2000  snap db_on1
++500   set vulkan_merge_bands false
++2000  snap db_off2
++500   set vulkan_merge_bands true
++2000  snap db_on2
++500   press START 150
++3000  log phase: on_1
++20000 set vulkan_merge_bands false
++0     log phase: off_1
++20000 set vulkan_merge_bands true
++0     log phase: on_2
++20000 set vulkan_merge_bands false
++0     log phase: off_2
++20000 set vulkan_merge_bands true
++0     log phase: walk
++0     stick L 0 1 14000
++14000 log phase: end
++500   set debug_log_bands 12
++500   snap db_end
++500   quit
