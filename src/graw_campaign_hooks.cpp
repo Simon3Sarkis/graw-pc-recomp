@@ -255,6 +255,12 @@ REXCVAR_DEFINE_STRING(graw_log_magma_page, "", "GRAW/Debug",
 REXCVAR_DEFINE_BOOL(graw_pause_rows, true, "GRAW",
                     "Campaign pause menu: PC settings (after Options) and Exit game (after Quit game) rows; "
                     "Exit game asks with the game's own Quit popup, then closes the game");
+REXCVAR_DEFINE_BOOL(graw_pause_own, false, "GRAW/Debug",
+                    "Campaign: the game's own pause list is not drawn and takes its picks from graw_pause_pick. Off "
+                    "until the shared pause menu draws in its place");
+REXCVAR_DEFINE_STRING(graw_pause_pick, "", "GRAW/Debug",
+                      "The row to pick in the pause list (with graw_pause_own): resume statistics tips load restart "
+                      "options pcsettings quit exit");
 
 namespace {
 // --- Pause menu rows (graw_pause_rows; NOTES 39) ---------------------------------------------------------
@@ -926,6 +932,63 @@ bool OnPcPageEvent(PPCContext& ctx, uint8_t* base, uint32_t e) {
 namespace {
 int g_fake_b = 0;  // 1: B goes down in this poll, 2: up
 bool g_in_poll = false;
+
+// --- Under a pause menu of our own (graw_pause_own; _shared/PAUSE-MENU.md, NOTES 61 and 65) -----------------------
+// The game's pause menu goes on working: it stops the world and does what a pick does. Only its main page is not drawn
+// (sub_8234FB00, a page's draw with all it holds) and the picks come from graw_pause_pick, posted as the game's own
+// events. The page is known by the tag of its rows' handles (0x000N<tag>), learnt when they get their texts.
+uint32_t g_pause_tag = 0;
+std::atomic<int64_t> g_pause_page_ms{0};  // when the page was last to be drawn: the pause list is what the player sees
+
+int64_t SteadyMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch())
+      .count();
+}
+
+// The page of a row handle, as sub_821B7AD8 finds it: the menu manager's screens (+464: 3 words each, the screen and
+// its tag; +470 the number of words), a screen's pages (+8).
+uint32_t PageOf(uint8_t* base, uint32_t tag) {
+  const uint32_t manager = REX_LOAD_U32(0x8264BA54);
+  if (!manager) return 0;
+  const uint32_t list = REX_LOAD_U32(manager + 464), words = REX_LOAD_U16(manager + 470);
+  for (uint32_t i = 0; i + 2 < words; i += 3) {
+    if (REX_LOAD_U32(list + (i + 2) * 4) != (tag & 0xFF)) continue;
+    const uint32_t screen = REX_LOAD_U32(list + i * 4), index = (tag >> 8) & 0xFF;
+    const uint32_t begin = screen ? REX_LOAD_U32(screen + 8) : 0, end = begin ? REX_LOAD_U32(screen + 12) : 0;
+    return begin + index * 4 < end ? REX_LOAD_U32(begin + index * 4) : 0;
+  }
+  return 0;
+}
+
+// graw_pause_pick: once, while the pause list is up. "resume" = the game's own B.
+void TakePausePick(PPCContext& ctx, uint8_t* base) {
+  if (!REXCVAR_GET(graw_pause_own) || SteadyMs() - g_pause_page_ms.load() > 200) return;
+  const std::string pick = REXCVAR_GET(graw_pause_pick);
+  if (pick.empty()) return;
+  REXCVAR_SET(graw_pause_pick, "");
+  if (pick == "resume") {
+    g_fake_b = 1;
+    REXLOG_INFO("[graw] pause menu of our own: resume");
+    return;
+  }
+  constexpr std::pair<std::string_view, uint32_t> kPicks[] = {
+      {"statistics", 0xE384BEBF}, {"tips", 0x5BB40145},           {"load", 0xDAA5963E}, {"restart", 0x2F431AA0},
+      {"options", kRowOptions},   {"pcsettings", kRowPcSettings}, {"quit", kRowQuit},   {"exit", kRowExitGame}};
+  for (const auto& [id, key] : kPicks) {
+    if (pick != id) continue;
+    static uint32_t event = 0;
+    if (!event) event = rex::Runtime::instance()->memory()->SystemHeapAlloc(16);
+    REX_STORE_U32(event, kEventPicked);
+    REX_STORE_U32(event + 4, 0);
+    REX_STORE_U32(event + 8, 0);
+    REX_STORE_U32(event + 12, key);
+    REXLOG_INFO("[graw] pause menu of our own: {} picked", pick);
+    CallGuest(ctx, base, sub_821B8390, {0x8266B3DC, event});  // with our hook: PC settings and Exit game are ours
+    return;
+  }
+  REXLOG_WARN("[graw] pause menu of our own: no row '{}'", pick);
+}
+
 bool IsB(uint8_t* base, uint32_t i) {
   return i < 16 && REX_LOAD_U32(REX_LOAD_U32(0x8264BA54) + 4 * (0x60 + i)) == kButtonB;
 }
@@ -937,6 +1000,7 @@ REX_HOOK_RAW(sub_8216E7B0) {
     g_fake_b = 1;
     REXLOG_INFO("[graw] PC SETTINGS: the page closes (a B press)");
   }
+  TakePausePick(ctx, base);
   g_in_poll = true;
   __imp__sub_8216E7B0(ctx, base);
   g_in_poll = false;
@@ -1008,10 +1072,21 @@ REX_HOOK_RAW(sub_82104B40) {
       continue;
     }
     CallGuest(ctx, base, sub_8216E568, {REX_LOAD_U32(obj + 8), row.text});
+    g_pause_tag = handle & 0xFFFFu;
     REXLOG_INFO("[graw] pause menu: row {:08X} labelled (handle {:08X})", row.key, h);
   }
 }
 
+
+// sub_8234FB00(page): draws a menu page with everything it holds (matched to GRAW 2's sub_826B9288).
+REX_HOOK_RAW(sub_8234FB00) {
+  if (g_pause_tag && REXCVAR_GET(graw_pause_own) && (REX_LOAD_U8(ctx.r3.u32 + 24) & 0x80) &&
+      PageOf(base, g_pause_tag) == ctx.r3.u32) {
+    g_pause_page_ms = SteadyMs();
+    return;
+  }
+  __imp__sub_8234FB00(ctx, base);
+}
 
 // Research (graw_log_menu_events): sub_82351750(sender) tells the listeners at sender+0x2C (vector begin +4,
 // end +8, last first; each enabled at +8) of a pick: method +0x10 (listener, sender). One posts the script's

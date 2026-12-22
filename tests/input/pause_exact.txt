@@ -1,0 +1,19 @@
+# The world stands still in the pause menu: the same picture with the direct texture writes off, on, off (NOTES 65).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+42000  press START 150
++4000  snap px_off1
++500   set vulkan_storage_image_texture_loads true
++0     set vulkan_storage_image_texture_loads_unscaled true
++2000  snap px_on1
++500   set vulkan_storage_image_texture_loads false
++0     set vulkan_storage_image_texture_loads_unscaled false
++2000  snap px_off2
++500   set vulkan_storage_image_texture_loads true
++0     set vulkan_storage_image_texture_loads_unscaled true
++2000  snap px_on2
++500   quit

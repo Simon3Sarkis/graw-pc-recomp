@@ -1,0 +1,41 @@
+# GPU switches one at a time, standing in Training (NOTES 65): frame rate and GPU time per phase, and a picture of each.
+# Run uncapped at 4K with --vulkan_gpu_timestamp_buckets=true; read with tools/frame_stats.py and tools/gpu_trace.py.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+34000  log phase: stock 1
++6000  snap ab_stock1
++300   set vulkan_storage_image_texture_loads true
++0     set vulkan_storage_image_texture_loads_unscaled true
++0     log phase: storage loads
++6000  snap ab_storage
++300   set vulkan_storage_image_texture_loads false
++0     set vulkan_storage_image_texture_loads_unscaled false
++0     set vulkan_deferred_resolve_clears true
++0     log phase: deferred clears
++6000  snap ab_clears
++300   set vulkan_deferred_resolve_clears false
++0     set vulkan_scaled_resolve_write_barrier_overlap_only true
++0     log phase: overlap barriers
++6000  snap ab_overlap
++300   set vulkan_scaled_resolve_write_barrier_overlap_only false
++0     set vulkan_direct_resolve_fast32 true
++0     log phase: direct resolves
++6000  snap ab_direct
++300   set vulkan_storage_image_texture_loads true
++0     set vulkan_storage_image_texture_loads_unscaled true
++0     set vulkan_deferred_resolve_clears true
++0     set vulkan_scaled_resolve_write_barrier_overlap_only true
++0     log phase: all four
++6000  snap ab_all
++300   set vulkan_storage_image_texture_loads false
++0     set vulkan_storage_image_texture_loads_unscaled false
++0     set vulkan_deferred_resolve_clears false
++0     set vulkan_scaled_resolve_write_barrier_overlap_only false
++0     set vulkan_direct_resolve_fast32 false
++0     log phase: stock 2
++6000  snap ab_stock2
++300   quit

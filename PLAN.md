@@ -66,8 +66,10 @@ The owner paused GRAW until after the weekly reset (Dec 25). Nothing is running 
   Waiting for the SDK session: prepare a game-made pixel shader's fragment libraries for the vertex shaders it
   meets (multiplayer play still builds 19, 169-302 ms each).
 - **Mouse camera:** written for the campaign and multiplayer (2026-12-21, NOTES 58): an exact angle per mouse count
-  in the camera's own turn. Not run yet: the tests are in NOTES 58.
-- **Unlocked frame rate:** written (NOTES 60), not run yet. It becomes the PC default once those tests pass.
+  in the camera's own turn. Proven in the campaign at 60 and unlocked (NOTES 64). Left: 120, a slow stick, multiplayer.
+- **Unlocked frame rate:** runs in the campaign (NOTES 64); the 240 Hz vblank step is gone. Left: how far it goes at 720p and 4K,
+  game speed against 60, 30 short starts. It becomes the PC default once those pass.
+- **Steam Deck:** Training stands at 50 FPS and walks at 53 (38 and 42 before; NOTES 64). Next: a steady 60, then watts.
 - **Custom pause menu:** the stock menus are mapped (NOTES 61); the shared one is being built in the SDK
   (`_shared/PAUSE-MENU.md`).
 - **Mouse in menus / keyboard prompts:** done for the campaign (title, before a mission, pause: ymenu1; "[Bksp] Back

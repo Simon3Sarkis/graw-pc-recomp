@@ -4,7 +4,9 @@
 // in the campaign) and for room in the command ring (sub_824D6B10). Every turn of both loops asks one function
 // "keep waiting?" (sub_824E0A00: 0 after 2 s without progress = the GPU hangs). graw_fence_pause_us sleeps after each
 // "yes": the waiting thread gives its core back, which on the Steam Deck is power the GPU can have. 0 = spins as the
-// console does. graw_log_fence_waits logs how long the game waited, i.e. how much of its time the GPU side holds it.
+// console does. On the Deck any sleep makes the processor lower its clock, and every frame misses its vblank (NOTES
+// 64), so graw_fence_spin_pauses keeps spinning with that many PAUSE instructions a turn instead: the core stays busy
+// but does less. graw_log_fence_waits logs how long the game waited, i.e. how much of its time the GPU side holds it.
 //
 // Use once per program: GRAW_FENCE_HOOKS(<keep waiting?>, <wait for fence>, <wait for ring room>)
 #pragma once
@@ -14,10 +16,13 @@
 #include <cstdint>
 #include <thread>
 
+#include <immintrin.h>
+
 #include <rex/cvar.h>
 #include <rex/logging.h>
 
 REXCVAR_DECLARE(int32_t, graw_fence_pause_us);
+REXCVAR_DECLARE(int32_t, graw_fence_spin_pauses);
 REXCVAR_DECLARE(bool, graw_log_fence_waits);
 
 namespace graw {
@@ -26,6 +31,7 @@ inline void FencePause() {
   if (const int32_t us = REXCVAR_GET(graw_fence_pause_us); us > 0) {
     std::this_thread::sleep_for(std::chrono::microseconds(us));
   }
+  for (int32_t i = REXCVAR_GET(graw_fence_spin_pauses); i > 0; --i) _mm_pause();
 }
 
 // Time from here to the end of the scope counts as waiting (only with graw_log_fence_waits). kind: 0 fence, 1 ring.

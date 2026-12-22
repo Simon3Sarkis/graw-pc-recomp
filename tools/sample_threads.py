@@ -5,7 +5,8 @@
 Finds the busiest threads (CPU time over a 1 s window), then samples each one's instruction pointer
 ~1000 times a second (SuspendThread + GetThreadContext + ResumeThread) and prints the hottest
 functions per thread, symbolized with llvm-symbolizer against the exe's PDB (recompiled game code
-shows up as sub_XXXXXXXX). Sampling pauses each thread for microseconds; fine for finding hot spots,
+shows up as sub_XXXXXXXX). Samples inside a Windows DLL are also listed by who called it: the first
+stack slot that points into the game, the SDK or the driver (a guess: a stale slot can fool it). Sampling pauses each thread for microseconds; fine for finding hot spots,
 not for exact timing.
 """
 import argparse
@@ -13,6 +14,7 @@ import collections
 import ctypes
 import ctypes.wintypes as wt
 import os
+import struct
 import subprocess
 import sys
 import time
@@ -50,6 +52,7 @@ k32.SuspendThread.restype = wt.DWORD
 k32.GetThreadContext.argtypes = [wt.HANDLE, ctypes.c_void_p]
 k32.GetThreadTimes.argtypes = [wt.HANDLE] + [ctypes.c_void_p] * 4
 k32.CloseHandle.argtypes = [wt.HANDLE]
+k32.ReadProcessMemory.argtypes = [wt.HANDLE, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p]
 psapi = ctypes.WinDLL('psapi')
 psapi.EnumProcessModules.argtypes = [wt.HANDLE, ctypes.c_void_p, wt.DWORD, ctypes.POINTER(wt.DWORD)]
 psapi.GetModuleFileNameExW.argtypes = [wt.HANDLE, ctypes.c_void_p, wt.LPWSTR, wt.DWORD]
@@ -137,6 +140,14 @@ def main():
     print('busiest threads (% of a core):', ', '.join(f'{t} {p:.0f}%' for p, t in busy))
 
     samples = {t: collections.Counter() for _, t in busy}
+    callers = {t: collections.Counter() for _, t in busy}
+    mods = module_base(pid, 'graw_campaign.exe')
+    system = ('ntdll', 'kernel32', 'kernelbase', 'win32u', 'ucrtbase', 'msvcp', 'vcruntime')
+    is_sys = lambda path: os.path.basename(path).lower().startswith(system)
+    sys_ranges = [(b, b + s) for b, (p, s) in mods.items() if is_sys(p)]
+    own_ranges = [(b, b + s) for b, (p, s) in mods.items() if not is_sys(p)]
+    hp = k32.OpenProcess(PROCESS_QUERY, False, pid)
+    stack, got = (ctypes.c_byte * 1536)(), ctypes.c_size_t()
     ctx = (ctypes.c_byte * (ctypes.sizeof(CONTEXT) + 16))()
     addr = (ctypes.addressof(ctx) + 15) & ~15
     pctx = ctypes.cast(addr, ctypes.POINTER(CONTEXT))
@@ -147,19 +158,26 @@ def main():
             h = handles[t]
             if k32.SuspendThread(h) == 0xFFFFFFFF:
                 continue
+            rip = 0; got.value = 0
             try:  # Ctrl+C here must not leave the game thread suspended.
                 pctx.contents.ContextFlags = CONTEXT_CONTROL
                 if k32.GetThreadContext(h, pctx):
-                    samples[t][pctx.contents.Rip] += 1
+                    rip = pctx.contents.Rip
+                    samples[t][rip] += 1
+                    if any(a <= rip < b for a, b in sys_ranges):
+                        k32.ReadProcessMemory(hp, pctx.contents.Regs[4], stack, len(stack), ctypes.byref(got))
             finally:
                 k32.ResumeThread(h)
+            for v in struct.unpack_from(f'<{got.value // 8}Q', stack):
+                if any(a <= v < b for a, b in own_ranges):
+                    callers[t][v] += 1
+                    break
         n += 1
         time.sleep(0.001)
     print(f'{n} sampling rounds over {args.seconds:.0f} s')
     import json
     work = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'work')
     os.makedirs(work, exist_ok=True)
-    mods = module_base(pid, 'graw_campaign.exe')
     with open(os.path.join(work, args.raw), 'w') as f:
         json.dump({'threads': {str(t): {str(k): v for k, v in c.items()} for t, c in samples.items()},
                    'modules': {str(b): [p, s] for b, (p, s) in mods.items()}}, f)
@@ -173,9 +191,8 @@ def main():
         return base, mods[base][0]
 
     llvm = r'C:\Program Files\LLVM\bin\llvm-symbolizer.exe'
-    for pct, t in busy:
-        c = samples[t]
-        total = sum(c.values()) or 1
+
+    def by_function(c):
         # Group by module + symbolized function.
         by_module = collections.defaultdict(list)
         for rip, k in c.items():
@@ -203,8 +220,15 @@ def main():
             else:
                 for o, k in items:
                     funcs[f'{mod}'] += k
+        return funcs
+
+    for pct, t in busy:
+        total = sum(samples[t].values()) or 1
         print(f'\nthread {t} ({pct:.0f}% of a core), {total} samples:')
-        for fn, k in funcs.most_common(args.top):
+        for fn, k in by_function(samples[t]).most_common(args.top):
+            print(f'  {100 * k / total:5.1f}%  {fn}')
+        print('  time in Windows DLLs, by caller:')
+        for fn, k in by_function(callers[t]).most_common(10):
             print(f'  {100 * k / total:5.1f}%  {fn}')
 
 

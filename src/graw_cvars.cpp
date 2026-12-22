@@ -36,6 +36,9 @@ REXCVAR_DEFINE_BOOL(graw_campaign_wide_hud, true, "GRAW",
 REXCVAR_DEFINE_INT32(graw_fence_pause_us, 0, "GRAW",
                      "Sleep this many microseconds each time Direct3D's wait for the GPU asks whether to go on waiting, "
                      "instead of spinning (0 = spins, as the console). 100 saved Forza 3 2.4 W on the Steam Deck");
+REXCVAR_DEFINE_INT32(graw_fence_spin_pauses, 0, "GRAW",
+                     "PAUSE instructions for each turn of Direct3D's wait for the GPU: it still spins, but does less work "
+                     "(0 = as the console)");
 REXCVAR_DEFINE_BOOL(graw_log_fence_waits, false, "GRAW/Debug",
                     "Every 2 s, log how long the game waited for the GPU (fence, room in the command ring)");
 REXCVAR_DEFINE_DOUBLE(graw_campaign_fov, 70.0, "GRAW",

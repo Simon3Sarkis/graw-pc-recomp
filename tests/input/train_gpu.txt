@@ -1,0 +1,20 @@
+# Where the GPU time goes (NOTES 65): every draw of two frames timed, in the menu and standing in Training.
+# Run with --vulkan_gpu_timestamp_buckets=true; read with tools/gpu_trace.py.
+0      log campaign start
+7000   log phase: menu
++0     set vulkan_gpu_timestamp_per_draw true
++100   set vulkan_gpu_timestamp_trace_frames 2
++800   set vulkan_gpu_timestamp_per_draw false
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+34000  log phase: stand
++4000  log phase: traced
++0     set vulkan_gpu_timestamp_per_draw true
++100   set vulkan_gpu_timestamp_trace_frames 2
++0     set log_rt_transfers 120
++900   set vulkan_gpu_timestamp_per_draw false
++1000  snap gpu_stand
++500   quit

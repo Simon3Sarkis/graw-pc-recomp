@@ -6,7 +6,7 @@
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 EXE="$1"; NAME="$2"; SCRIPT="$3"; shift 3
-if pgrep -af "SuperOdyssey|fifastreet|forza3|topspin|knights|graw" | grep -v "bash\|pgrep\|ssh"; then echo "another game runs"; exit 76; fi
+if ps -eo comm= | grep -E "^(SuperOdyssey|fifastreet|forza3|topspin|knights|graw)"; then echo "another game runs"; exit 76; fi
 UD="$PWD/userdata-$NAME"; [ -e "$UD" ] && { echo "$UD exists; pick another name"; exit 1; }
 mkdir -p "$UD" runs "snaps/$NAME"
 export DISPLAY="${DISPLAY:-:0}" LD_LIBRARY_PATH="$PWD"

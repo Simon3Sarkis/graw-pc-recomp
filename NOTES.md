@@ -1615,3 +1615,73 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       vblank). Its thread profile was taken in the menus: not a result for play.
     - Tests: `tests/input/train_cost.txt` with `tools/sample_threads.py` (PC), `tests/input/deck_walk.txt` with
       `tools/deck/remote_run.sh` and `walk_stats.py` (Deck). `tools/wsl_build.sh` builds the Linux version.
+
+64. **2026-12-21 - Mouse aim proven, the uncapped walk's first limit, and the Deck from 38 to 50 FPS (measured).**
+    - **Mouse aim** (`tests/input/camp_mouse_aim.txt`, `tools/aim_check.py`; wanted 11.0 degrees for 500 counts):
+
+      | | hip, right / left | aimed, right / left | 2000 counts | 300 up / down |
+      |---|---|---|---|---|
+      | 60 FPS | 11.107 / 11.137 | 10.988 / 11.013 | 43.997 | 6.60 |
+      | Unlocked (120-210 FPS) | 10.990 / 10.937 | 10.949 / 10.990 | 43.957 | 6.60 |
+
+      The shot hit where the crosshair was. Not run yet: 120 fixed, the slow stick at 60 against unlocked, multiplayer.
+    - **Uncapped Training walk, 1280x720 internal, RTX 4090:** 112 FPS standing, 118 walking. That was not the CPU's
+      limit: Direct3D waits for one vblank a frame (a WAIT_REG_MEM packet), and the guest vblank ran at 240 Hz, so the
+      frame rate could only be 240 / n. New `vblank_on_demand` (SDK, on, only with `frame_rate_unlocked`): the vblank
+      comes when the command thread waits for it (1000 a second at most, 240 Hz as the fallback). To be measured again.
+    - **Log fault:** the time in WAIT_REG_MEM was added up in whole microseconds per poll, and a poll takes less than
+      one: up to 2 ms of waiting a frame was missing from "[frame cpu]" in every earlier log. Fixed (it carries the ns).
+    - **Steam Deck, Training, `deck_walk.txt`, native Linux, 1280x720, Deck settings untouched** (frames drawn; two runs
+      a side, more for stock):
+
+      | | stand FPS | walk FPS | command thread | frames over 18 ms (stand) | APU |
+      |---|---|---|---|---|---|
+      | stock | 34-39 | 40-44 | 17.7-18.7 ms | 47-57 % | 12.3-13.2 W |
+      | command thread on core 0 (`gpu_command_thread_cpu=0`) | 38-41 | 46 | 17.3 ms | | 13.3-14.2 W |
+      | + cheaper draws | 48.0, 48.2 | 52.3, 52.3 | 16.7 ms | 25 % | 14.7 W |
+      | + `vulkan_submit_thread` | 49.8-50.6 | 53.2-53.4 | 14.5 ms | 19 % | 14.8-15.0 W |
+
+      A frame a little over 16.7 ms misses its vblank and takes 33, so small savings count double. At 15 W the Deck is at its
+      power limit: watts saved on the CPU now also buy frame rate.
+    - **Cheaper draws** (SDK, no switch: the same result by a shorter way): the debug check in
+      `UpdateBindings`' path returns before it touches a texture; the lowest set bit is found inline; runs of float
+      constants are copied whole (same output on 200,000 random masks); memory export ranges are tested before the
+      setting is looked up by name; draw timers only with `log_hitch_ms`. `UpdateBindings` went from 17 % of the
+      command thread to 4 %.
+    - Pictures of the same spot, before and after: they differ as much as two runs of the same build (0.6-4.8 % of the
+      pixels by more than 8 of 255, all on edges and the soldier's sway).
+
+    Tried and wrong:
+    - A sleep in the GPU fence spin on the Deck (`graw_fence_pause_us`): 100 us and 30 us both give ~31 FPS standing
+      instead of 50. The CPU clock drops (3.3 to 2.4 GHz), the command thread gets slower and every frame misses its
+      vblank. It does use only 6.9 W, but that is a 30 FPS game. Forza 3's saving doesn't carry over while this game
+      has no time to spare. Stays 0.
+    - `vulkan_submit_on_primary_buffer_end` off, and the three render target switches (NOTES 63): within the noise.
+    - Raising the guest vblank to 1000 Hz instead of `vblank_on_demand`: its timer would keep a core busy.
+
+65. **2026-12-21 - Uncapped on the PC: 4K from 76 to 134 FPS with one switch, 720p limited by the command thread.**
+    - **Training, RTX 4090, `frame_rate_unlocked` with `vblank_on_demand`, frames drawn, one run each:**
+
+      | | stand | walk | what holds it |
+      |---|---|---|---|
+      | 720p, 4 cores / 8 threads | 186 FPS | 217 FPS | the SDK's GPU command thread (5.1 of 5.4 ms) |
+      | 4K (3x) | 79 FPS | 84 FPS | the GPU (12.7 ms) |
+      | 4K, `vulkan_storage_image_texture_loads` | 134 FPS | - | the GPU (7.3 ms) |
+      | 60 cap, 720p | 60.0 FPS | 60.0 FPS | 10.0 and 4.6 ms a frame left over |
+
+    - **Where 13 ms of GPU went at 4K** (`tests/input/train_gpu.txt`, `tools/gpu_trace.py`): 5.9 ms in 25 copies from a
+      buffer into an image, for textures the game has just drawn; drawing 3.6, video memory dumps 1.1, transfers 0.8. With
+      the switch the untiling shader writes the image itself. `..._unscaled` (from GRAW 2) does the same at 1x.
+    - **The other switches** (`tests/input/train_ab.txt`, ab4k_a, one after the other in one run): stock 13.03 / 12.69 ms,
+      `vulkan_deferred_resolve_clears` 12.86, `vulkan_scaled_resolve_write_barrier_overlap_only` 12.83,
+      `vulkan_direct_resolve_fast32` 12.80: nothing beyond the noise. They stay off.
+    - Pictures with and without the switch look the same by eye; the camera sways, so the exact comparison is made with the
+      game paused (`tests/input/pause_exact.txt`, not run yet).
+    - **Measuring fault:** `longest_packets` read the clock twice for every GPU packet whenever `debug_log_frame_timing` was
+      on, about a tenth of the command thread on the Deck. The Deck numbers of NOTES 64 are lower than a player's.
+    - **Linux threw away every pipeline list prepared on Windows** ("kept 0 ... 308 corrupted"): the stored record was 58
+      bytes there and 60 here. Fixed with GRAW 2's change (SDK bf804772); not run on the Deck yet.
+    - **New, not measured yet:** `present_thread` (the present, 2 to 2.8 ms of the command thread a frame on the Deck, on a
+      thread of its own), quicker shader and texture lookups, `graw_fence_spin_pauses`.
+    - **Hooks for the shared pause menu** (`graw_pause_own`, off; not run yet): the pause page isn't drawn (sub_8234FB00 draws
+      a page with all it holds), picks come from `graw_pause_pick`. Test: `tests/input/camp_pause_own.txt`.

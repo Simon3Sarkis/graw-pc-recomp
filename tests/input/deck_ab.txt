@@ -1,0 +1,40 @@
+# train_ab.txt with longer steps, for the Steam Deck: GPU time per switch (tools/gpu_trace.py).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+42000  log phase: stock 1
++8000  snap ab_stock1
++300   set vulkan_storage_image_texture_loads true
++0     set vulkan_storage_image_texture_loads_unscaled true
++0     log phase: storage loads
++8000  snap ab_storage
++300   set vulkan_storage_image_texture_loads false
++0     set vulkan_storage_image_texture_loads_unscaled false
++0     set vulkan_deferred_resolve_clears true
++0     log phase: deferred clears
++8000  snap ab_clears
++300   set vulkan_deferred_resolve_clears false
++0     set vulkan_scaled_resolve_write_barrier_overlap_only true
++0     log phase: overlap barriers
++8000  snap ab_overlap
++300   set vulkan_scaled_resolve_write_barrier_overlap_only false
++0     set vulkan_direct_resolve_fast32 true
++0     log phase: direct resolves
++8000  snap ab_direct
++300   set vulkan_storage_image_texture_loads true
++0     set vulkan_storage_image_texture_loads_unscaled true
++0     set vulkan_deferred_resolve_clears true
++0     set vulkan_scaled_resolve_write_barrier_overlap_only true
++0     log phase: all four
++8000  snap ab_all
++300   set vulkan_storage_image_texture_loads false
++0     set vulkan_storage_image_texture_loads_unscaled false
++0     set vulkan_deferred_resolve_clears false
++0     set vulkan_scaled_resolve_write_barrier_overlap_only false
++0     set vulkan_direct_resolve_fast32 false
++0     log phase: stock 2
++8000  snap ab_stock2
++300   quit
