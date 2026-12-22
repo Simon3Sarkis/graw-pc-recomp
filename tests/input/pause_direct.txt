@@ -1,0 +1,21 @@
+# The world stands still in the pause menu: the same picture with vulkan_direct_resolve_msaa4x off, on, off, on (NOTES 66).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+42000  press START 150
++2000  set vulkan_direct_resolve_msaa4x false
++0     set vulkan_direct_resolve_fast32 false
++2000  snap dr_off1
++500   set vulkan_direct_resolve_msaa4x true
++0     set vulkan_direct_resolve_fast32 true
++2000  snap dr_on1
++500   set vulkan_direct_resolve_msaa4x false
++0     set vulkan_direct_resolve_fast32 false
++2000  snap dr_off2
++500   set vulkan_direct_resolve_msaa4x true
++0     set vulkan_direct_resolve_fast32 true
++2000  snap dr_on2
++500   quit

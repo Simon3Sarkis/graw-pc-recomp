@@ -1715,3 +1715,59 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     - **GPU time per switch on the Deck** (`tests/input/deck_ab.txt`, dab1): stock 18.86 / 18.98 ms, direct texture writes 18.05,
       deferred clears 19.11, overlap barriers 19.04, direct resolves 18.75, all four 17.88. Only the first one counts.
       Timing every pass slows the run itself: 55.2 FPS with the direct writes here, 56 without the timing.
+
+66. **2026-12-22 - The Deck holds 60 in Training; two GPU copies less per picture; unlocked runs at the right speed.**
+    - **The Deck** (Training, `deck_walk.txt`, native Linux, 1280x720, 60 cap, Deck settings untouched, no vibration,
+      frames drawn; each line one run):
+
+      | | stand | walk | frames over 18 ms, stand / walk | watts |
+      |---|---|---|---|---|
+      | end of NOTES 65 (lt_off1) | 55.4 | 57.4 | 8.2 / 4.5 % over 25 ms, worst 35 ms | 15 |
+      | + `vblank_waits_for_late_frames` (lt_on1, lt_on2) | 56.3, 56.2 | 57.6, 57.5 | ~19 / 7-9 %, over 25 ms 0-0.1 % | 15 |
+      | + `rt_skip_overwritten_transfers` (sk_on1, sk_on2) | 58.3, 58.4 | 59.7, 59.7 | 3.7-4.0 / 0.7-1.4 % | 15 |
+      | the same without it (sk_off1, sk_off2) | 56.2, 56.1 | 57.6, 57.5 | ~19 / 7-9 % | 15 |
+      | + `vulkan_direct_resolve_msaa4x` and `_fast32` (dr_on1, dr_on2) | 60.0, 60.0 | 60.0, 60.0 | 0.5, 0.2 / 0.0 % | 15.0 / 14.8 |
+      | the same without them (dr_off1, dr_off2) | 58.1, 58.1 | 59.7, 59.7 | 3.8, 5.4 / 1.2, 1.3 % | 15.0 |
+      | direct resolves and `graw_fence_pause_us` 100 (cb_1, cb_2) | 60.0, 60.0 | 60.0, 60.0 | 0.2 / 0.1 % | 14.8, 15.0 / 13.8, 13.7 |
+      | the same with 30 (cb_30) | 60.0 | 60.0 | 0.3 / 0.1 % | 15.2 / 13.6 |
+      | without them, `graw_fence_pause_us` 100 (lp_100, lp_100b) | 58.5, 58.4 | 59.7, 59.7 | 2.3, 2.1 / 0.8, 1.1 % | 13.3, 13.1 |
+      | the same with 30 (lp_30) | 58.1 | 59.7 | 3.6 / 1.0 % | 13.1 |
+
+      With the shadow maps too (sh_1, sh_2, sh_60): 60.0 everywhere, frames over 18 ms 0.1-0.2 %, the same watts.
+      The game's render thread sleeping while it waits for the GPU, instead of spinning, costs no frames. It saves 1.8 W
+      without the direct resolves and 1.1 W walking with them. Standing, with them, it saves nothing, though every thread
+      works as much or less.
+      **Watts per switch in one run, standing** (`tests/input/deck_watts.txt`, watts_1, watts_2, 20 s each, the two runs agree
+      within 0.2 W): everything on 60.0 FPS, 14.9-15.0 W; no direct resolves 58.1, 13.2-13.3; no `rt_skip` 59.8, 14.0; no sleep
+      60.0, 14.9-15.0. CPU clocks are the same in all. So the GPU draws more when its work leaves no gaps, and less only when
+      there is less work: the next watts have to come from the main pass, the texture writes (1.4 ms) and the resolves.
+    - **`rt_skip_overwritten_transfers`:** when a draw covers a rectangle of a render target completely (an upright rectangle,
+      no depth or stencil test, no blend, no kill, full mask; rounded inwards to 8 pixels), the old contents aren't copied in
+      from the target that owned the memory. Pictures of the same paused frame, off / on / off / on: at 4K 6,073-6,835 pixels
+      differ by more than 8 between off and on, 6,191 and 6,426 between two alike; 720p the same. On for everybody.
+    - **`vulkan_direct_resolve_msaa4x`** (new) and **`vulkan_direct_resolve_fast32`** (older, was off): at 1x a resolve reads the
+      render target and writes the guest's memory in one compute pass; before, a dump into the EDRAM buffer and a second pass.
+      The three bands of the 4x MSAA scene (7e3 colour averaged, float24 depth) go through the new shader. On the Deck the
+      dumps fell from 1.78 to 0.49 ms of a frame. The rest were the four shadow maps (float24 depth, one sample): the older
+      shader turned them away; it now knows both depth formats, with the dump's own rounding.
+      **Checked on the CPU:** both shaders run in a small SPIR-V interpreter against the stock ones. 4x: 3,000 cases, 14,284
+      pixels; shadow depth: 3,100 cases, 24,800 pixels; no difference except the next point.
+      In the game (dr720_a, dr720_b with the shadow maps, paused): 754 and 646 pixels over 8 between off and off, 534 and 942
+      on and on, 554-806 off and on. 17-18 pixels differ
+      every time (by 9-20): most likely the next point (not traced).
+    - **A fault in the stock 4x depth resolve** (Xenia's too): in pixels 20-23 of every 40, the shader reads one sample row too
+      low, because depth tiles have their halves swapped and the read straddles the seam. The new path reads the right row.
+    - **Wall-clock shares:** AMD overlaps draws, so adding up timings counts time twice. `tools/gpu_trace.py` now gives each
+      moment to the passes running in it; the shares add up to the frame.
+    - **PC, RTX 4090, Training uncapped, all switches** (stand / walk, frames drawn): 720p 236.7 / 273.2 FPS, pinned to 4 cores and
+      8 threads 211.5 / 248.6, both held by the "GPU Commands" thread; 4K 142.9 / 148.5, held by the GPU. Cap at 60: 60.0.
+    - **Game speed unlocked** (`tests/input/camp_speed.txt`, sp60_a, spu_a): after walking 2 s forward and 3 s back the soldier
+      stands at the same place at 60 and unlocked, to the pixel, and the target's distance reads 28.3 m in both.
+      **Tried and wrong:** the cost walk ends at a wall at any speed, so it says nothing about speed.
+    - **Pause hooks** (`graw_pause_own`; pown_c, pown_d): sub_82343A40 draws the page; without it the page is gone and the
+      picks work. The crosshair and the small arrows of the HUD still show.
+    - **Multiplayer mouse:** all soldiers, the AI's too, go through the turn functions, so "only one player turns" was never true
+      and the mouse was never used. The game's own mark for a person is bit 2 of player + 0x690 (sub_82450570, vtable + 0x98).
+      The rows of the in-match menu are placed inside their panel: the panel's corner is in the item's caption (+ 0x5C).
+      Lobby: every row is an item of its own; sub_822CA018(page, item) moves the focus.
+    - **Vibration** is off in every test run on the Deck (`tools/deck/remote_run.sh`, `run_native.sh`); players keep it.

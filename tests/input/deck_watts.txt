@@ -1,0 +1,30 @@
+# Campaign (Training) on the Deck, standing still: watts and frame rate per switch, 20 s each, in one run (NOTES 67).
+# Start with --graw_fence_pause_us=100. Read with tools/deck/walk_stats.py.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+44000  log phase: warm
++15000 log phase: all_1
++20000 set vulkan_direct_resolve_msaa4x false
++0     set vulkan_direct_resolve_fast32 false
++0     log phase: nodirect_1
++20000 set vulkan_direct_resolve_msaa4x true
++0     set vulkan_direct_resolve_fast32 true
++0     log phase: all_2
++20000 set vulkan_direct_resolve_msaa4x false
++0     set vulkan_direct_resolve_fast32 false
++0     log phase: nodirect_2
++20000 set vulkan_direct_resolve_msaa4x true
++0     set vulkan_direct_resolve_fast32 true
++0     set rt_skip_overwritten_transfers false
++0     log phase: noskip
++20000 set rt_skip_overwritten_transfers true
++0     set graw_fence_pause_us 0
++0     log phase: nosleep
++20000 set graw_fence_pause_us 100
++0     log phase: all_3
++20000 log phase: end
++500   quit

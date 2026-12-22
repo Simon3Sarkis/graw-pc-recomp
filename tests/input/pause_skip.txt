@@ -1,0 +1,16 @@
+# The world stands still in the pause menu: the same picture with rt_skip_overwritten_transfers off, on, off, on (NOTES 65).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+42000  press START 150
++4000  snap sk_off1
++500   set rt_skip_overwritten_transfers true
++2000  snap sk_on1
++500   set rt_skip_overwritten_transfers false
++2000  snap sk_off2
++500   set rt_skip_overwritten_transfers true
++2000  snap sk_on2
++500   quit

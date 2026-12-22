@@ -1,0 +1,16 @@
+# Campaign (Training): game speed. The same walk for 2 and then 3 seconds, a picture after each stop and two on the way:
+# run at 60 and with --frame_rate_unlocked=true; the soldier must be at the same place in each picture (NOTES 65).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+42000  snap sp_start
++500   stick L 0 1 2000
++1000  snap sp_mid1
++2500  snap sp_stop1
++500   stick L 0 -1 3000
++1500  snap sp_mid2
++3000  snap sp_stop2
++500   quit

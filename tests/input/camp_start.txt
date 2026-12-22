@@ -1,0 +1,11 @@
+# Campaign: a short start into Training and a few steps, for the start hang (NOTES 36, 60): run it 30 times with
+# --frame_rate_unlocked=true --graw_dump_stacks_at_s=60; each run must reach "start ok" and quit by itself.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+32000  stick L 0 1 3000
++3500  log phase: start ok
++200   quit

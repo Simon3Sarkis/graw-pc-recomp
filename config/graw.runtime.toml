@@ -112,3 +112,12 @@ keybind_rstick_left = ""
 keybind_rstick_right = ""
 keybind_back = "Tab"                   # tactical map (GRIN: Tab)
 keybind_start = "Escape"               # pause menu
+
+# A surface the game clears or paints over at once is not copied first (Training on the Steam Deck: +2 FPS; the same
+# pictures at 4K, NOTES 66).
+rt_skip_overwritten_transfers = true
+
+# At 1x the picture and the depth leave the console's video memory in one step instead of two (Training on the Steam
+# Deck: 58 -> 60 FPS, NOTES 66). The same bits as before, except four depth columns in forty that were read one row too low.
+vulkan_direct_resolve_msaa4x = true
+vulkan_direct_resolve_fast32 = true

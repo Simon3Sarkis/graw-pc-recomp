@@ -26,6 +26,7 @@
 +300   press UP 120
 +300   press UP 120
 +500   press DOWN 120
++500   press DOWN 120
 +800   snap mm_local
 +0     press A 150
 +4000  press A 150

@@ -17,7 +17,7 @@
 +2000  snap own_back
 +500   set graw_pause_pick restart
 +2000  snap own_restart_asks
-+500   press B 150
++500   press A 150
 +2000  snap own_after_no
 +500   set graw_pause_pick resume
 +2500  snap own_resumed

@@ -23,12 +23,15 @@ for i in $(seq 1 ${WAIT_TRIES:-360}); do
 done
 [ -n "$got" ] || { echo "the Deck stayed busy"; exit 75; }
 trap 'rm -f "$LOCK"' EXIT INT TERM
+ssh "$DECK" "cd ~/$DEST && md5sum $EXE librexgpu-xenosrd.so | cut -c1-12,33-"  # which build this was
 ssh "$DECK" "cd ~/$DEST && rm -rf userdata-$NAME snaps/$NAME && mkdir -p runs && \
   systemd-run --user --unit=graw-$NAME --collect --working-directory=\$HOME/$DEST -E DISPLAY=:0 \
-    -E XDG_RUNTIME_DIR=/run/user/\$(id -u) bash -c '${PERF:+(bash tools/deck/perf_phase.sh runs/$NAME $PERF 20 > runs/$NAME.perf.txt 2>&1 &) ; }bash tools/deck/run_native.sh $EXE $NAME $SCRIPT$EXTRA > runs/$NAME.out 2>&1' >/dev/null && \
+    -E XDG_RUNTIME_DIR=/run/user/\$(id -u) bash -c '${PERF:+(bash tools/deck/perf_phase.sh runs/$NAME $PERF 20 > runs/$NAME.perf.txt 2>&1 &) ; }bash tools/deck/run_native.sh $EXE $NAME $SCRIPT --hid_rumble_enabled=false$EXTRA > runs/$NAME.out 2>&1' >/dev/null && \
   for i in \$(seq 1 200); do systemctl --user is-active -q graw-$NAME || break; \
     o=\$(ps -eo comm= | grep -E '^(SuperOdyssey|fifastreet|forza3|topspin|knights|clang|cc1plus|ld\.lld)' | sort -u | tr '\n' ' '); \
-    [ -n \"\$o\" ] && echo \"OVERLAP \$(date +%T) \$o\"; sleep 3; done; cat runs/$NAME.out"
+    [ -n \"\$o\" ] && echo \"OVERLAP \$(date +%T) \$o\"; sleep 3; done; \
+  systemctl --user is-active -q graw-$NAME && { echo \"still running after the wait: stopped, not a result\"; systemctl --user stop graw-$NAME; }; \
+  cat runs/$NAME.out"
 mkdir -p work/runs "work/snaps/$NAME"
 [ -n "${PERF:-}" ] && scp -q "$DECK:$DEST/runs/$NAME.*.txt" work/runs/
 scp -q "$DECK:$DEST/runs/$NAME.log" "$DECK:$DEST/runs/$NAME.mon.txt" work/runs/ || true

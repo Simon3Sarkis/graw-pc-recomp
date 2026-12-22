@@ -14,7 +14,7 @@ rm -f "runs/$NAME.mon.txt"
 bash tools/deck/monitor.sh "runs/$NAME.mon.txt" 4 &
 START=$(date +%s)
 timeout "${LIMIT:-420}" "./$EXE" --input_script="$PWD/$SCRIPT" --input_script_clock_from_first_poll=true --user_data_root="$UD" \
-  --cache_root="$PWD/cache" --input_script_snap_dir="$PWD/snaps/$NAME" --headless=true "$@" > "runs/$NAME.stdout.txt" 2>&1
+  --cache_root="$PWD/cache" --input_script_snap_dir="$PWD/snaps/$NAME" --headless=true --hid_rumble_enabled=false "$@" > "runs/$NAME.stdout.txt" 2>&1
 echo "exit $? after $(( $(date +%s) - START )) s"
 LOG=$(find logs "$UD" -maxdepth 2 -name "*.log" -newermt "@$START" 2>/dev/null | head -1)
 [ -n "$LOG" ] && cp "$LOG" "runs/$NAME.log"

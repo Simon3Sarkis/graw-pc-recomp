@@ -5,3 +5,8 @@ gpu_command_thread_cpu = 0             # the SDK's GPU command thread stays on c
 vulkan_submit_thread = true            # handing work to the driver has a thread of its own: +2 FPS
 # Textures the game has just drawn are untiled straight into the image at 1x too: +3.5 FPS
 vulkan_storage_image_texture_loads_unscaled = true
+# A frame that is a little late waits for no whole extra refresh: no frame over 25 ms any more (4-8 % before)
+vblank_waits_for_late_frames = true
+# The game's render thread sleeps 0.1 ms at a time while it waits for the GPU instead of spinning: up to 1.8 W less, no
+# frame lost (NOTES 66)
+graw_fence_pause_us = 100
