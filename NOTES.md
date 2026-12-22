@@ -1667,6 +1667,7 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       | 720p, 4 cores / 8 threads | 186 FPS | 217 FPS | the SDK's GPU command thread (5.1 of 5.4 ms) |
       | 4K (3x) | 79 FPS | 84 FPS | the GPU (12.7 ms) |
       | 4K, `vulkan_storage_image_texture_loads` | 134 FPS | - | the GPU (7.3 ms) |
+      | 4K, that and the submit and present threads | 138 FPS | 144 FPS | the GPU |
       | 60 cap, 720p | 60.0 FPS | 60.0 FPS | 10.0 and 4.6 ms a frame left over |
 
     - **Where 13 ms of GPU went at 4K** (`tests/input/train_gpu.txt`, `tools/gpu_trace.py`): 5.9 ms in 25 copies from a
@@ -1675,13 +1676,42 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     - **The other switches** (`tests/input/train_ab.txt`, ab4k_a, one after the other in one run): stock 13.03 / 12.69 ms,
       `vulkan_deferred_resolve_clears` 12.86, `vulkan_scaled_resolve_write_barrier_overlap_only` 12.83,
       `vulkan_direct_resolve_fast32` 12.80: nothing beyond the noise. They stay off.
-    - Pictures with and without the switch look the same by eye; the camera sways, so the exact comparison is made with the
-      game paused (`tests/input/pause_exact.txt`, not run yet).
+    - **At 720p** (ab720_a) all the switches are within the noise: the two stock parts alone gave 5.44 and 4.79 ms.
+    - **Same picture:** with the game paused at 4K (`tests/input/pause_exact.txt`, px4k_a) on and off differ by more than 8
+      of 255 in 5,967 and 6,307 pixels of 8.3 million, two stock pictures in 5,997: the film grain. **Now on by default**
+      (config/graw.runtime.toml). At 1x with
+      `..._unscaled` (px720_a) the same: 674 to 820 pixels either way, none by more than 12. Multiplayer at 4K, lobby and
+      match (`tests/input/mp_px.txt`, mx4k_a): right by eye; its world moves, so there is no exact comparison.
     - **Measuring fault:** `longest_packets` read the clock twice for every GPU packet whenever `debug_log_frame_timing` was
       on, about a tenth of the command thread on the Deck. The Deck numbers of NOTES 64 are lower than a player's.
     - **Linux threw away every pipeline list prepared on Windows** ("kept 0 ... 308 corrupted"): the stored record was 58
       bytes there and 60 here. Fixed with GRAW 2's change (SDK bf804772); not run on the Deck yet.
-    - **New, not measured yet:** `present_thread` (the present, 2 to 2.8 ms of the command thread a frame on the Deck, on a
-      thread of its own), quicker shader and texture lookups, `graw_fence_spin_pauses`.
-    - **Hooks for the shared pause menu** (`graw_pause_own`, off; not run yet): the pause page isn't drawn (sub_8234FB00 draws
-      a page with all it holds), picks come from `graw_pause_pick`. Test: `tests/input/camp_pause_own.txt`.
+    - **The Deck** (Training, 1280x720, 60 cap, two runs a side, 15 W in all of them, GPU at 99-100 %):
+
+      | | stand | walk | frames over 18 ms, stand / walk |
+      |---|---|---|---|
+      | build of NOTES 64 (pin, submit thread) | 49.5-50.8 | 53.0-53.4 | 21 / 13 % |
+      | quicker shader and texture lookups, no packet timing | 52.3, 52.5 | 54.2, 54.2 | 14.4 / 10.7 % |
+      | + `present_thread` | 52.7, 52.7 | 54.2, 54.2 | 14.0 / 10.8 % |
+      | + `vulkan_storage_image_texture_loads_unscaled` | 55.9, 56.1 | 57.4, 57.5 | 7.2 / 4.5 % |
+      | + `graw_fence_spin_pauses` 32 | 55.9, 55.8 | 57.6, 57.5 | 7.4 / 4.2 % |
+
+      The direct texture writes are worth 3.5 FPS. The present thread and the PAUSEs are worth nothing here: they stay off.
+      The GPU is the limit now. `config/graw.linux.toml` (new, added to the .toml files by both Linux packages) turns on the
+      core 0 pin, the submit thread and the direct writes at 1x.
+    - **Hooks for the shared pause menu** (`graw_pause_own`, off; not run yet): the pause page isn't drawn (its draw is still
+      being looked for), picks come from `graw_pause_pick`. Test: `tests/input/camp_pause_own.txt`.
+      **Tried and wrong:** sub_8234FB00 and sub_823623D8 compared with the page the row handles name: neither draws that
+      object, so the list stayed (pown_a, pown_b).
+    - **Mouse aim at 120** (maim_120_a): the same angles as at 60: 500 counts 10.99 / 10.95 degrees from the hip, 10.93 / 10.99
+      aimed, 2,000 counts 43.95, up and down 6.60.
+    - **Slow stick** (mstick_60_a, mstick_u_a): two seconds at half tilt turn 11.54 degrees at 60 and 11.53 unlocked, at full
+      tilt 317 and 316. Half tilt unlocked is under the game's 0.001 rad a frame, so `graw_high_fps_slow_turns` works.
+      0.36 lies in the dead zone at any frame rate.
+    - **Field of view** (fov70_a, fov90_a): 90 is wider from the hip and while aiming; the scope's picture keeps its size.
+    - **Every slow frame on the Deck takes 33 to 35 ms, never 18:** Direct3D waits for a vblank, the vblanks sit on a 60 Hz
+      grid, and a frame 1 ms late waits for the next one. New SDK switch `vblank_waits_for_late_frames` (off): the vblank
+      waits for the late frame, at most one period, and the schedule stays, so quicker frames make up for it. Not run yet.
+    - **GPU time per switch on the Deck** (`tests/input/deck_ab.txt`, dab1): stock 18.86 / 18.98 ms, direct texture writes 18.05,
+      deferred clears 19.11, overlap barriers 19.04, direct resolves 18.75, all four 17.88. Only the first one counts.
+      Timing every pass slows the run itself: 55.2 FPS with the direct writes here, 56 without the timing.

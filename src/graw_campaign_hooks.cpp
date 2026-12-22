@@ -19,6 +19,8 @@
 #include <unordered_map>
 #include <vector>
 
+#include <fmt/format.h>
+
 #include <rex/cvar.h>
 #include <rex/input/active_device.h>
 #include <rex/hook.h>
@@ -935,7 +937,7 @@ bool g_in_poll = false;
 
 // --- Under a pause menu of our own (graw_pause_own; _shared/PAUSE-MENU.md, NOTES 61 and 65) -----------------------
 // The game's pause menu goes on working: it stops the world and does what a pick does. Only its main page is not drawn
-// (sub_8234FB00, a page's draw with all it holds) and the picks come from graw_pause_pick, posted as the game's own
+// (sub_82343A40, a page's draw with all it holds) and the picks come from graw_pause_pick, posted as the game's own
 // events. The page is known by the tag of its rows' handles (0x000N<tag>), learnt when they get their texts.
 uint32_t g_pause_tag = 0;
 std::atomic<int64_t> g_pause_page_ms{0};  // when the page was last to be drawn: the pause list is what the player sees
@@ -1078,14 +1080,15 @@ REX_HOOK_RAW(sub_82104B40) {
 }
 
 
-// sub_8234FB00(page): draws a menu page with everything it holds (matched to GRAW 2's sub_826B9288).
-REX_HOOK_RAW(sub_8234FB00) {
-  if (g_pause_tag && REXCVAR_GET(graw_pause_own) && (REX_LOAD_U8(ctx.r3.u32 + 24) & 0x80) &&
-      PageOf(base, g_pause_tag) == ctx.r3.u32) {
-    g_pause_page_ms = SteadyMs();
+// sub_82343A40(page): draws a menu page's rows, panel and title (its list, +8), each with sub_8234FB00.
+REX_HOOK_RAW(sub_82343A40) {
+  if (g_pause_tag && REXCVAR_GET(graw_pause_own) && ctx.r3.u32 && ctx.r3.u32 == PageOf(base, g_pause_tag)) {
+    if (SteadyMs() - g_pause_page_ms.exchange(SteadyMs()) > 1000) {
+      REXLOG_INFO("[graw] pause menu of our own: the pause list is up, not drawn (page {:08X})", ctx.r3.u32);
+    }
     return;
   }
-  __imp__sub_8234FB00(ctx, base);
+  __imp__sub_82343A40(ctx, base);
 }
 
 // Research (graw_log_menu_events): sub_82351750(sender) tells the listeners at sender+0x2C (vector begin +4,

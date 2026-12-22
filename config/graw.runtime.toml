@@ -76,6 +76,10 @@ vulkan_offline_centroid_patterns = '1F,7F,FF,F,7,3,1'
 # left something the game keeps and reuses. Synchronous: right picture at once, same hitches (NOTES boot 23).
 async_shader_compilation = false
 
+# Above 1x internal resolution: textures the game has just drawn are untiled straight into the image instead of a buffer
+# that is then copied (4K in Training: GPU 13.0 -> 7.3 ms a frame, 76 -> 134 FPS on an RTX 4090; same picture, NOTES 65).
+vulkan_storage_image_texture_loads = true
+
 # Keyboard and mouse (owner's round 3): GRIN's GRAW PC keys (2006 PC manual, sections 3.1-3.4) on the console's
 # Controller configuration A (pause menu > Options > Controller; run ctl1). docs/CONTROLS.md has the tables. Every key
 # can be changed in PC SETTINGS > Controls. The mouse turns the camera itself, by an exact angle per count

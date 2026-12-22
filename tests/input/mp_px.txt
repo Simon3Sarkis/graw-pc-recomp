@@ -1,0 +1,22 @@
+# Multiplayer (NOTES 65): one spot with the direct texture writes off, on, off, on; the world moves a little (wind, HUD).
+0      log multiplayer start
+6000   press DOWN 120
++800   log pressing A on Local Play
++0     press A 150
++4000  press A 150
++2500  press A 150
++3000  set vulkan_storage_image_texture_loads false
++1000  snap mx_lobby_off
++300   set vulkan_storage_image_texture_loads true
++1000  snap mx_lobby_on
++500   log pressing START in the lobby
++0     press START 150
+40000  set vulkan_storage_image_texture_loads false
++1500  snap mx_off1
++300   set vulkan_storage_image_texture_loads true
++1500  snap mx_on1
++300   set vulkan_storage_image_texture_loads false
++1500  snap mx_off2
++300   set vulkan_storage_image_texture_loads true
++1500  snap mx_on2
++500   quit

@@ -1,0 +1,7 @@
+
+# --- Linux and Steam Deck (added after graw.runtime.toml by the Linux packages; NOTES 64 and 65) ---------------------
+# Training on the Deck at 1280x720, standing: 34-39 FPS at first, 56 with all of this and the cheaper draws.
+gpu_command_thread_cpu = 0             # the SDK's GPU command thread stays on core 0: +2 to 4 FPS
+vulkan_submit_thread = true            # handing work to the driver has a thread of its own: +2 FPS
+# Textures the game has just drawn are untiled straight into the image at 1x too: +3.5 FPS
+vulkan_storage_image_texture_loads_unscaled = true

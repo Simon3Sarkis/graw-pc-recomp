@@ -29,9 +29,7 @@ rm -rf "$OUT" && mkdir -p "$OUT/usr/bin" "$OUT/licenses"
 cp "$BUILD/graw" "$BUILD/graw_campaign" "$BUILD/graw_mp" "$OUT/usr/bin/"
 cp "$SDK_OUT"/librexruntime*.so "$SDK_OUT"/librexgpu-xenos*.so "$OUT/usr/bin/"
 strip --strip-debug "$OUT/usr/bin/graw" "$OUT/usr/bin/graw_campaign" "$OUT/usr/bin/graw_mp" "$OUT"/usr/bin/*.so
-cp config/graw.runtime.toml "$OUT/usr/bin/graw.toml"
-cp config/graw.runtime.toml "$OUT/usr/bin/graw_campaign.toml"
-cp config/graw.runtime.toml "$OUT/usr/bin/graw_mp.toml"
+for e in graw graw_campaign graw_mp; do cat config/graw.runtime.toml config/graw.linux.toml > "$OUT/usr/bin/$e.toml"; done
 cp packaging/AppRun packaging/graw.desktop packaging/graw-port.png packaging/recomplauncher.json \
    packaging/README.txt "$OUT/"
 sed -i 's/\r$//' "$OUT/AppRun" "$OUT/graw.desktop"
