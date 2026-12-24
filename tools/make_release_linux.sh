@@ -14,6 +14,7 @@ set -eu
 cd "$(dirname "$0")/.."
 VERSION="${1:-0.1.0}"
 BUILD="${BUILD:-out/build/linux-amd64-relwithdebinfo}"
+if grep -q "march=x86-64-v2" "$BUILD/build.ninja"; then echo "$BUILD was configured with -march=x86-64-v2 (no FMA): cmake --preset linux-amd64-relwithdebinfo, build, again"; exit 1; fi
 SDK_OUT="${SDK_OUT:-third_party/rexglue-sdk/out/linux-amd64}"
 NAME="graw-v$VERSION-linux-x86_64"
 OUT="dist/$NAME"

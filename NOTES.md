@@ -1915,3 +1915,17 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     - A risk: without the narrower viewport nothing cuts off pieces that the game parks beside the 16:9 picture; look at the side strips.
     - The keys come from the package's bytes: the first run has to log them. It passes when, at 1680x720, the stance box is at x 154 and the ammunition
       box at 1451, as in multiplayer, and the subtitles, the crosshair and the objective's square haven't moved. Next candidates, all right: 01AADF26, then the log (D504E761). NarCom's page has places on both sides, so by its children.
+
+74. **2026-12-23 - Why merged bands differ along the kerb: an explanation from the code, and the test that decides it (nothing has run).**
+    - **From the code:** the emulator only makes host viewports from row 0 on. The game's viewport is 720 rows high in every band and moves up by the
+      window offset, so band 1 keeps 720 rows, band 2 is cut to 464, band 3 to 208, and each vertex is stretched by 720 / 464 and 720 / 208 (3.46) to make up
+      for it (`draw_util::GetHostViewportInfo`). The graphics card then clips and rounds other numbers in each band. Merged bands use band 1's
+      numbers for all rows. That fits a difference that lies in band 3 and at a large triangle near the camera. On the console the window
+      offset is added after the viewport, the same for all bands, so the merged picture would be the one nearer to it.
+    - **The test** (`tests/input/camp_bands_avg.txt`, judged by work/runs/kerb.py): a new switch `vulkan_bands_whole_viewport` (off) draws stock bands
+      with the whole viewport. **Prediction:** uncut stock = merged, and uncut stock against stock = the same strip. Then merging is right.
+      If uncut stock against merged still differs, merging draws something wrong and stays off. No strip at all on the RTX 4090: the same run on the Deck, where
+      it was seen. The judge was tried on made-up pictures of all three cases (its first version called a real strip noise).
+    - **Linux builds had no FMA** (`-march=x86-64-v2`; the PLAYBOOK's G1): every scalar multiply-add of the game's code was a library call on the Deck. The
+      preset says v3 now, which covers the SDK too, as it is built in the same tree; `tools/wsl_build.sh` configures again (the build folder keeps
+      old flags) and the packaging scripts refuse a v2 build. The package already asked for AVX2. Not built; older Deck figures can't be compared.

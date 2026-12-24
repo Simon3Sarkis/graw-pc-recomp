@@ -9,6 +9,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 BUILD="${1:-out/build/linux-amd64-relwithdebinfo}"
+if grep -q "march=x86-64-v2" "$BUILD/build.ninja"; then echo "$BUILD was configured with -march=x86-64-v2 (no FMA): cmake --preset linux-amd64-relwithdebinfo, build, again"; exit 1; fi
 OUT="${2:-dist/graw-deck-linux}"
 rm -rf "$OUT" && mkdir -p "$OUT"
 SDK_OUT="${SDK_OUT:-third_party/rexglue-sdk/out/linux-amd64}"

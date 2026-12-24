@@ -1,15 +1,18 @@
-# Campaign, Training, paused: vulkan_merge_bands off / on in turn, 6 pictures each, 5 times, then with the buffers of bands 2
-# and 3 passed over (sk). tools/avgdiff.py compares the averages (film grain). Start with --graw_pause_menu=false. NOTES 67, 68.
+# Campaign, Training, paused: why does the picture with merged bands differ along the kerb (NOTES 67, 74)? Four sides in turn, 6 pictures
+# each, 5 times; tools/avgdiff.py compares the averages (film grain). off = stock; on = merged; sk = merged, buffers passed over;
+# ex = stock bands with the viewport uncut (vulkan_bands_whole_viewport), the arithmetic that merging uses.
 0      log campaign start
 8000   press UP 120
 +600   press UP 120
 +600   press UP 120
 +800   press A 150
 +6000  press A 150
-46000  press START 150
+44000  snap av_play
++2000  press START 150
 +2000  log phase: paused
 +300   set vulkan_merge_bands false
 +0     set vulkan_merge_bands_pass_over false
++0     set vulkan_bands_whole_viewport false
 +700   snap av_off_00
 +230   snap av_off_01
 +230   snap av_off_02
@@ -18,6 +21,7 @@
 +230   snap av_off_05
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over false
++0     set vulkan_bands_whole_viewport false
 +500   set debug_log_bands 1
 +200   snap av_on_00
 +230   snap av_on_01
@@ -25,8 +29,18 @@
 +230   snap av_on_03
 +230   snap av_on_04
 +230   snap av_on_05
++300   set vulkan_merge_bands false
++0     set vulkan_merge_bands_pass_over false
++0     set vulkan_bands_whole_viewport true
++700   snap av_ex_00
++230   snap av_ex_01
++230   snap av_ex_02
++230   snap av_ex_03
++230   snap av_ex_04
++230   snap av_ex_05
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over true
++0     set vulkan_bands_whole_viewport false
 +500   set debug_log_bands 1
 +200   snap av_sk_00
 +230   snap av_sk_01
@@ -36,6 +50,7 @@
 +230   snap av_sk_05
 +300   set vulkan_merge_bands false
 +0     set vulkan_merge_bands_pass_over false
++0     set vulkan_bands_whole_viewport false
 +700   snap av_off_10
 +230   snap av_off_11
 +230   snap av_off_12
@@ -44,6 +59,7 @@
 +230   snap av_off_15
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over false
++0     set vulkan_bands_whole_viewport false
 +500   set debug_log_bands 1
 +200   snap av_on_10
 +230   snap av_on_11
@@ -51,8 +67,18 @@
 +230   snap av_on_13
 +230   snap av_on_14
 +230   snap av_on_15
++300   set vulkan_merge_bands false
++0     set vulkan_merge_bands_pass_over false
++0     set vulkan_bands_whole_viewport true
++700   snap av_ex_10
++230   snap av_ex_11
++230   snap av_ex_12
++230   snap av_ex_13
++230   snap av_ex_14
++230   snap av_ex_15
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over true
++0     set vulkan_bands_whole_viewport false
 +500   set debug_log_bands 1
 +200   snap av_sk_10
 +230   snap av_sk_11
@@ -62,6 +88,7 @@
 +230   snap av_sk_15
 +300   set vulkan_merge_bands false
 +0     set vulkan_merge_bands_pass_over false
++0     set vulkan_bands_whole_viewport false
 +700   snap av_off_20
 +230   snap av_off_21
 +230   snap av_off_22
@@ -70,6 +97,7 @@
 +230   snap av_off_25
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over false
++0     set vulkan_bands_whole_viewport false
 +500   set debug_log_bands 1
 +200   snap av_on_20
 +230   snap av_on_21
@@ -77,8 +105,18 @@
 +230   snap av_on_23
 +230   snap av_on_24
 +230   snap av_on_25
++300   set vulkan_merge_bands false
++0     set vulkan_merge_bands_pass_over false
++0     set vulkan_bands_whole_viewport true
++700   snap av_ex_20
++230   snap av_ex_21
++230   snap av_ex_22
++230   snap av_ex_23
++230   snap av_ex_24
++230   snap av_ex_25
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over true
++0     set vulkan_bands_whole_viewport false
 +500   set debug_log_bands 1
 +200   snap av_sk_20
 +230   snap av_sk_21
@@ -88,6 +126,7 @@
 +230   snap av_sk_25
 +300   set vulkan_merge_bands false
 +0     set vulkan_merge_bands_pass_over false
++0     set vulkan_bands_whole_viewport false
 +700   snap av_off_30
 +230   snap av_off_31
 +230   snap av_off_32
@@ -96,6 +135,7 @@
 +230   snap av_off_35
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over false
++0     set vulkan_bands_whole_viewport false
 +500   set debug_log_bands 1
 +200   snap av_on_30
 +230   snap av_on_31
@@ -103,8 +143,18 @@
 +230   snap av_on_33
 +230   snap av_on_34
 +230   snap av_on_35
++300   set vulkan_merge_bands false
++0     set vulkan_merge_bands_pass_over false
++0     set vulkan_bands_whole_viewport true
++700   snap av_ex_30
++230   snap av_ex_31
++230   snap av_ex_32
++230   snap av_ex_33
++230   snap av_ex_34
++230   snap av_ex_35
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over true
++0     set vulkan_bands_whole_viewport false
 +500   set debug_log_bands 1
 +200   snap av_sk_30
 +230   snap av_sk_31
@@ -114,6 +164,7 @@
 +230   snap av_sk_35
 +300   set vulkan_merge_bands false
 +0     set vulkan_merge_bands_pass_over false
++0     set vulkan_bands_whole_viewport false
 +700   snap av_off_40
 +230   snap av_off_41
 +230   snap av_off_42
@@ -122,6 +173,7 @@
 +230   snap av_off_45
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over false
++0     set vulkan_bands_whole_viewport false
 +500   set debug_log_bands 1
 +200   snap av_on_40
 +230   snap av_on_41
@@ -129,8 +181,18 @@
 +230   snap av_on_43
 +230   snap av_on_44
 +230   snap av_on_45
++300   set vulkan_merge_bands false
++0     set vulkan_merge_bands_pass_over false
++0     set vulkan_bands_whole_viewport true
++700   snap av_ex_40
++230   snap av_ex_41
++230   snap av_ex_42
++230   snap av_ex_43
++230   snap av_ex_44
++230   snap av_ex_45
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over true
++0     set vulkan_bands_whole_viewport false
 +500   set debug_log_bands 1
 +200   snap av_sk_40
 +230   snap av_sk_41

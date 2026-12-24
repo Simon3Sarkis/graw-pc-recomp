@@ -24,6 +24,9 @@ wsl.exe -d Ubuntu-24.04 -u root -- bash -c 'set -e
   bash "/mnt/f/Xbox 360 Recomps/GRAW/tools/wsl_sync.sh"
   cd /root/graw
   find tools -name "*.sh" -exec sed -i "s/\r$//" {} +
+  # The build folder keeps the flags it was configured with: take the preset again, and look (v2 has no FMA).
+  nice -n 19 cmake --preset linux-amd64-relwithdebinfo
+  if grep -q "march=x86-64-v2" out/build/linux-amd64-relwithdebinfo/build.ninja; then echo "still -march=x86-64-v2 in build.ninja"; exit 1; fi
   nice -n 19 cmake --build out/build/linux-amd64-relwithdebinfo --parallel 4
   bash tools/make_deck_package_linux.sh
   mkdir -p "/mnt/f/Xbox 360 Recomps/GRAW/dist/graw-deck-linux"
