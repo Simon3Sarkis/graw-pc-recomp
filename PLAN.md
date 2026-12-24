@@ -1,10 +1,25 @@
 # GRAW (Xbox 360) PC port: plan
 
-## Resume here (2026-12-23 evening: built for Windows, reviewed, nothing of it has run)
+## Resume here (2026-12-24 03:15: PAUSED on the owner's word; PC and Deck belong to Twisted Metal)
 
-Pushed: main 501e49a, SDK `graw` 7563ebd1. **Everything since is only in the local branches `wip-pause` (this repo and the SDK) and in the
-working folder, until it has run.** `work/bin/skip1` is the build. No game has been started since the pause; runs wait for the coordinator's word,
-one game at a time (after Top Spin 3, Knights Contract and Forza 3), always hidden.
+**Nothing of GRAW runs or waits.** `_shared/locks/quiet-owner-pause.lock` holds everything; only the coordinator takes it away. Then, in this order (first look at the end of `_shared/ORDER.md`):
+
+1. **kerb** (6 min, PC, hidden): `PYTHONIOENCODING=utf-8 python work/runs/go.py run kerb`, then `python work/runs/kerb.py <run>`: is the strip along the kerb the stock drawing's own (NOTES 74)? Decides merged bands on or off by
+   default; Forza 3 and GRAW 2 wait for it. No strip on the RTX 4090: the same run on the Deck with the new Linux build.
+2. **"Exit game", No closes the game** (a fault players have now): `go.py run exitno exityes`. Passed: the small patch alone to main. It lies ready in `work/mainfix/src/graw_campaign_hooks.cpp` (made by `work/runs/mainfix.py`; compiles
+   against main's SDK 7563ebd1); with it `tests/input/camp_exit_no.txt` and a line in NOTES / PARITY; submodule pointer unchanged, nothing of the SDK pushed. `git push --no-tags origin main`.
+3. **Linux build v3 with skip1's code:** `bash work/runs/linux_build.sh graw-deck-linux-v3` (own folder in dist, the old package stays; waits in `build_turn.py`; WSL). Also the small Windows build of the query counter: `bash work/runs/build2.sh graw_zpd -` (never compiled yet).
+4. **The first mission with the shader fix off and on** (Deck, about 50 min): `python tools/deck/turn.py take HH:MM`, `push graw-deck-linux-v3 graw-v3 graw-native`, `guard graw-v3`, `run graw-v3 mh_off1 mh_on1 mh_on2 mh_off2`, `free`. The worst thing players
+   meet: without the fix 30 freezes, about 72 s, up to 13.6 s (NOTES 75). The same run counts occlusion queries only with merged bands on and `--debug_log_bands`: play_a with it.
+5. **The dark block in the sky of the helicopter flight:** first the console's picture (footage), then `go.py run flight` (is it on the PC too?). Not from merging, nor from the four switches tried.
+6. **27 to 41 s before the menu at every later start on the Deck** (70 to 73 s the first time): it grows with the stored shaders (522 to 768). Idea to check: build only what the next screen needs before the menu, the rest behind it.
+7. The rest of `go.py list`: mission, fe, mmp, rows, pause, bcheck, kerb3, starts four times; coldoff, coldon, coldneed and bands only in an agreed quiet block.
+
+**The Deck's figures of tonight, as corrected by an independent check (NOTES 75):** merged bands save about 5 W in open views (walking 14.9 -> 9.5 W, standing 14.6 -> 9.8 W), 1 to 2 W where the view is short, 60 FPS both ways; no fault in 54 pairs of pictures.
+Training's walk at a first start: 11 and 12 freezes, 18 s of 104 s, up to 4.2 s. First mission: first visit 30 shader freezes, about 72 s, up to 13.6 s, most of them in the loading and the intro; second visit 17, about 28 s.
+
+Pushed: main 501e49a, SDK `graw` 7563ebd1. **Everything since is only in the local branches `wip-pause` (this repo and the SDK) and in the working folder.** `work/bin/skip1` is the Windows build of it; no game of it has run yet. Nothing of the SDK is
+pushed until the owner has answered the licence question.
 
 **What is in it:** the hidden test switch (`--test_run_hidden=true`); the port's pause menu in the campaign (`graw_pause_menu`, off; NOTES 68); a
 mission's material shaders built while it loads (`graw_prepare_material_shaders`; NOTES 69); the mouse on the campaign's rows
