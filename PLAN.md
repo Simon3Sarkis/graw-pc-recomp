@@ -32,7 +32,13 @@ the pictures). In this order; once through at most 68 minutes, three more series
 twice (watts with merged bands off / on in turn inside one run), and coldon's sweep once for the length of the freezes. If the RTX 4090 shows no strip in kerb: kerb on the Deck first. With the SDK session's counting build: how many
 occlusion queries does a mission make (PLAYBOOK G9)?
 
-**Dropped:** w_off1, w_on2, w_off2 (single runs side by side; the new script switches inside one run); loads_a (its three lines are at the end of
+**Deck tonight (2026-12-24, about 1:30 to 3:30), the package of 2026-12-22, in a folder of its own (`~/Projects/graw-night`):** `tools/deck/turn.py`
+(`list`, `take`, `copy`, `run`, `free`): w_warm, play_a, play_b, w_off1, w_on2, w_on3, w_off2, tour_1, tour_2, cold_d1, cold_d2. That package can't say
+anything about the kerb: it lacks `vulkan_bands_whole_viewport`.
+**Needs the new Linux build (v3, skip1):** kerb (if the RTX 4090 shows no strip); the sweep with the material hook (the side after cold_d1 / cold_d2);
+whether passing over buffers saves anything; the port's pause menu on the Deck; the gain of the v3 build itself, against tonight's figures.
+
+**Dropped:** loads_a (its three lines are at the end of
 bands); sk_a and cold_a / cold_b on the Deck (the PC answers them).
 
 **Decided by these:** merged bands on by default only after kerb, kerb3, a fuller sweep (coldon's way with the switch on) and the two Deck runs; Forza 3 and

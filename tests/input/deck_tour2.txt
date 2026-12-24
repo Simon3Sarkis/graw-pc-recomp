@@ -1,0 +1,214 @@
+# Steam Deck, Training, merged bands on (as deck_tour.txt): five minutes through the streets, shots now and then; every third leg a picture with
+# the switch on and 0.8 s later off. NOTES 67.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+44000  log phase: tour
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look 2727 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_leg02_on
++300   set vulkan_merge_bands false
++800   snap to_leg02_off
++300   set vulkan_merge_bands true
++1200  log view leg02 done
++0     stick L 0 -1 700
++900   look -5455 0
++300   stick L 0 1 4500
++4800  log leg
++0     trigger R 1 500
++700   log shots
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look 4091 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_leg05_on
++300   set vulkan_merge_bands false
++800   snap to_leg05_off
++300   set vulkan_merge_bands true
++1200  log view leg05 done
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look -2727 0
++300   stick L 0 1 4500
++4800  log leg
++0     trigger R 1 500
++700   log shots
++0     stick L 0 -1 700
++900   look 6818 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_leg08_on
++300   set vulkan_merge_bands false
++800   snap to_leg08_off
++300   set vulkan_merge_bands true
++1200  log view leg08 done
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look -4091 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     trigger R 1 500
++700   log shots
++0     snap to_leg11_on
++300   set vulkan_merge_bands false
++800   snap to_leg11_off
++300   set vulkan_merge_bands true
++1200  log view leg11 done
++0     stick L 0 -1 700
++900   look 8182 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look 2045 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_leg14_on
++300   set vulkan_merge_bands false
++800   snap to_leg14_off
++300   set vulkan_merge_bands true
++1200  log view leg14 done
++0     stick L 0 -1 700
++900   look -6818 0
++300   stick L 0 1 4500
++4800  log leg
++0     trigger R 1 500
++700   log shots
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look 5455 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_leg17_on
++300   set vulkan_merge_bands false
++800   snap to_leg17_off
++300   set vulkan_merge_bands true
++1200  log view leg17 done
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look -2045 0
++300   stick L 0 1 4500
++4800  log leg
++0     trigger R 1 500
++700   log shots
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_leg20_on
++300   set vulkan_merge_bands false
++800   snap to_leg20_off
++300   set vulkan_merge_bands true
++1200  log view leg20 done
++0     stick L 0 -1 700
++900   look 4091 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look -8182 0
++300   stick L 0 1 4500
++4800  log leg
++0     trigger R 1 500
++700   log shots
++0     snap to_leg23_on
++300   set vulkan_merge_bands false
++800   snap to_leg23_off
++300   set vulkan_merge_bands true
++1200  log view leg23 done
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look 2727 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_leg26_on
++300   set vulkan_merge_bands false
++800   snap to_leg26_off
++300   set vulkan_merge_bands true
++1200  log view leg26 done
++0     stick L 0 -1 700
++900   look 6818 0
++300   stick L 0 1 4500
++4800  log leg
++0     trigger R 1 500
++700   log shots
++0     stick L 0 -1 700
++900   look -4091 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_leg29_on
++300   set vulkan_merge_bands false
++800   snap to_leg29_off
++300   set vulkan_merge_bands true
++1200  log view leg29 done
++0     stick L 0 -1 700
++900   look 5455 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     trigger R 1 500
++700   log shots
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_leg32_on
++300   set vulkan_merge_bands false
++800   snap to_leg32_off
++300   set vulkan_merge_bands true
++1200  log view leg32 done
++500   log phase: end
++500   quit

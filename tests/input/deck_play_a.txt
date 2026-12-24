@@ -1,0 +1,96 @@
+# Steam Deck, Training: merged bands off / on / on / off inside one run (vulkan_merge_bands, NOTES 67): each side 20 s standing, then 30 s of
+# walking to and fro and turning. Slow drift (warmth, place) hits both sides alike; deck_play_a and _b are mirrored. tools/deck/walk_stats.py.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+44000  log phase: gap
++500   snap dp_off1
++500   set vulkan_merge_bands false
++1500  log phase: stand_off1
++20000 log phase: walk_off1
++0     stick L 0 1 2400
++2600  stick L 0 -1 2400
++2600  stick R 0.6 0 900
++1150  stick R -0.6 0 900
++1150  stick L 0 1 2400
++2600  stick L 0 -1 2400
++2600  stick R 0.6 0 900
++1150  stick R -0.6 0 900
++1150  stick L 0 1 2400
++2600  stick L 0 -1 2400
++2600  stick R 0.6 0 900
++1150  stick R -0.6 0 900
++1150  stick L 0 1 2400
++2600  stick L 0 -1 2400
++2600  stick R 0.6 0 900
++1150  stick R -0.6 0 900
++1150  log phase: gap
++500   snap dp_on1
++500   set vulkan_merge_bands true
++1500  log phase: stand_on1
++20000 log phase: walk_on1
++0     stick L 0 1 2400
++2600  stick L 0 -1 2400
++2600  stick R 0.6 0 900
++1150  stick R -0.6 0 900
++1150  stick L 0 1 2400
++2600  stick L 0 -1 2400
++2600  stick R 0.6 0 900
++1150  stick R -0.6 0 900
++1150  stick L 0 1 2400
++2600  stick L 0 -1 2400
++2600  stick R 0.6 0 900
++1150  stick R -0.6 0 900
++1150  stick L 0 1 2400
++2600  stick L 0 -1 2400
++2600  stick R 0.6 0 900
++1150  stick R -0.6 0 900
++1150  log phase: gap
++500   snap dp_on2
++500   set vulkan_merge_bands true
++1500  log phase: stand_on2
++20000 log phase: walk_on2
++0     stick L 0 1 2400
++2600  stick L 0 -1 2400
++2600  stick R 0.6 0 900
++1150  stick R -0.6 0 900
++1150  stick L 0 1 2400
++2600  stick L 0 -1 2400
++2600  stick R 0.6 0 900
++1150  stick R -0.6 0 900
++1150  stick L 0 1 2400
++2600  stick L 0 -1 2400
++2600  stick R 0.6 0 900
++1150  stick R -0.6 0 900
++1150  stick L 0 1 2400
++2600  stick L 0 -1 2400
++2600  stick R 0.6 0 900
++1150  stick R -0.6 0 900
++1150  log phase: gap
++500   snap dp_off2
++500   set vulkan_merge_bands false
++1500  log phase: stand_off2
++20000 log phase: walk_off2
++0     stick L 0 1 2400
++2600  stick L 0 -1 2400
++2600  stick R 0.6 0 900
++1150  stick R -0.6 0 900
++1150  stick L 0 1 2400
++2600  stick L 0 -1 2400
++2600  stick R 0.6 0 900
++1150  stick R -0.6 0 900
++1150  stick L 0 1 2400
++2600  stick L 0 -1 2400
++2600  stick R 0.6 0 900
++1150  stick R -0.6 0 900
++1150  stick L 0 1 2400
++2600  stick L 0 -1 2400
++2600  stick R 0.6 0 900
++1150  stick R -0.6 0 900
++1150  log phase: gap
++500   snap dp_end
++500   log phase: end
++500   quit

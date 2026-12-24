@@ -1,0 +1,285 @@
+# Steam Deck, Training, merged bands on (start with --vulkan_merge_bands=true --debug_log_bands=100000): every kind of view once - aiming,
+# scope, shots, night vision, the tactical map, orders, stances, the pause menu - each as a picture with the switch on and, 0.8 s later, off
+# (looked at side by side: the film grain and the world move, so no pixel count). Between them walks through the streets. NOTES 67.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+44000  log phase: tour
++500   log view start
++0     snap to_start_on
++300   set vulkan_merge_bands false
++800   snap to_start_off
++300   set vulkan_merge_bands true
++1200  log view start done
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_walk1_on
++300   set vulkan_merge_bands false
++800   snap to_walk1_off
++300   set vulkan_merge_bands true
++1200  log view walk1 done
++0     trigger L 1 5000
++1800  log view aim
++0     snap to_aim_on
++300   set vulkan_merge_bands false
++800   snap to_aim_off
++300   set vulkan_merge_bands true
++1200  log view aim done
++1500  log aim over
++0     trigger L 1 6000
++1000  trigger R 1 700
++400   log view fire
++0     snap to_fire_on
++300   set vulkan_merge_bands false
++800   snap to_fire_off
++300   set vulkan_merge_bands true
++1200  log view fire done
++3000  log fire over
++0     press RS 150
++1500  log view scope
++0     snap to_scope_on
++300   set vulkan_merge_bands false
++800   snap to_scope_off
++300   set vulkan_merge_bands true
++1200  log view scope done
++0     press RS 150
++1200  log scope over
++0     stick L 0 -1 700
++900   look 4091 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_walk2_on
++300   set vulkan_merge_bands false
++800   snap to_walk2_off
++300   set vulkan_merge_bands true
++1200  log view walk2 done
++0     press X 150
++2500  log view vision
++0     snap to_vision_on
++300   set vulkan_merge_bands false
++800   snap to_vision_off
++300   set vulkan_merge_bands true
++1200  log view vision done
++0     stick L 0 -1 700
++900   look -2045 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_visionwalk_on
++300   set vulkan_merge_bands false
++800   snap to_visionwalk_off
++300   set vulkan_merge_bands true
++1200  log view visionwalk done
++0     press X 150
++2500  log vision once more
++0     snap to_vision2_on
++300   set vulkan_merge_bands false
++800   snap to_vision2_off
++300   set vulkan_merge_bands true
++1200  log view vision2 done
++0     press X 150
++2500  log vision over
++0     snap to_vision3_on
++300   set vulkan_merge_bands false
++800   snap to_vision3_off
++300   set vulkan_merge_bands true
++1200  log view vision3 done
++0     press BACK 150
++3000  log view map
++0     snap to_map_on
++300   set vulkan_merge_bands false
++800   snap to_map_off
++300   set vulkan_merge_bands true
++1200  log view map done
++0     press BACK 150
++3000  log map over
++0     snap to_aftermap_on
++300   set vulkan_merge_bands false
++800   snap to_aftermap_off
++300   set vulkan_merge_bands true
++1200  log view aftermap done
++0     press LS 150
++1800  log view crouch
++0     snap to_crouch_on
++300   set vulkan_merge_bands false
++800   snap to_crouch_off
++300   set vulkan_merge_bands true
++1200  log view crouch done
++0     stick L 0 -1 700
++900   look 2727 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_crouchwalk_on
++300   set vulkan_merge_bands false
++800   snap to_crouchwalk_off
++300   set vulkan_merge_bands true
++1200  log view crouchwalk done
++0     press LS 900
++2500  log view prone
++0     snap to_prone_on
++300   set vulkan_merge_bands false
++800   snap to_prone_off
++300   set vulkan_merge_bands true
++1200  log view prone done
++0     press LS 150
++2500  log up again
++0     press UP 150
++1500  log view order
++0     snap to_order_on
++300   set vulkan_merge_bands false
++800   snap to_order_off
++300   set vulkan_merge_bands true
++1200  log view order done
++0     stick L 0 -1 700
++900   look -4091 250
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_walk3_on
++300   set vulkan_merge_bands false
++800   snap to_walk3_off
++300   set vulkan_merge_bands true
++1200  log view walk3 done
++0     press RB 150
++1500  log view side
++0     snap to_side_on
++300   set vulkan_merge_bands false
++800   snap to_side_off
++300   set vulkan_merge_bands true
++1200  log view side done
++0     stick L 0 -1 700
++900   look 5455 -250
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_walk4_on
++300   set vulkan_merge_bands false
++800   snap to_walk4_off
++300   set vulkan_merge_bands true
++1200  log view walk4 done
++0     press START 150
++2500  log view pause
++0     snap to_pause_on
++300   set vulkan_merge_bands false
++800   snap to_pause_off
++300   set vulkan_merge_bands true
++1200  log view pause done
++0     press START 150
++3000  log pause over
++0     snap to_afterpause_on
++300   set vulkan_merge_bands false
++800   snap to_afterpause_off
++300   set vulkan_merge_bands true
++1200  log view afterpause done
++0     stick L 0 -1 700
++900   look -2727 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_walk5_on
++300   set vulkan_merge_bands false
++800   snap to_walk5_off
++300   set vulkan_merge_bands true
++1200  log view walk5 done
++0     stick L 0 -1 700
++900   look 8182 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_walk6_on
++300   set vulkan_merge_bands false
++800   snap to_walk6_off
++300   set vulkan_merge_bands true
++1200  log view walk6 done
++0     stick L 0 -1 700
++900   look 2045 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_walk7_on
++300   set vulkan_merge_bands false
++800   snap to_walk7_off
++300   set vulkan_merge_bands true
++1200  log view walk7 done
++0     stick L 0 -1 700
++900   look -5455 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_walk8_on
++300   set vulkan_merge_bands false
++800   snap to_walk8_off
++300   set vulkan_merge_bands true
++1200  log view walk8 done
++0     stick L 0 -1 700
++900   look 6818 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_walk9_on
++300   set vulkan_merge_bands false
++800   snap to_walk9_off
++300   set vulkan_merge_bands true
++1200  log view walk9 done
++0     stick L 0 -1 700
++900   look -4091 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_walk10_on
++300   set vulkan_merge_bands false
++800   snap to_walk10_off
++300   set vulkan_merge_bands true
++1200  log view walk10 done
++0     stick L 0 -1 700
++900   look 2727 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_walk11_on
++300   set vulkan_merge_bands false
++800   snap to_walk11_off
++300   set vulkan_merge_bands true
++1200  log view walk11 done
++0     stick L 0 -1 700
++900   look -6818 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_walk12_on
++300   set vulkan_merge_bands false
++800   snap to_walk12_off
++300   set vulkan_merge_bands true
++1200  log view walk12 done
++0     stick L 0 -1 700
++900   look 4091 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_walk13_on
++300   set vulkan_merge_bands false
++800   snap to_walk13_off
++300   set vulkan_merge_bands true
++1200  log view walk13 done
++0     stick L 0 -1 700
++900   look 8182 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_walk14_on
++300   set vulkan_merge_bands false
++800   snap to_walk14_off
++300   set vulkan_merge_bands true
++1200  log view walk14 done
++0     stick L 0 -1 700
++900   look -2045 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_walk15_on
++300   set vulkan_merge_bands false
++800   snap to_walk15_off
++300   set vulkan_merge_bands true
++1200  log view walk15 done
++0     stick L 0 -1 700
++900   look 5455 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_walk16_on
++300   set vulkan_merge_bands false
++800   snap to_walk16_off
++300   set vulkan_merge_bands true
++1200  log view walk16 done
++500   log phase: end
++500   quit
