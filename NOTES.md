@@ -1861,7 +1861,7 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     - Test: `tests/input/camp_rows.txt`.
 
 71. **2026-12-23 - The unrun code read by independent reviewers (nothing of it has run).** Four parts, each read by one agent that knew only the
-    claims, each finding then attacked by a second one: 27 findings, 23 real and 4 refuted, and 6 more from the second readers.
+    claims, each finding then attacked by a second one: 27 findings, 22 real, 4 refuted, one that can't be told from reading, and 11 more from the second readers.
     The worst, all corrected in the code:
     - **"Exit game", then No, closed the game** (`graw_pause_rows`, on since NOTES 40, so on main too): the question's Yes and No send the
       same key (0x34BDDAF6, the list's); which one it was, only the list knows. Now the list's chosen row is read. Test:
@@ -1875,6 +1875,8 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       `--hid_virtual_pad=xbox360` its presses reach the game's hidden list as well.
     - **Still open, in the SDK** (its session has it): the pause menu's key page replaces an action's whole binding, so Reload on another key
       takes Enter and Space from the menus; a key held by a test stays down when a visible window has lost the focus.
+    - A mouse button held as a menu opened (aiming, then Esc) counted as a press in it and closed it again, and the click that left a menu went on as
+      a shot: old faults of `graw_menu_mouse`, corrected too.
     - **Not a fault:** the rows' states set twice a frame in Training: the pads are read before the script runs, never in between.
 
 72. **2026-12-23 - The HUD font can be read from the player's files (by reading; decoder in Python, nothing in the port yet).**
@@ -1901,5 +1903,11 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       shape), then shift a widget's place by -E or +E (E = 640 / squeeze - 640: 200 at 21:9, 640 at 32:9) around sub_8234FB00.
       Left: 5F8BBDC5 (stance), FD945205 (Cross-Com), 964CCD6C (frame's left half). Right: 984B8593 (ammunition), A2683B91 (heavy weapon),
       420DF2B3 (frame's right half). Full-width fills (sub_821CECA0) stretched back over the whole picture. A switch of its own, off until seen.
+      "Inside the HUD page" has to stay true in nested pages (the frame's halves are children of 3E95F1CD), and what has been moved
+      must not be moved again by an inner page: both flags saved and restored around sub_82343A40.
+    - **This also mends the menus:** on a wide picture each menu's frame shows twice today, once at its own shape and once stretched (cwin2 at 5
+      to 25 s), because 753D3872 (lines, fills, masks) isn't squeezed. **NOTES 51 was wrong** in calling 753D3872 the menus' full-screen background:
+      163102E6 draws that, with black sides already. The reference for the menus is chud5 at 50 s.
+    - A risk: without the narrower viewport nothing cuts off pieces that the game parks beside the 16:9 picture; look at the side strips.
     - The keys come from the package's bytes: the first run has to log them. It passes when, at 1680x720, the stance box is at x 154 and the ammunition
-      box at 1451, as in multiplayer, and the subtitles, the crosshair and the objective's square haven't moved. Unknown: the side of NarCom and the log.
+      box at 1451, as in multiplayer, and the subtitles, the crosshair and the objective's square haven't moved. Next candidates, all right: 01AADF26, then the log (D504E761). NarCom's page has places on both sides, so by its children.
