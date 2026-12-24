@@ -17,6 +17,7 @@
 
 #include "graw_menu_mouse.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -54,6 +55,9 @@ constexpr int64_t kCursorCheckMs = 200;
 std::atomic<bool> g_cursor_menu{false};
 std::atomic<bool> g_cursor_queued{false};
 std::atomic<bool> g_off{false};
+std::atomic<uint32_t> g_clicks{0};
+std::atomic<bool> g_click_playing{false};
+std::atomic<uint32_t> g_row_polls{0};  // how often the program has told what the pointer is on
 std::mutex g_window_mutex;
 rex::ui::Window* g_window = nullptr;  // changed only on the UI thread, under the mutex
 std::atomic<PointerRow> g_on_row{PointerRow::kUnknown};
@@ -82,6 +86,9 @@ void Loop() {
   namespace mnk = rex::input::mnk;
   bool menu = false;
   bool was[4] = {};
+  bool give_back[4] = {};  // still down from the menu that closed: not play's until let go
+  int64_t click_at = 0;    // a left click waits for the program's next word on what is under the pointer
+  uint32_t click_polls = 0;
   std::deque<uint16_t> queue;
   uint16_t current = 0;
   int64_t current_until = 0, rest_until = 0, cursor_check = 0;
@@ -91,12 +98,17 @@ void Loop() {
     const bool shown = REXCVAR_GET(graw_menu_mouse) && REXCVAR_GET(mnk_mode) && MenuShown();
     if (shown != menu) {
       menu = shown;
-      for (const char* key : kTaken) mnk::TakeKey(key, menu);
+      for (int i = 0; i < 4; ++i) {
+        give_back[i] = !menu && mnk::KeyDown(kTaken[i]);
+        if (!give_back[i]) mnk::TakeKey(kTaken[i], menu);
+      }
       mnk::SetMouseLookActive(!menu);
       queue.clear();
       if (current) mnk::HoldButtons(0);
       current = 0;
-      for (bool& w : was) w = false;
+      // A button held as the menu opens (aiming, firing) is no press in it.
+      for (int i = 0; i < 4; ++i) was[i] = mnk::KeyDown(kTaken[i]);
+      click_at = 0;
       if (REXCVAR_GET(graw_log_menu_mouse)) REXLOG_INFO("[graw] menu mouse: {}", menu ? "menu (cursor free)" : "play");
     }
     if (now >= cursor_check) {
@@ -109,13 +121,35 @@ void Loop() {
       mnk::HoldButtons(0);
       rest_until = now + kPressMs;
     }
+    // The game has seen A let go some frames after that.
+    if (g_click_playing && current != kA && now >= rest_until && std::find(queue.begin(), queue.end(), kA) == queue.end()) {
+      g_click_playing = false;
+    }
+    for (int i = 0; i < 4; ++i) {
+      if (give_back[i] && !mnk::KeyDown(kTaken[i])) {
+        give_back[i] = false;
+        mnk::TakeKey(kTaken[i], menu);
+      }
+    }
     if (!menu) continue;
+    if (click_at && (g_row_polls != click_polls || now - click_at > 100)) {
+      click_at = 0;
+      if (g_on_row.load(std::memory_order_relaxed) != PointerRow::kBesideRows && !g_off && queue.size() < 4) {
+        queue.push_back(kA);
+        g_click_playing = true;
+        ++g_clicks;
+      }
+    }
     // Edges: a button or wheel notch going down gives its menu press.
     static const uint16_t kPress[4] = {kA, kB, kDpadUp, kDpadDown};
     for (int i = 0; i < 4; ++i) {
       const bool down = mnk::KeyDown(kTaken[i]);
-      const bool nothing_there = i == 0 && g_on_row.load(std::memory_order_relaxed) == PointerRow::kBesideRows;
-      if (down && !was[i] && !nothing_there && !g_off && queue.size() < 4) queue.push_back(kPress[i]);
+      if (down && !was[i] && i == 0) {
+        click_at = now;
+        click_polls = g_row_polls;
+      } else if (down && !was[i] && !g_off && queue.size() < 4) {
+        queue.push_back(kPress[i]);
+      }
       was[i] = down;
     }
     if (!current && now >= rest_until && !queue.empty()) {
@@ -129,6 +163,9 @@ void Loop() {
 }
 
 }  // namespace
+
+uint32_t MenuClicks() { return g_clicks; }
+bool MenuClickPlaying() { return g_click_playing; }
 
 bool PointerInMenu(float* x, float* y) {
   if (!REXCVAR_GET(graw_menu_mouse) || !REXCVAR_GET(mnk_mode) || !MenuShown()) return false;
@@ -145,7 +182,10 @@ bool PointerInMenu(float* x, float* y) {
 
 void SetMenuMouseOff(bool off) { g_off = off; }
 
-void SetPointerOnRow(PointerRow on) { g_on_row.store(on, std::memory_order_relaxed); }
+void SetPointerOnRow(PointerRow on) {
+  g_on_row = on;
+  ++g_row_polls;
+}
 
 void StartMenuMouse(rex::ui::Window* window) {
   static std::once_flag once;

@@ -1,0 +1,38 @@
+# Front end (graw.exe): the pointer down the main menu's rows, a click beside them (nothing), then a click on Campaign:
+# the hand-over to graw_campaign, which gets fe_next.txt (--graw_launched_input_script). NOTES 59, 69.
+0      set graw_log_menu_mouse true
+0      log boot
+18000  log pressing START until the main menu (Campaign highlight at 450,175)
++0     pressuntil START 2500 450 175 59 41 10 24 40000
++1500  snap fr_menu
++300   pointer 0.370 0.240
++400   snap fr_row00
++300   pointer 0.374 0.285
++400   snap fr_row01
++300   pointer 0.370 0.330
++400   snap fr_row02
++300   pointer 0.374 0.375
++400   snap fr_row03
++300   pointer 0.370 0.420
++400   snap fr_row04
++300   pointer 0.374 0.465
++400   snap fr_row05
++300   pointer 0.370 0.510
++400   snap fr_row06
++300   pointer 0.374 0.555
++400   snap fr_row07
++300   pointer 0.370 0.600
++400   snap fr_row08
++300   pointer 0.374 0.645
++400   snap fr_row09
++300   pointer 0.370 0.690
++400   snap fr_row10
++300   pointer 0.97 0.05
++300   key LMB 100
++1500  snap fr_beside
++300   pointer 0.37 0.27
++500   snap fr_campaign
++0     log clicking Campaign
++0     key LMB 100
++40000 log NOT handed over
++0     quit

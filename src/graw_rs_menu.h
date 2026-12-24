@@ -26,6 +26,7 @@
 #include <atomic>
 #include <cstdint>
 #include <cstring>
+#include <utility>
 
 #include <rex/cvar.h>
 #include <rex/hook.h>
@@ -109,18 +110,25 @@ inline uint32_t ItemAt(uint8_t* base, uint32_t page, uint32_t button_vt, float x
 
 // Once per pad read, on the game's thread. set_focus / button_vt: null / 0 in a program without pages of buttons.
 inline void PointAtRows(PPCContext& ctx, uint8_t* base, GuestCall choose_row, GuestCall set_focus, uint32_t button_vt) {
+  static float last_x = -1.0f, last_y = -1.0f;
   float px = 0.0f, py = 0.0f;
-  const uint32_t page = PointerInMenu(&px, &py) ? TopPage(base) : 0;
+  const bool in_menu = PointerInMenu(&px, &py);
+  if (!in_menu) last_x = last_y = -1.0f;  // where the pointer is when the next menu opens is no move
+  if (in_menu && last_x < 0.0f) last_x = px, last_y = py;
+  const uint32_t page = in_menu ? TopPage(base) : 0;
   uint32_t item = page ? U32(base, page + 0x28) : 0;
   if (!GuestPointer(item)) {
     SetPointerOnRow(PointerRow::kUnknown);
     return;
   }
   const float x = px * 1280.0f, y = py * 720.0f;
-  static float last_x = -1.0f, last_y = -1.0f;
-  const bool moved = px != last_x || py != last_y;
-  last_x = px;
-  last_y = py;
+  static uint32_t last_clicks = 0;
+  // A click settles the row under the pointer, also when a menu opened under a resting mouse; until its press of A is
+  // over, the pointer moves nothing.
+  const uint32_t clicks = MenuClicks();
+  const bool clicked = std::exchange(last_clicks, clicks) != clicks, held = MenuClickPlaying() && !clicked;
+  const bool moved = clicked || (!held && (px != last_x || py != last_y));
+  if (!held) last_x = px, last_y = py;
   if (set_focus) {
     const uint32_t at = ItemAt(base, page, button_vt, x, y);
     if (at && at != item && moved) {

@@ -23,8 +23,12 @@ void PrepareShaders(rex::Runtime* runtime, const std::filesystem::path& cache_ro
 void GiveCompiledShader(uint8_t* base, uint32_t container);
 
 // The same for microcode alone (type 0 vertex, 1 pixel). `compiled`: the game made it from HLSL while running
-// (else it comes from the .sdf). False: handed over before, or nobody to hand it to.
+// (else it comes from the .sdf, and may never be drawn: built last, stored only by its first draw).
+// True: new to the GPU code, as far as the recipe knows. False: handed over before, or built at the start.
 bool GiveShaderCode(uint32_t type, std::span<const uint8_t> ucode, bool compiled);
+
+// The GPU code starts afresh (another render scale): the next hand-over of a shader counts again.
+void ForgetGivenShaders();
 
 // The setup window's marker: written when "prepare every shader" has run for this recipe.
 bool ShadersPrepared(const std::filesystem::path& cache_root);

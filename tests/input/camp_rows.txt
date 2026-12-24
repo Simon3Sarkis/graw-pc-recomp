@@ -1,50 +1,73 @@
-# Campaign menus: the pointer on the rows (NOTES 70). Run graw_campaign on the PC with -Share, or on the Deck. The log's
-# "menu rows" lines give each row's rectangle to compare with the pictures.
+# Campaign menus: the pointer on the rows (graw_campaign_mouse_rows; NOTES 70, 71). The log's "menu rows" lines give each row's
+# rectangle, "menu mouse: widget" each choice. Title (Play game and Statistics are greyed: nothing may happen there), a resting
+# mouse against the D-pad, a click without a move, the difficulty, the pause menu, a question's Yes and No.
 0      set graw_log_menu_mouse true
 0      log campaign start
-7000   pointer 0.30 0.21
+8000   pointer 0.300 0.21
 +500   snap r_main0
-+300   pointer 0.29 0.29
++300   pointer 0.306 0.29
 +500   snap r_main1
-+300   pointer 0.30 0.37
++300   pointer 0.300 0.37
 +500   snap r_main2
-+300   pointer 0.29 0.45
++300   pointer 0.306 0.45
 +500   snap r_main3
-+300   pointer 0.30 0.53
++300   pointer 0.300 0.53
 +500   snap r_main4
-+300   pointer 0.29 0.61
++300   pointer 0.306 0.61
 +500   snap r_main5
-+300   pointer 0.30 0.685
++300   pointer 0.300 0.685
 +500   snap r_main6
-+300   pointer 0.90 0.50
++300   pointer 0.300 0.37
++500   log the mouse rests on Load game, the D-pad goes down to Tips
++0     press DOWN 120
++1500  snap r_rests
++300   pointer 0.900 0.50
 +300   key LMB 100
 +1000  snap r_beside
-+300   pointer 0.30 0.29
++300   pointer 0.300 0.29
 +500   log clicking New game
 +0     key LMB 100
 +5000  snap r_name
 +0     press START 150
 +4000  snap r_level
-+0     press A 150
-+26000 press START 150
-+1500  snap r_pause
-+300   pointer 0.50 0.20
++300   pointer 0.300 0.37
++400   snap r_level1
++300   pointer 0.306 0.29
++400   snap r_level2
++300   press A 150
++32000 press START 150
++2000  snap r_pause
++300   pointer 0.500 0.272
 +500   snap r_pause0
-+300   pointer 0.49 0.27
++300   pointer 0.506 0.346
 +500   snap r_pause1
-+300   pointer 0.50 0.34
++300   pointer 0.500 0.419
 +500   snap r_pause2
-+300   pointer 0.49 0.41
++300   pointer 0.506 0.493
 +500   snap r_pause3
-+300   pointer 0.50 0.48
++300   pointer 0.500 0.567
 +500   snap r_pause4
-+300   pointer 0.49 0.55
++300   pointer 0.506 0.64
 +500   snap r_pause5
-+300   pointer 0.50 0.62
++300   pointer 0.500 0.714
 +500   snap r_pause6
-+300   pointer 0.49 0.69
++300   pointer 0.506 0.788
 +500   snap r_pause7
-+300   pointer 0.97 0.05
++300   pointer 0.970 0.050
 +300   key LMB 100
 +1000  snap r_pause_beside
++300   pointer 0.500 0.788
++300   log clicking Exit game
++0     key LMB 100
++2000  snap r_question
++300   pointer 0.500 0.587
++500   snap r_yes
++300   pointer 0.506 0.646
++500   snap r_no
++300   log clicking No
++0     key LMB 100
++2500  snap r_after_no
++300   press B 150
++2500  snap r_play
++0     log phase: rows end
 +500   quit

@@ -1812,27 +1812,37 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       src/graw_pause_style.h): the game's own menu goes on underneath and its list isn't drawn. **When the list is up:** its
       script (8F0089ED) sets the states of the rows with native 0x93B (sub_82104BC8) in every frame of state 03 and in no other
       state, so those calls open our menu, and their absence for 200 ms closes it. The same calls say which rows the game offers
-      (1 = yes, 0 or 2 = no); the others are left out. Labels are the game's own texts, in its language.
+      (1 = yes, 0 = no; 2 only gives a row the focus); the others are left out. Labels are the game's own texts, in its language.
       Reload, restart and quit are asked in our menu; the game then opens its pop-up (fn1B, which hands its Yes row to native
-      0x936, sub_82104C10), which isn't drawn, and its Yes is posted for it. If no pop-up comes, the game's menu shows again after 1.5 s.
+      0x936, sub_82104C10), which isn't drawn, and its Yes is chosen (native 0x938) and posted for it. If no pop-up comes, the game's menu shows again after 1.5 s.
       Statistics, tips and options open the game's own pages; ours comes back with the list.
       Test: `tests/input/camp_pause_menu.txt`. By hand: mouse, another language, quit to desktop, a mission after Training.
     - **Command buffers passed over** (SDK `vulkan_merge_bands_pass_over`, off; `band_buffers.h`): with merged bands the draws of bands
-      2 and 3 are skipped, but their packets are still read. Now the first run of an indirect buffer is kept: the last value of
-      each register it wrote, its shaders, its bin mask, and what its predicated packets did. The same buffer in a later band then only
-      writes those registers. Not for buffers with a resolve, memory writes, waits on memory or scratch registers.
-      `debug_check_passed_over_buffers` executes them all the same and compares every register. Test: `tests/input/deck_skip.txt`.
+      2 and 3 are skipped, but their packets are still read. A buffer's run is kept: the last value of each register it wrote, its
+      shaders, its bin mask, and what its predicated packets did. The same buffer in a later band then only writes those registers.
+      Not for buffers with a resolve, memory writes, waits on memory or scratch registers.
+      `debug_check_passed_over_buffers` executes them all the same and compares every register, the set of registers and the words.
+      **Read in the code since (review of 2026-12-23): it can help little here.** While tiling, the game's D3D puts a predicated
+      EVENT_WRITE_EXT (0x5A) after every draw, which runs in band 1 only, and rewrites the bin masks of those buffers between bands 1
+      and 2 (sub_824DF650). So nothing of band 1 is ever kept, band 2 is always read, and in band 3 the buffers that set the scissor
+      (one predicated group per band) don't match either. 0x5A must stay out of the plain packets. The first run
+      (`tests/input/camp_bands_check.txt`) counts the draws left unread; under a quarter of the skipped ones, the feature goes.
     - `vulkan_merge_bands` is meant to work above 1x too: each band is copied back before its resolves.
 
 69. **2026-12-22 - The shaders of a mission's materials, built while it loads (`graw_prepare_material_shaders`; not built, not run).**
     - **Why:** the sweep of NOTES 67. The recipe knows only shaders a recorded tour drew.
     - **What the game does** (read from the recompiled code): at its start it creates all shaders of NewYetiShadersX360.sdf
-      (sub_82198DE0; CreateVertexShader = sub_824CA438, CreatePixelShader = sub_824CA528), so creation says nothing about need. Its shader
+      (sub_82198DE0; CreatePixelShader = sub_824CA438, CreateVertexShader = sub_824CA528), so creation says nothing about need. Its shader
       table (0x828F1420) lists per material key the shader pairs that go with it, and each material has a load function
       (sub_8219ACE8, registered in sub_82141A60).
     - **The hook** keeps the microcode of each created shader and, after a material has loaded, hands its pairs to the SDK
       (`PrepareGuestShader`), which builds them on background threads. To measure: how many shaders that is per mission, whether they are
-      ready before the first draw, and `vulkan_offline_draw_needed_only` for those that aren't (cold_a, cold_b).
+      ready before the first draw, and `vulkan_offline_draw_needed_only` for those that aren't (coldoff, coldon, coldneed).
+    - **A material's key lists far more than a mission draws:** 128 keys, 2,879 pairs, median 9 and at most 42 pixel shaders a key; the 50 keys
+      the tours touched have 605, of which the tours drew 101. So they are handed over as "may never be drawn": built after everything
+      else that waits, moved ahead when a draw loads them, and stored for the next start only once drawn. (Every stored shader is
+      built before a start goes on, 3.6 ms a library on the Deck; storing them all would have doubled that.) After a change of the
+      render scale they wait for the next mission's load.
     - **Menu help text:** the pointer chose a row without telling the page, so the text under the main menu stayed. The list's input
       handler (sub_822D0DF8) calls the item's vtable + 12 after a step; the pointer does the same now (not built, not run).
 
@@ -1842,6 +1852,54 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       while the page is drawn (sub_82343A40, all menus sub_8216E9F8). Where the game reads the pads (sub_8216E7B0), if the mouse moved,
       the row under it gets the focus with sub_8234D698(page, widget), the function behind the script's own "focus this row".
       It tells the old and the new row, as a D-pad step does, so the script shows the row's text.
-    - Only rows that are shown and can have the focus, only on the page the keys go to. A click beside them does nothing.
-      Not covered: lists of another kind (object type 10), if the campaign has any.
+    - Only rows that are shown and can have the focus, only on the page the keys go to. A click beside them does nothing, but only
+      on a page whose focus is on such a row; elsewhere it stays the A it was.
+    - **A question's Yes / No is one list** (object type 10, vtable 0x820007A8, chosen row at + 168): its rows are noted as they are drawn
+      (sub_823469F0) and chosen as by the D-pad (sub_82345FC8(list, row, 0, 1), then the widget's "gained").
+    - **A click settles the row under the pointer at once**, also when a menu opened under a resting mouse; the game picks when A is let
+      go, 80 ms later, so until then the pointer moves nothing. The same in Red Storm's menus (`graw_rs_menu.h`).
     - Test: `tests/input/camp_rows.txt`.
+
+71. **2026-12-23 - The unrun code read by independent reviewers (nothing of it has run).** Four parts, each read by one agent that knew only the
+    claims, each finding then attacked by a second one: 27 findings, 23 real and 4 refuted, and 6 more from the second readers.
+    The worst, all corrected in the code:
+    - **"Exit game", then No, closed the game** (`graw_pause_rows`, on since NOTES 40, so on main too): the question's Yes and No send the
+      same key (0x34BDDAF6, the list's); which one it was, only the list knows. Now the list's chosen row is read. Test:
+      `tests/input/camp_exit_no.txt`. **Tried and wrong:** taking 0x34BDDAF6 for "the Yes row's key" (run prow1 only ever chose Yes).
+    - The new pause menu: the same misreading would have answered every Restart, Load and Quit with No; Statistics would have been missing (state 2 of
+      native 0x93B is "gets the focus"); it would have opened again after nearly every pick (the check came before the pick's action);
+      one picture longer than 200 ms would have closed it. It didn't compile either (an include).
+    - The material shaders: handed over pixel shader first, all stored for every later start (NOTES 69).
+    - The rows: NOTES 70. The bands: an older scene's buffer could have been matched; the check could have passed without checking anything.
+    - Tests that would have proven nothing: `camp_pause_menu.txt` used a command that doesn't exist (no picture of the menu), and without
+      `--hid_virtual_pad=xbox360` its presses reach the game's hidden list as well.
+    - **Still open, in the SDK** (its session has it): the pause menu's key page replaces an action's whole binding, so Reload on another key
+      takes Enter and Space from the menus; a key held by a test stays down when a visible window has lost the focus.
+    - **Not a fault:** the rows' states set twice a frame in Training: the pads are read before the script runs, never in between.
+
+72. **2026-12-23 - The HUD font can be read from the player's files (by reading; decoder in Python, nothing in the port yet).**
+    - **NOTES 47 was wrong:** IKE01b isn't outlines. Each size is a glyph table and grey atlas pictures in zlib, in Yeti.big, which all three
+      programs can read. magma.glb was looked at while still packed. sub_826629A0 and its neighbours have nothing to do with fonts; the readers are
+      sub_82357FF8 (campaign) and sub_826CD5C8 (front end), the drawer sub_821BABA8.
+    - Keys in Yeti.big (fonts type 34D4, pages type 50E1): size 25 8F00B680 + pages 81, 82; size 48 8F00B683 + 84, 85; size 38 8F00B686 + 87.
+      Font record: "Magma Font", u16 version 141, u16 ABCD, name[64], u8 size, 8 bytes, u16 glyphs, 23 bytes each {u16 character, u8 w, h, s8 x offset,
+      top above the baseline, u8 advance, f32 u0 v0 u1 v1 (whole part = page)}, 256 x {u8, u16[256]}, 2 floats (the underline), u8 pages, their sizes.
+      Page: u16 w, h, 6 bytes, u32 w*h, zlib from byte 14. No kerning. 0x7F, 0xAF-B3 and 0xB8-BC are button pictures, 52 codes an empty box.
+    - Proven by a second reader with its own copy: A, g, 0, %, whole sentences, accents; the same shapes as the pause menu's picture.
+    - **To do it:** `src/graw_game_font.cpp` for size 48 (stb's zlib, as graw_icon.cpp), read from `OnPreLaunchModule`, three states (not ready is not
+      failed); line size 54 and baseline 40, else the overlay's column doesn't fit beside the campaign's pause frame. In the SDK (its session):
+      shrink bitmap fonts in `fps_overlay.cpp` as the pause menu does, don't hold the sampler's lock while reading the font, count every digit
+      as the widest. Reference: work/hudread/runtime_font.py (not in the repository).
+
+73. **2026-12-23 - The campaign's HUD at the sides of a wide picture (by reading; not written yet).**
+    - **Why its corners stay in the middle:** the 2D shader 163102E6 has 16-bit whole-number positions, and the SDK's `ui_wide_hud` reads only
+      float ones, so it can't tell where a draw is.
+    - Letting it read them isn't enough: the game puts pictures with the same texture into one draw, so both halves of the HUD's frame may
+      share one; and its masks use another shader (753D3872).
+    - **Better, in the game's engine:** all HUD parts are children of one page (key 4A402355, page + 0x14; a widget's key is widget + 4).
+      Squeeze the layer in its own matrix (the first sub_8212AE48 call in sub_8216E9F8: the four floats at out + 0, 16, 32, 48 times (16/9) /
+      shape), then shift a widget's place by -E or +E (E = 640 / squeeze - 640: 200 at 21:9, 640 at 32:9) around sub_8234FB00.
+      Left: 5F8BBDC5 (stance), FD945205 (Cross-Com), 964CCD6C (frame's left half). Right: 984B8593 (ammunition), A2683B91 (heavy weapon),
+      420DF2B3 (frame's right half). Full-width fills (sub_821CECA0) stretched back over the whole picture. A switch of its own, off until seen.
+    - The keys come from the package's bytes: the first run has to log them. It passes when, at 1680x720, the stance box is at x 154 and the ammunition
+      box at 1451, as in multiplayer, and the subtitles, the crosshair and the objective's square haven't moved. Unknown: the side of NarCom and the log.

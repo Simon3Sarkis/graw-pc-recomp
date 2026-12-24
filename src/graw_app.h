@@ -159,7 +159,9 @@ class GrawApp : public rex::ReXApp {
     config.extra_cvars = graw::OwnSettings();
     config.reset_gpu_context = [this]() {
       auto* gs = runtime() ? runtime()->graphics_system() : nullptr;
-      return gs && gs->RequestContextReset();
+      const bool reset = gs && gs->RequestContextReset();
+      if (reset) graw::ForgetGivenShaders();
+      return reset;
     };
     graw::SetSettingsDefaults(config.defaults_path);  // Restore defaults: the shipped values of the port's rows
     settings_model_ = std::make_unique<rex::ui::SettingsModel>(w, std::move(config));

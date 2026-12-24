@@ -1,5 +1,5 @@
 # Campaign (Training): the port's pause menu (graw_pause_menu; NOTES 68). Start with --graw_pause_menu=true
-# --present_capture_interval_ms=600000 (the bursts show the menu; snaps leave it out). Look for: no picture of the game's
+# --present_capture_interval_ms=500 (those pictures show the menu; snaps leave it out; "look here" lines say when). Look for: no picture of the game's
 # list or pop-up, the HUD gone while it is up and back after, the game's own rows' words, every row doing its own thing.
 0      log campaign start
 8000   press UP 120
@@ -9,8 +9,8 @@
 +6000  press A 150
 42000  snap pm_play
 +500   press START 150
-+100   present_capture_burst 6
-+2500  present_capture_burst 1
++100   log look here
++2500   log look here
 +500   log resume with B, then with START
 +0     press B 150
 +1500  snap pm_resumed
@@ -21,32 +21,32 @@
 +0     press START 150
 +2000  press DOWN 120
 +500   press A 150
-+2500  present_capture_burst 1
++2500   log look here
 +500   press B 150
-+2500  present_capture_burst 1
++2500   log look here
 +500   log options and back
 +0     press DOWN 120
 +400   press DOWN 120
 +400   press DOWN 120
 +400   press DOWN 120
 +400   press DOWN 120
-+400   present_capture_burst 1
++400   log look here
 +500   press A 150
-+2500  present_capture_burst 1
++2500   log look here
 +500   press B 150
 +2500  log restart, no, then yes
 +0     press DOWN 120
 +400   press DOWN 120
 +400   press DOWN 120
 +400   press DOWN 120
-+400   present_capture_burst 1
++400   log look here
 +500   press A 150
-+800   present_capture_burst 1
++800   log look here
 +500   press A 150
-+1000  present_capture_burst 1
++1000   log look here
 +500   press A 150
 +800   press RIGHT 120
 +400   press A 150
-+300   present_capture_burst 4
++300   log look here
 +20000 snap pm_restarted
 +500   quit

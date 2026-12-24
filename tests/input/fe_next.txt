@@ -1,0 +1,5 @@
+# The campaign after a hand-over from the front end (fe_rows.txt): one picture of its menu, then the end.
+0      log handed over: campaign start
+12000  snap fn_campaign
++500   log phase: hand-over ok
++0     quit

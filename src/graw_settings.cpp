@@ -18,6 +18,7 @@
 #include <rex/input/active_device.h>
 #include <rex/logging.h>
 #include <rex/ui/overlay/launcher_overlay.h>
+#include <rex/ui/overlay/pause_menu.h>
 #include <toml++/toml.hpp>
 
 namespace graw {

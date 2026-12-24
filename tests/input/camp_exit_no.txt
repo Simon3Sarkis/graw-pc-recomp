@@ -1,0 +1,23 @@
+# Campaign, Training, the game's own pause menu with the port's rows (graw_pause_rows): Exit game, then A on No, which is the row
+# chosen when the question opens. The game has to go on (NOTES 71).
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+42000  press START 150
++2500  press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   press DOWN 120
++800   snap en_exit_row
++0     press A 150
++2000  snap en_question
++0     press A 150
++4000  snap en_after
++500   log phase: still here
++500   quit

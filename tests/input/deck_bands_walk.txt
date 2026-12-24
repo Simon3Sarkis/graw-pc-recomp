@@ -1,0 +1,54 @@
+# Steam Deck, Training: watts and frame times with merged bands off / on in turn inside one run, standing 20 s each, then walking
+# to and fro 12 s each (tools/deck/walk_stats.py). Replaces separate runs of deck_walk.txt. Two runs decide. NOTES 67.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+44000  snap dk_stand
++500   log phase: settle
++5000  log phase: stand
++0     set vulkan_merge_bands false
++1500  log phase: stand_off1
++20000 log phase: gap
++0     set vulkan_merge_bands true
++1500  log phase: stand_on1
++20000 log phase: gap
++0     set vulkan_merge_bands false
++1500  log phase: stand_off2
++20000 log phase: gap
++0     set vulkan_merge_bands true
++1500  log phase: stand_on2
++20000 log phase: gap
++0     set vulkan_merge_bands false
++1000  log phase: walk_off1
++0     stick L 0 1 2900
++3000  stick L 0 -1 2900
++3000  stick L 0 1 2900
++3000  stick L 0 -1 2900
++3000  log phase: gap
++0     set vulkan_merge_bands true
++1000  log phase: walk_on1
++0     stick L 0 1 2900
++3000  stick L 0 -1 2900
++3000  stick L 0 1 2900
++3000  stick L 0 -1 2900
++3000  log phase: gap
++0     set vulkan_merge_bands false
++1000  log phase: walk_off2
++0     stick L 0 1 2900
++3000  stick L 0 -1 2900
++3000  stick L 0 1 2900
++3000  stick L 0 -1 2900
++3000  log phase: gap
++0     set vulkan_merge_bands true
++1000  log phase: walk_on2
++0     stick L 0 1 2900
++3000  stick L 0 -1 2900
++3000  stick L 0 1 2900
++3000  stick L 0 -1 2900
++3000  log phase: gap
++500   snap dk_end
++500   log phase: end
++500   quit

@@ -178,6 +178,9 @@ std::filesystem::path SetupMarker(const std::filesystem::path& cache_root) {
   return cache_root / "shaders" / "graw_prepared.txt";
 }
 
+std::mutex g_seen_lock;
+std::set<uint64_t> g_seen;  // handed over already
+
 std::string RecipeId() {
   return fmt::format("recipe {} shaders {} pipelines {:016x}\n", std::size(kPrepShaders), kPrepPipelineCount,
                      XXH3_64bits(kPrepPipelines, kPrepPipelineCount * kPipelineRecordSize));
@@ -186,6 +189,11 @@ std::string RecipeId() {
 }  // namespace
 
 namespace graw {
+
+void ForgetGivenShaders() {
+  std::lock_guard<std::mutex> guard(g_seen_lock);
+  g_seen.clear();
+}
 
 void GiveCompiledShader(uint8_t* base, uint32_t container) {
   if (container < 0x10000 || container >= 0xF0000000u - 0x10) {
@@ -210,10 +218,8 @@ bool GiveShaderCode(uint32_t type, std::span<const uint8_t> ucode, bool compiled
   const uint64_t source_hash = XXH3_64bits(ucode.data(), ucode.size());
   {
     // Each distinct shader once (the hooked function also serves constant lookups of existing shaders).
-    static std::mutex seen_lock;
-    static std::set<uint64_t> seen;
-    std::lock_guard<std::mutex> guard(seen_lock);
-    if (!seen.insert(source_hash ^ type).second) {
+    std::lock_guard<std::mutex> guard(g_seen_lock);
+    if (!g_seen.insert(source_hash ^ type).second) {
       return false;
     }
   }
@@ -248,7 +254,7 @@ bool GiveShaderCode(uint32_t type, std::span<const uint8_t> ucode, bool compiled
                     "it is", compiled ? "compiled" : "stored", type ? "pixel" : "vertex", source_hash);
       }
       graphics->PrepareGuestShader(type, reinterpret_cast<const uint32_t*>(ucode.data()),
-                                   uint32_t(ucode.size() / 4));
+                                   uint32_t(ucode.size() / 4), !compiled);
     }
     return true;
   }
@@ -267,7 +273,7 @@ bool GiveShaderCode(uint32_t type, std::span<const uint8_t> ucode, bool compiled
     graphics->PrepareGuestShader(it->type, reinterpret_cast<const uint32_t*>(words.data()), it->dword_count);
     ++g_given;
   }
-  return true;
+  return false;  // built before the game started
 }
 
 void PrepareShaders(rex::Runtime* runtime, const std::filesystem::path& cache_root) {

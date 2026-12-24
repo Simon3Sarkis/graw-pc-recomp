@@ -1,0 +1,46 @@
+# Campaign, Training: every buffer that would be passed over is executed all the same and each register compared
+# (debug_check_passed_over_buffers), standing, walking, turning, paused. "[band buffers]" lines: "wrong" has to stay 0. Then
+# the same way with the buffers really passed over, for the pictures. Start with --vulkan_merge_bands=true. NOTES 68.
+0      set debug_check_passed_over_buffers true
+0      set vulkan_merge_bands_pass_over true
+0      set debug_log_bands 40
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+44000  set debug_log_bands 20
++3000  log phase: check
++0     stick L 0 1 4000
++4200  stick L 0 -1 700
++900   look 4090 0
++300   stick L 0 1 4000
++4200  stick L 0 -1 700
++900   look -6136 0
++500   stick L 0 1 4000
++4200  snap bk_check
++300   press START 150
++2500  press START 150
++2000  set debug_log_bands 20
++1000  set debug_check_passed_over_buffers false
++500   log phase: passed over
++0     stick L 0 1 4000
++4200  stick L 0 -1 700
++900   look 4090 0
++300   stick L 0 1 4000
++4200  stick L 0 -1 700
++900   look -6136 0
++500   stick L 0 1 4000
++4200  snap bk_over1
++0     stick L 0 1 4000
++4200  stick L 0 -1 700
++900   look 4090 0
++300   stick L 0 1 4000
++4200  stick L 0 -1 700
++900   look -6136 0
++500   stick L 0 1 4000
++4200  snap bk_over2
++0     set debug_log_bands 20
++1000  log phase: end
++500   quit

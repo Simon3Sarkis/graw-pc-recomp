@@ -1,6 +1,6 @@
 """Two settings compared through pictures that carry film grain: averages them and says where the averages differ.
 python tools/avgdiff.py <snap folder> <prefix a> <prefix b> [out.png]
-Takes every <prefix>*.bmp. The yardstick is each side against itself (its even against its odd pictures): only a
+Takes every <prefix>*.bmp and .png. The yardstick is each side against itself (its even against its odd pictures): only a
 difference between the sides that is clearly larger than that is one."""
 import glob, sys
 import numpy as np
@@ -8,7 +8,7 @@ from PIL import Image
 
 folder, a, b = sys.argv[1:4]
 def load(prefix):
-    files = sorted(glob.glob(f'{folder}/{prefix}*.bmp'))
+    files = sorted(glob.glob(f'{folder}/{prefix}*.bmp') + glob.glob(f'{folder}/{prefix}*.png'))
     assert len(files) >= 4, f'{prefix}: {len(files)} pictures'
     return np.stack([np.asarray(Image.open(f).convert('RGB'), dtype=np.float32) for f in files])
 A, B = load(a), load(b)

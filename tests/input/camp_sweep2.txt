@@ -1,0 +1,115 @@
+# Campaign, Training: 150 s through the first streets for shaders built in play and for merged bands (NOTES 67, 69).
+# Each leg: a step back (out of cover: the first sweep stood in cover from 84 s on), a turn by the mouse, a walk.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+44000  log phase: sweep
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 3500
++3700  snap sw_00
++300   log leg 0 done
++0     stick L 0 -1 700
++900   look 4091 -250
++300   stick L 0 1 3500
++3700  snap sw_01
++300   log leg 1 done
++0     stick L 0 -1 700
++900   look -2045 250
++300   stick L 0 1 3500
++3700  snap sw_02
++300   log leg 2 done
++0     stick L 0 -1 700
++900   look 5455 0
++300   stick L 0 1 3500
++1500  trigger R 1 400
++2200  snap sw_03
++300   log leg 3 done
++0     stick L 0 -1 700
++900   look -4091 0
++300   stick L 0 1 3500
++3700  snap sw_04
++300   log leg 4 done
++0     stick L 0 -1 700
++900   look 2727 -250
++300   stick L 0 1 3500
++3700  snap sw_05
++300   log leg 5 done
++0     stick L 0 -1 700
++900   look 8182 250
++300   stick L 0 1 3500
++3700  snap sw_06
++300   log leg 6 done
++0     stick L 0 -1 700
++900   look -2727 0
++300   stick L 0 1 3500
++3700  snap sw_07
++300   log leg 7 done
++0     stick L 0 -1 700
++900   look 2045 0
++300   stick L 0 1 3500
++1500  trigger R 1 400
++2200  snap sw_08
++300   log leg 8 done
++0     stick L 0 -1 700
++900   look -5455 -250
++300   stick L 0 1 3500
++3700  snap sw_09
++300   log leg 9 done
++0     stick L 0 -1 700
++900   look 4091 250
++300   stick L 0 1 3500
++3700  snap sw_10
++300   log leg 10 done
++0     stick L 0 -1 700
++900   look 6818 0
++300   stick L 0 1 3500
++3700  snap sw_11
++300   log leg 11 done
++0     stick L 0 -1 700
++900   look -4091 0
++300   stick L 0 1 3500
++3700  snap sw_12
++300   log leg 12 done
++0     stick L 0 -1 700
++900   look 2727 -250
++300   stick L 0 1 3500
++1500  trigger R 1 400
++2200  snap sw_13
++300   log leg 13 done
++0     stick L 0 -1 700
++900   look -6818 250
++300   stick L 0 1 3500
++3700  snap sw_14
++300   log leg 14 done
++0     stick L 0 -1 700
++900   look 4091 0
++300   stick L 0 1 3500
++3700  snap sw_15
++300   log leg 15 done
++0     stick L 0 -1 700
++900   look 2045 0
++300   stick L 0 1 3500
++3700  snap sw_16
++300   log leg 16 done
++0     stick L 0 -1 700
++900   look 8182 -250
++300   stick L 0 1 3500
++3700  snap sw_17
++300   log leg 17 done
++0     stick L 0 -1 700
++900   look -2045 250
++300   stick L 0 1 3500
++1500  trigger R 1 400
++2200  snap sw_18
++300   log leg 18 done
++0     stick L 0 -1 700
++900   look 4091 0
++300   stick L 0 1 3500
++3700  snap sw_19
++300   log leg 19 done
++500   log phase: end
++500   quit

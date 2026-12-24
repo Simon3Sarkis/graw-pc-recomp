@@ -1,32 +1,43 @@
 # GRAW (Xbox 360) PC port: plan
 
-## Resume here (paused 2026-12-22 05:50 on the owner's word; go on only when the coordinator says so)
+## Resume here (2026-12-23 evening: built for Windows, reviewed, nothing of it has run)
 
-Nothing of GRAW's runs or waits, on the PC or the Deck. Pushed: main (this commit), SDK `graw` 7563ebd1.
+Pushed: main 501e49a, SDK `graw` 7563ebd1. **Everything since is only in the local branches `wip-pause` (this repo and the SDK) and in the
+working folder, until it has run.** `work/bin/skip1` is the build. No game has been started since the pause; runs wait for the coordinator's word,
+one game at a time (after Top Spin 3, Knights Contract and Forza 3), always hidden.
 
-**Unbuilt code, in the working folder; the same is saved in the local branches `wip-pause` (this repo and the SDK; "not built",
-never pushed).** Main's SDK pointer stays at 7563ebd1 until the newer SDK is built, has run and is pushed.
-- SDK: the shared pause menu (9 commits on local `graw`, head 2778ce3d) and, uncommitted, passing over the command buffers of bands 2
-  and 3 (`vulkan_merge_bands_pass_over`, a switch of its own) and merging above 1x.
-- Campaign: the shared pause menu (`graw_pause_menu`, off; NOTES 68), a mission's material shaders built while it loads
-  (`graw_prepare_material_shaders`; NOTES 69), the mouse on the rows of its menus (`graw_campaign_mouse_rows`; NOTES 70).
-- Multiplayer / front end: the main menu's help text follows the pointer (`src/graw_rs_menu.h`).
+**What is in it:** the hidden test switch (`--test_run_hidden=true`); the port's pause menu in the campaign (`graw_pause_menu`, off; NOTES 68); a
+mission's material shaders built while it loads (`graw_prepare_material_shaders`; NOTES 69); the mouse on the campaign's rows
+(`graw_campaign_mouse_rows`; NOTES 70); the help text that follows the pointer; passing over the buffers of band 3
+(`vulkan_merge_bands_pass_over`, off); "Exit game", No no longer closes the game; the review's corrections (NOTES 71).
 
-**In this order:**
-1. Build: Windows (`work/runs/build.sh skip1`), then Linux (`tools/wsl_build.sh`). Fix what doesn't compile.
-2. PC, `-Share`: `camp_pause_menu.txt` (`--graw_pause_menu=true --present_capture_interval_ms=600000`), `camp_rows.txt`,
-   `mp_mouse.txt` (the rows of the in-match menu, the help text), then rows in the front end.
-3. Deck: `deck_skip.txt` with `--vulkan_merge_bands=true` (sk_a, new package first): is any passed-over buffer reported as wrong?
-4. Deck: the cold sweep, `sweep_camp.txt` with COLD=1 and merging on: cold_a, and cold_b with `--vulkan_offline_draw_needed_only=true`.
-   Are the 1 to 3 s freezes gone (NOTES 67, 69)?
-5. Deck: power, `deck_walk.txt`: w_off1, w_on2, w_off2 (w_on1 is done), the last one without the switch.
-6. PC, exact picture comparison of merged bands while paused: explain the kerb edge (NOTES 67). Then bands_a (`camp_bands.txt`, -Timing).
-7. PC: starts_c to starts_f (the hang check: 10 of 30 unlocked starts are fine so far), then loads_a (`camp_loads.txt`).
-8. Commit and push what has run, the SDK first.
+**PC runs, all through `python work/runs/go.py run KEY...`** (`list` says what each decides and when it has passed; it judges the log itself; then look at
+the pictures). In this order, about 25 minutes for the first seven:
 
-**Decided by these:** merged bands on by default only after 3, 5, 6 and a fuller campaign sweep (the last one stood in cover from 84 s on);
-Forza 3 and GRAW 2 wait for 6. "Unlocked" as the PC default only after 30 good starts. The pause menu on by default once 2 is right.
-**Known problem until 4 is right:** "no shader builds in play" holds only for what the recorded tours drew.
+| Run | Decides | Minutes at most |
+|---|---|---|
+| start | does it run hidden and reach the mission; else stop | 3 |
+| exitno | "Exit game", No: a fault players have now, so it goes to main first | 3 |
+| fe | rows of the front end, a click on Campaign, the hidden switch in the next program | 4 |
+| mmp | rows of the menu in a match, help text | 4 |
+| rows | `graw_campaign_mouse_rows` on by default | 4 |
+| pause | `graw_pause_menu` on by default | 5 |
+| bcheck | keep or drop passing over buffers; are they ever wrong | 4 |
+| avg1, avg3 | merged bands: the same picture? Is the kerb edge rounding (at 3x a third as wide)? | 4 + 5 |
+| coldoff, coldon, coldneed | the material hook, and `vulkan_offline_draw_needed_only`, on or off | 6 + 6 + 6 |
+| starts (four times) | "Unlocked" as the PC's default: 20 more starts without a hang | 8 each |
+| bands | merged bands' frame times on the PC; alone | 5 |
+
+**Steam Deck, later** (a new Linux build first; figures from before the SDK's change of the Linux code model can't be compared): `deck_bands_walk.txt`
+twice (watts with merged bands off / on in turn inside one run), and coldon's sweep once for the length of the freezes.
+
+**Dropped:** w_off1, w_on2, w_off2 (single runs side by side; the new script switches inside one run); loads_a (its three lines are at the end of
+bands); sk_a and cold_a / cold_b on the Deck (the PC answers them).
+
+**Decided by these:** merged bands on by default only after avg1, avg3, a fuller sweep (coldon's way with the switch on) and the two Deck runs; Forza 3 and
+GRAW 2 wait for avg1 and avg3. "No shader builds in play" holds only for what the recorded tours drew, until coldon is right.
+**Then:** push what has run, the SDK first (its session merges it into the shared one); the HUD font (NOTES 72) and the campaign's HUD at the sides (NOTES 73), both
+read through and ready to write.
 
 ## Update (2026-12-20 16:45, DeepSeek later session): cold-start zero shader builds in play (NOTES 54)
 
@@ -111,8 +122,7 @@ The owner paused GRAW until after the weekly reset (Dec 25). Nothing is running 
   `powershell -File C:\Users\Simon\AppData\Local\Temp\claude\s\060525948159\scratchpad\day46.ps1`
   (edit the name and add the switch).
 - **MP HUD at the edges:** done (wide_mp219h / i, `graw_mp_wide_hud`).
-- **HUD font (IKE01b):** not started. magma.glb's glyphs are packed outlines, and sub_8265AD48 is only a bit
-  accessor, so the whole MAGMA glyph decoder must be rebuilt.
+- **HUD font (IKE01b):** readable from Yeti.big (NOTES 72: grey pictures in zlib, not outlines); the port's reader isn't written yet.
 - **RecompLauncher:** ready (NOTES 52), done during the pause at the owner's request: manifest, launcher variables,
   `tools\package.ps1`, `tools\launcher_test.ps1`. Left to the owner: a release, the catalog, `dumps`, a real launcher run.
 - Owner: delete the stray empty file `F:\Xbox` when convenient.
