@@ -1929,3 +1929,41 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
     - **Linux builds had no FMA** (`-march=x86-64-v2`; the PLAYBOOK's G1): every scalar multiply-add of the game's code was a library call on the Deck. The
       preset says v3 now, which covers the SDK too, as it is built in the same tree; `tools/wsl_build.sh` configures again (the build folder keeps
       old flags) and the packaging scripts refuse a v2 build. The package already asked for AVX2. Not built; older Deck figures can't be compared.
+
+75. **2026-12-24 - The Deck, 1:12 to 2:20: merged bands in real play, the first real mission, freezes on a first start (package of 2026-12-22, SDK as in 7563ebd1).**
+    - **How:** `tools/deck/turn.py` (own folder `~/Projects/graw-night`, the owner's settings files untouched; no vibration, no sound; stops when
+      somebody starts a game from Steam, tried). 15 W limit as the Deck had it, on the charger, 1280x720, 60 cap. `tools/deck/walk_stats.py` now gives the
+      slowest 1 % and the clock of core 0 (the SDK's command thread).
+    - **Merged bands off / on inside one run, open street in Training** (play_a: off on on off, play_b: on off off on; 20 s standing, 30 s walking a side):
+
+      | | FPS | slowest 1 % | APU | command thread | core 0 |
+      |---|---|---|---|---|---|
+      | standing, off (4) | 60.0 | 54.2-55.6 | 14.1-15.4 W | 11.2-12.7 ms | 2981-3132 MHz |
+      | standing, on (4) | 60.0 | 54.5-55.6 | 9.0-10.9 W | 9.7-10.5 ms | 2320-2424 MHz |
+      | walking, off (4) | 60.0 | 54.3-55.6 | 14.8-15.1 W | 11.0-12.4 ms | 3009-3159 MHz |
+      | walking, on (4) | 60.0 | 55.2-55.6 | 9.4-9.8 W | 9.5-10.2 ms | 2337-2409 MHz |
+
+    - **A walk of 104 s, one setting a run** (`camp_sweep2.txt`; w_off1, w_on2, w_on3, w_off2): much of it in cover against walls. Over the first 8 legs, where
+      all four stand in the same places, 9.8 and 10.0 W off, 8.2 and 8.3 W on. From leg 8 on the runs with it on went another way than those with it off (cover taken
+      or not), so later legs can't be compared; the two sides agree among themselves, why is not known.
+    - **Every kind of view** (tour_1, tour_2: aiming, scope 2x and 4x, shots, night vision, tactical map, orders, crouching, prone, pause menu, 51 short walks): 13,694 and 15,602
+      scenes merged, one fallback each, as the mission started. 44 pairs of pictures on / off, 0.8 s apart, looked at side by side: no fault seen.
+      Single pictures can't show a thin strip as along the kerb (NOTES 67); that is still open.
+    - **The first mission after Training can be reached by a script** (`deck_mission.txt`: pause menu, Skip the training, Yes; NOTES 58 said it couldn't): the flight, the
+      news video, the landing, Cross-Com pictures, walking, no crash (miss_1, miss_2, about 6 minutes each). 8,281 and 8,512 scenes merged, 3 fallbacks each;
+      12 pairs of pictures alike. During the flight nothing is merged: two 4x scenes a frame, one band each. Standing on the roof, the one phase a side without freezes (miss_2): 15.1 W off (59.5 FPS), 8.7 W on (60.0). The
+      flight itself runs at 58.5 FPS (GPU full, 12.2 W).
+    - **Freezes by shaders built in play, the side before the fix of NOTES 69:**
+
+      | Run | Frozen (frames over 0.1 s) | Longest | Shaders a draw waited for |
+      |---|---|---|---|
+      | Training's walk, first start (cold_d1, cold_d2) | 11 and 12 times, 18.2 and 18.6 s of 104 s | 4.2, 4.1 s | 21, 22 |
+      | the same walk, stored shaders of the earlier tours (w_warm) | 8 times, 13.3 s | 5.0 s | 16 |
+      | **the first mission, first visit (miss_1)** | **41 times, 74 s of 266 s** (loading included) | **13.6 s** | **118** |
+      | the same, second visit (miss_2) | 31 times, 30 s | 3.6 s | 28 |
+
+      So the recipe covers the menus, multiplayer and part of Training only, and a player meets this in every new mission. On a first start the Deck also
+      prepares shaders for 70 to 73 s before the menu. The driver's own cache was off in cold_d1 / 2 only.
+    - **A dark block stands in the sky during the flight** (miss_1 mi_l10, flight): large, with straight edges, the clouds darker inside it. It is not merging
+      (nothing merged there), and it stays with `rt_skip_overwritten_transfers`, both direct resolves and the unscaled storage loads all off (fl_all_off1 / 2). After the cut to the
+      city it is gone. Not known: whether the console shows it (compare first), whether the PC does (go.py `flight`).

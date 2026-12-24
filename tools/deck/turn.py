@@ -1,8 +1,10 @@
 """GRAW's turn on the Steam Deck: runs one after another while _shared/locks/deck.lock is ours (after the Forza 3 port's turn.py).
     python tools/deck/turn.py list
     python tools/deck/turn.py take HH:MM            takes deck.lock (only if nobody has it) until HH:MM; no run starts that would end later
+    python tools/deck/turn.py push DIST NEW OLD    a new package from dist/DIST as a folder of our own, with OLD's shader store and game files
     python tools/deck/turn.py copy OLD NEW          on the Deck: a folder of our own beside package OLD (its programs, a copy of its shader store, a link to
                                                     its game files, the settings file from dist/graw-deck-linux). OLD isn't changed.
+    python tools/deck/turn.py guard NEW             tries the stop once: starts the game and then a harmless program called reaper (Steam's starter)
     python tools/deck/turn.py run NEW RUN...
     python tools/deck/turn.py free                  gives the Deck back
 Before each run: the lock is ours, nobody plays (no game started from Steam), battery over 25 %, 30 s of rest. No vibration, no sound, no change of a Deck setting.
@@ -28,6 +30,9 @@ RUNS = {
     'play_b': ('deck_play_b', [], 6, 'on / off / off / on in one run, standing and walking'),
     'tour_1': ('deck_tour', [ON, *BANDS], 6, 'every kind of view with merged bands on and off; scenes not merged'),
     'tour_2': ('deck_tour2', [ON, *BANDS], 7, 'long walk with merged bands; scenes not merged'),
+    'miss_1': ('deck_mission', [ON, *BANDS], 7, 'the first mission after Training: scenes not merged, pictures, watts on and off'),
+    'miss_2': ('deck_mission', [ON, *BANDS], 7, 'the same again'),
+    'flight': ('camp_flight', [OFF], 5, 'the dark block in the sky of the first mission: one of our own drawing switches?'),
     'cold_d1': ('camp_sweep2', [OFF], 12, 'first start: freezes by shaders built in play (the side before the fix)', 'cold'),
     'cold_d2': ('camp_sweep2', [OFF], 12, 'the same again', 'cold'),
 }
@@ -105,6 +110,23 @@ def copy(old, new):
     print('\n'.join(p.stdout.splitlines()[len(code):]))
 
 
+def push(dist, new, old):
+    """like copy, but the programs come from the PC and are checked there"""
+    print(ready())
+    d, o, n = ROOT / 'dist' / dist, f'Projects/{old}', f'Projects/{new}'
+    code = ['graw', 'graw_campaign', 'graw_mp', *sorted(f.name for f in d.glob('*.so'))]
+    if ssh(f'[ -e {n} ]').returncode == 0:
+        stop(f'{n} is on the Deck already')
+    ssh(f'mkdir -p {n}.new/runs {n}.new/snaps {n}.new/logs {n}.new/tests/input {n}.new/tools/deck', check=True)
+    scp(*[f'dist/{dist}/{f}' for f in code + ['graw.toml', 'graw_campaign.toml', 'graw_mp.toml', 'portable.txt']], f'{DECK}:{n}.new/')
+    p = ssh(f'set -e; cd {n}.new; ln -s "$(readlink -f ../{old}/game)" game; cp -r ../{old}/cache cache; chmod +x graw graw_campaign graw_mp; sha256sum {" ".join(code)}', timeout=600)
+    got = dict(reversed(l.split()) for l in p.stdout.splitlines())
+    if p.returncode or any(got.get(f) != hashlib.sha256((d / f).read_bytes()).hexdigest() for f in code):
+        stop(f'the copy of {dist} differs: {p.stderr[-300:]}')
+    ssh(f'mv {n}.new {n}', check=True)
+    print(f'{dist} is on the Deck as {n}')
+
+
 def pictures(name):
     from PIL import Image
     d = ROOT / 'work/snaps' / name
@@ -167,6 +189,26 @@ def one(folder, name):
     return not bad
 
 
+def guard(folder):
+    """The stand-in must be a user service: SteamOS ends whatever an SSH connection leaves behind (found by the Forza 3 port)."""
+    ready(3)
+    n = f'Projects/{folder}'
+    scp(*[f'tools/deck/{f.name}' for f in (ROOT / 'tools/deck').glob('*.sh')], f'{DECK}:{n}/tools/deck/')
+    scp('tests/input/deck_walk.txt', f'{DECK}:{n}/tests/input/')
+    p = ssh(f"""cd {n}; sed -i 's/\\r$//' tools/deck/*.sh tests/input/deck_walk.txt; rm -rf userdata-guard; mkdir -p /tmp/grawguard runs
+printf '#!/bin/bash\\nsleep 25\\n' > /tmp/grawguard/reaper; chmod +x /tmp/grawguard/reaper
+systemd-run --user --collect --unit=graw-guard -p RuntimeMaxSec=120 -p TimeoutStopSec=10 --working-directory=$HOME/{n} -E DISPLAY=:0 -E XDG_RUNTIME_DIR=/run/user/$(id -u) bash -c 'bash tools/deck/run_native.sh graw_campaign guard tests/input/deck_walk.txt --audio_mute=true > runs/guard.out 2>&1' 2>/dev/null
+for i in $(seq 30); do pgrep -x graw_campaign > /dev/null && break; sleep 1; done; sleep 8
+pgrep -x graw_campaign > /dev/null && echo "game runs"
+systemd-run --user --collect --unit=graw-reaper /tmp/grawguard/reaper 2>/dev/null; sleep 1; ps -eo comm= | grep -qx reaper && echo "stand-in runs"
+for i in $(seq 20); do pgrep -x graw_campaign > /dev/null || {{ echo "game ended after $i s"; break; }}; sleep 1; done
+systemctl --user stop graw-reaper graw-guard 2>/dev/null; rm -rf /tmp/grawguard userdata-guard; cat runs/guard.out""")
+    print(p.stdout + p.stderr)
+    ok = all(x in p.stdout for x in ('game runs', 'stand-in runs', 'game ended after'))
+    print('the stop works' if ok else 'THE STOP DOES NOT WORK')
+    return 0 if ok else 1
+
+
 def main():
     a = sys.argv[1:]
     if a == ['list']:
@@ -174,10 +216,14 @@ def main():
             print(f'{n:8} {r[2]:2} min  {r[0]:12} {" ".join(r[1]):60} {r[3]}')
     elif a[:1] == ['take'] and len(a) == 2:
         take(a[1])
+    elif a[:1] == ['push'] and len(a) == 4:
+        push(*a[1:])
     elif a[:1] == ['copy'] and len(a) == 3:
         copy(*a[1:])
     elif a[:1] == ['run'] and len(a) > 2 and all(n in RUNS for n in a[2:]):
         return 0 if all([one(a[1], n) for n in a[2:]]) else 1
+    elif a[:1] == ['guard'] and len(a) == 2:
+        return guard(a[1])
     elif a == ['free']:
         if not end_time():
             stop("deck.lock isn't ours")

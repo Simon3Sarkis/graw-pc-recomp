@@ -1,0 +1,50 @@
+# The flight at the start of the first mission (Training skipped): a dark block stands in the sky (NOTES 75). Our own drawing switches off one after the
+# other, a picture each; the last pair with everything off / on. The flight lasts from about 70 s to 135 s after the script's start on the Deck.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+42000  press START 150
++2500  press DOWN 120
++800   press DOWN 120
++1000  press A 150
++2500  press UP 120
++1000  press A 150
+80000  log phase: flight
++0     snap fl_all_on1
++200   set rt_skip_overwritten_transfers false
++1500  snap fl_no_verwritten_transfers
++200   set rt_skip_overwritten_transfers true
++1000  snap fl_yes_verwritten_transfers
++200   set vulkan_direct_resolve_msaa4x false
++1500  snap fl_no_irect_resolve_msaa4x
++200   set vulkan_direct_resolve_msaa4x true
++1000  snap fl_yes_irect_resolve_msaa4x
++200   set vulkan_direct_resolve_fast32 false
++1500  snap fl_no_irect_resolve_fast32
++200   set vulkan_direct_resolve_fast32 true
++1000  snap fl_yes_irect_resolve_fast32
++200   set vulkan_storage_image_texture_loads_unscaled false
++1500  snap fl_no_xture_loads_unscaled
++200   set vulkan_storage_image_texture_loads_unscaled true
++1000  snap fl_yes_xture_loads_unscaled
++100   set rt_skip_overwritten_transfers false
++100   set vulkan_direct_resolve_msaa4x false
++100   set vulkan_direct_resolve_fast32 false
++100   set vulkan_storage_image_texture_loads_unscaled false
++1500  snap fl_all_off1
++3000  snap fl_all_off2
++100   set rt_skip_overwritten_transfers true
++100   set vulkan_direct_resolve_msaa4x true
++100   set vulkan_direct_resolve_fast32 true
++100   set vulkan_storage_image_texture_loads_unscaled true
++1500  snap fl_all_on2
++4000  snap fl_later0
++4000  snap fl_later1
++4000  snap fl_later2
++4000  snap fl_later3
++4000  snap fl_later4
++500   log phase: end
++500   quit

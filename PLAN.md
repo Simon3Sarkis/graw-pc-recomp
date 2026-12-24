@@ -32,10 +32,10 @@ the pictures). In this order; once through at most 68 minutes, three more series
 twice (watts with merged bands off / on in turn inside one run), and coldon's sweep once for the length of the freezes. If the RTX 4090 shows no strip in kerb: kerb on the Deck first. With the SDK session's counting build: how many
 occlusion queries does a mission make (PLAYBOOK G9)?
 
-**Deck tonight (2026-12-24, about 1:30 to 3:30), the package of 2026-12-22, in a folder of its own (`~/Projects/graw-night`):** `tools/deck/turn.py`
-(`list`, `take`, `copy`, `run`, `free`): w_warm, play_a, play_b, w_off1, w_on2, w_on3, w_off2, tour_1, tour_2, cold_d1, cold_d2. That package can't say
-anything about the kerb: it lacks `vulkan_bands_whole_viewport`.
-**Needs the new Linux build (v3, skip1):** kerb (if the RTX 4090 shows no strip); the sweep with the material hook (the side after cold_d1 / cold_d2);
+**Result, night of 2026-12-24, Steam Deck (NOTES 75):** merged bands save 5 W in play (14.8-15.1 -> 9.4-9.8 W walking, 60 FPS both ways), no fault seen, every kind of view merges. The first
+real mission runs, reached by a script for the first time. **Worst thing found: shaders built in play freeze that mission 41 times on the first visit, up to 13.6 s;** the material hook (NOTES 69) is the
+fix, not run yet. New: a dark block in the sky of the first flight, not from our switches; compare with the console first.
+**Needs the new Linux build (v3, skip1):** kerb (if the RTX 4090 shows no strip); **first of all the material hook: cold_d1's sweep and `deck_mission.txt` on a fresh cache, against cold_d1 / cold_d2 / miss_1;**
 whether passing over buffers saves anything; the port's pause menu on the Deck; the gain of the v3 build itself, against tonight's figures.
 
 **Dropped:** loads_a (its three lines are at the end of

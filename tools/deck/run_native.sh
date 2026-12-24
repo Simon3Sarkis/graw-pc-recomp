@@ -17,7 +17,7 @@ rm -f "runs/$NAME.mon.txt"
 bash tools/deck/monitor.sh "runs/$NAME.mon.txt" "${MON_S:-4}" &
 START=$(date +%s)
 # Somebody starts a game from Steam (its starter is called reaper) or Twisted Metal: ours ends at once, also when the PC is gone.
-( while sleep 2; do o=$(ps -eo comm= | grep -E "^(reaper|[Tt]wisted)" | head -1); [ -n "$o" ] && { echo "THE DECK IS IN USE ($o): run ended"; pkill -x "$EXE"; break; }; done ) &
+( while sleep 2; do o=$(ps -eo comm= | grep -E "^(reaper|[Tt]wisted)" | head -1); [ -n "$o" ] && { echo "THE DECK IS IN USE ($o): run ended"; pkill -x "$EXE"; sleep 3; pkill -9 -x "$EXE"; break; }; done ) &
 WATCH=$!
 timeout "${LIMIT:-420}" "./$EXE" --input_script="$PWD/$SCRIPT" --input_script_clock_from_first_poll=true --user_data_root="$UD" \
   --cache_root="$CACHE" --input_script_snap_dir="$PWD/snaps/$NAME" --headless=true --hid_rumble_enabled=false "$@" > "runs/$NAME.stdout.txt" 2>&1

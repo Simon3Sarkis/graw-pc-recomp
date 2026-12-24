@@ -1,0 +1,151 @@
+# Steam Deck, the first mission after Training (pause menu > Skip the training > Yes), merged bands on: its briefing and start as pictures, then off / on
+# in turns standing, then walks with pairs of pictures (as deck_tour.txt). Start with --vulkan_merge_bands=true --debug_log_bands=1000000. NOTES 67, 75.
+0      log campaign start
+8000   press UP 120
++600   press UP 120
++600   press UP 120
++800   press A 150
++6000  press A 150
+42000  press START 150
++2500  press DOWN 120
++800   press DOWN 120
++1000  snap mi_skip
++0     press A 150
++2500  snap mi_ask
++0     press UP 120
++1000  press A 150
++0     log phase: load
++4000  snap mi_l00
++4000  snap mi_l01
++4000  snap mi_l02
++0     press A 150
++4000  snap mi_l03
++4000  snap mi_l04
++4000  snap mi_l05
++0     press A 150
++4000  snap mi_l06
++4000  snap mi_l07
++4000  snap mi_l08
++0     press A 150
++4000  snap mi_l09
++4000  snap mi_l10
++4000  snap mi_l11
++0     press A 150
++4000  snap mi_l12
++4000  snap mi_l13
++4000  snap mi_l14
++0     press A 150
++4000  snap mi_l15
++4000  snap mi_l16
++4000  snap mi_l17
++0     press A 150
++4000  snap mi_l18
++4000  snap mi_l19
++4000  snap mi_l20
++0     press A 150
++4000  snap mi_l21
++4000  snap mi_l22
++4000  snap mi_l23
++0     press A 150
++4000  snap mi_l24
++4000  snap mi_l25
++2000  log phase: gap
++0     set vulkan_merge_bands true
++1500  log phase: stand_on0
++16000 log phase: gap
++0     set vulkan_merge_bands false
++1500  log phase: stand_off1
++16000 log phase: gap
++0     set vulkan_merge_bands false
++1500  log phase: stand_off2
++16000 log phase: gap
++0     set vulkan_merge_bands true
++1500  log phase: stand_on3
++16000 log phase: gap
++100   log phase: walk
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_mi01_on
++300   set vulkan_merge_bands false
++800   snap to_mi01_off
++300   set vulkan_merge_bands true
++1200  log view mi01 done
++0     stick L 0 -1 700
++900   look 1500 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     trigger R 1 500
++700   log shots
++0     snap to_mi03_on
++300   set vulkan_merge_bands false
++800   snap to_mi03_off
++300   set vulkan_merge_bands true
++1200  log view mi03 done
++0     stick L 0 -1 700
++900   look -3000 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_mi05_on
++300   set vulkan_merge_bands false
++800   snap to_mi05_off
++300   set vulkan_merge_bands true
++1200  log view mi05 done
++0     stick L 0 -1 700
++900   look 4091 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     trigger R 1 500
++700   log shots
++0     snap to_mi07_on
++300   set vulkan_merge_bands false
++800   snap to_mi07_off
++300   set vulkan_merge_bands true
++1200  log view mi07 done
++0     stick L 0 -1 700
++900   look -2045 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     snap to_mi09_on
++300   set vulkan_merge_bands false
++800   snap to_mi09_off
++300   set vulkan_merge_bands true
++1200  log view mi09 done
++0     stick L 0 -1 700
++900   look 2727 0
++300   stick L 0 1 4500
++4800  log leg
++0     stick L 0 -1 700
++900   look 0 0
++300   stick L 0 1 4500
++4800  log leg
++0     trigger R 1 500
++700   log shots
++0     snap to_mi11_on
++300   set vulkan_merge_bands false
++800   snap to_mi11_off
++300   set vulkan_merge_bands true
++1200  log view mi11 done
++500   log phase: end
++500   quit
