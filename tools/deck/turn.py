@@ -33,6 +33,11 @@ RUNS = {
     'miss_1': ('deck_mission', [ON, *BANDS], 7, 'the first mission after Training: scenes not merged, pictures, watts on and off'),
     'miss_2': ('deck_mission', [ON, *BANDS], 7, 'the same again'),
     'flight': ('camp_flight', [OFF], 5, 'the dark block in the sky of the first mission: one of our own drawing switches?'),
+    # The material hook (NOTES 69), needs the build of 2026-12-24 or later: off / on in one package, each with an empty store. The mission first: its flight comes before any blind walking.
+    'mh_off1': ('deck_mission', [OFF, '--graw_prepare_material_shaders=false'], 13, "a first start of the first mission without the hook", 'cold'),
+    'mh_on1': ('deck_mission', [OFF, '--graw_prepare_material_shaders=true'], 13, 'the same with it', 'cold'),
+    'mh_on2': ('deck_mission', [OFF, '--graw_prepare_material_shaders=true'], 13, 'the same with it', 'cold'),
+    'mh_off2': ('deck_mission', [OFF, '--graw_prepare_material_shaders=false'], 13, 'the same without it', 'cold'),
     'cold_d1': ('camp_sweep2', [OFF], 12, 'first start: freezes by shaders built in play (the side before the fix)', 'cold'),
     'cold_d2': ('camp_sweep2', [OFF], 12, 'the same again', 'cold'),
 }
@@ -179,9 +184,9 @@ def one(folder, name):
     print(f'{time.strftime("%H:%M:%S")} {name}: ' + ('ran to its end' if not bad else 'NO RESULT: ' + ' | '.join(bad)) + f', {pictures(name)} pictures', flush=True)
     if s:
         subprocess.run([sys.executable, 'tools/deck/walk_stats.py', name], cwd=ROOT)
-        m = re.findall(r'merged (\d+) scenes, skipped (\d+) draws, failed (\d+)', s)
+        m = re.findall(r'merged (\d+) scenes, skipped (\d+) draws(?: \(\d+ unread\))?, failed (\d+)(.*)', s)
         if m:
-            print(f'    bands: {m[-1][0]} scenes merged, {m[-1][1]} draws skipped, {m[-1][2]} fell back')
+            print(f'    bands: {m[-1][0]} scenes merged, {m[-1][1]} draws skipped, {m[-1][2]} fell back{m[-1][3]}')
     if bad and s:
         log.replace(log.with_name(f'{name}.failed-{time.strftime("%H%M%S")}.log'))
     if 'IN USE' in t:

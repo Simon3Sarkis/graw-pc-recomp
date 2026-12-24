@@ -1932,7 +1932,7 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
 
 75. **2026-12-24 - The Deck, 1:12 to 2:20: merged bands in real play, the first real mission, freezes on a first start (package of 2026-12-22, SDK as in 7563ebd1).**
     - **How:** `tools/deck/turn.py` (own folder `~/Projects/graw-night`, the owner's settings files untouched; no vibration, no sound; stops when
-      somebody starts a game from Steam, tried). 15 W limit as the Deck had it, on the charger, 1280x720, 60 cap. `tools/deck/walk_stats.py` now gives the
+      somebody starts a game from Steam, tried). 15 W limit as the Deck should have it (no log records it; single readings reach 17.2 W), on the charger, 1280x720, 60 cap. `tools/deck/walk_stats.py` now gives the
       slowest 1 % and the clock of core 0 (the SDK's command thread).
     - **Merged bands off / on inside one run, open street in Training** (play_a: off on on off, play_b: on off off on; 20 s standing, 30 s walking a side):
 
@@ -1944,26 +1944,35 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       | walking, on (4) | 60.0 | 55.2-55.6 | 9.4-9.8 W | 9.5-10.2 ms | 2337-2409 MHz |
 
     - **A walk of 104 s, one setting a run** (`camp_sweep2.txt`; w_off1, w_on2, w_on3, w_off2): much of it in cover against walls. Over the first 8 legs, where
-      all four stand in the same places, 9.8 and 10.0 W off, 8.2 and 8.3 W on. From leg 8 on the runs with it on went another way than those with it off (cover taken
-      or not), so later legs can't be compared; the two sides agree among themselves, why is not known.
-    - **Every kind of view** (tour_1, tour_2: aiming, scope 2x and 4x, shots, night vision, tactical map, orders, crouching, prone, pause menu, 51 short walks): 13,694 and 15,602
-      scenes merged, one fallback each, as the mission started. 44 pairs of pictures on / off, 0.8 s apart, looked at side by side: no fault seen.
-      Single pictures can't show a thin strip as along the kerb (NOTES 67); that is still open.
-    - **The first mission after Training can be reached by a script** (`deck_mission.txt`: pause menu, Skip the training, Yes; NOTES 58 said it couldn't): the flight, the
-      news video, the landing, Cross-Com pictures, walking, no crash (miss_1, miss_2, about 6 minutes each). 8,281 and 8,512 scenes merged, 3 fallbacks each;
-      12 pairs of pictures alike. During the flight nothing is merged: two 4x scenes a frame, one band each. Standing on the roof, the one phase a side without freezes (miss_2): 15.1 W off (59.5 FPS), 8.7 W on (60.0). The
-      flight itself runs at 58.5 FPS (GPU full, 12.2 W).
-    - **Freezes by shaders built in play, the side before the fix of NOTES 69:**
+      all four stand in the same places, 9.8 and 10.0 W off, 8.2 and 8.3 W on; without the first leg (the open street) about 9.1 against 8.0, against a wall often under 0.5 W. So: about 5 W in open
+      views, 1 to 2 W where the view is short. From leg 8 on the runs with it on went another way than those with it off, and the two off runs part from each other at leg 17: a blind walk, later legs can't be compared.
+    - **The tours** (tour_1, tour_2: aiming, scope, shots, night vision, tactical map, orders, crouching, prone, pause menu, 51 short walks): 13,694 and 15,602
+      scenes merged in the whole runs (11,247 and 13,155 in the tours themselves), one fallback each, before play. Every banded scene of these views was merged. 54 usable pairs of pictures on / off, 1.1 s apart (with the mission's), looked at side by side: no
+      fault seen. **Thinner than it sounds:** night vision stayed on by mistake for most of tour_1, so map, orders, crouching, prone and pause menu were seen only in dark green; about 29 pairs are in normal colours. Two pairs are none: `to_vision` (a freeze put
+      both pictures 10 ms apart) and `to_scope` (in the middle of the zoom), so the steady 2x scope has no pair. Single pictures can't show a thin strip as along the kerb (NOTES 67); that is still open.
+    - **The first mission after Training can be reached by a script** (`deck_mission.txt`: pause menu, Skip the training, Yes; NOTES 53 said it couldn't): the flight, the
+      news video, the landing, Cross-Com pictures, walking, no crash (miss_1, miss_2, about 6 minutes each). 8,281 and 8,512 scenes merged (about 2,750 of each still in Training), 3 fallbacks each;
+      12 pairs of pictures alike. During the flight nothing is merged: two 4x scenes a frame, one band each. Standing on the roof (miss_2, one phase a side, 5 power readings each, same view): 15.1 W off (59.5 FPS), 8.7 W on (60.0); the first phase
+      with it on (50.4 FPS, 12.9 W) still lay in the intro, where almost nothing is merged. The flight holds 60 FPS at 12 W with the graphics card full, the low approach over the city about 59; with our four drawing
+      switches off (run `flight`) 54 to 55.
+    - **Freezes (frames over 0.1 s), the side before the fix of NOTES 69:**
 
-      | Run | Frozen (frames over 0.1 s) | Longest | Shaders a draw waited for |
-      |---|---|---|---|
-      | Training's walk, first start (cold_d1, cold_d2) | 11 and 12 times, 18.2 and 18.6 s of 104 s | 4.2, 4.1 s | 21, 22 |
-      | the same walk, stored shaders of the earlier tours (w_warm) | 8 times, 13.3 s | 5.0 s | 16 |
-      | **the first mission, first visit (miss_1)** | **41 times, 74 s of 266 s** (loading included) | **13.6 s** | **118** |
-      | the same, second visit (miss_2) | 31 times, 30 s | 3.6 s | 28 |
+      | Run | Frozen | Of these waiting for shaders | Longest | Shaders a draw waited for |
+      |---|---|---|---|---|
+      | Training's walk, first start (cold_d1, cold_d2) | 11 and 12 times, 18.2 and 18.6 s of 104 s | all | 4.2, 4.1 s | 21, 22 |
+      | the same script with a filled store, bands merged (w_warm) | 8 times, 13.3 s | all | 5.0 s | 16 |
+      | **the first mission, first visit (miss_1)** | 41 times, 74 s of 266 s | **30 times, about 72 s** | **13.6 s** | **118** |
+      | the same, second visit (miss_2) | 31 times, 30 s | 17 times, about 28 s | 3.6 s | 28 |
 
-      So the recipe covers the menus, multiplayer and part of Training only, and a player meets this in every new mission. On a first start the Deck also
-      prepares shaders for 70 to 73 s before the menu. The driver's own cache was off in cold_d1 / 2 only.
+      Of miss_1's 41, 24 lie in the loading, the flight and the news video, among them both long ones (13.6 s from the loading screen to the flight, 13.5 s still in the intro). Once the soldier is steered: 5, of 0.1 to 3.5 s.
+      One mission was seen; that a player meets this in every new one is to be expected, not measured. **Not comparable:** w_warm went other ways than the cold runs from leg 2 on (a freeze swallows a step), so the
+      difference says nothing about stored shaders; miss_1 had a filled store and the driver's cache, so it is no first start. The fix has to be judged by its own switch off / on in one package, both with an empty store.
+      Before the menu a first start prepares shaders for 70 to 73 s; later starts still take 27 to 41 s, more with every shader stored (522 to 768 of them). The driver's own cache was off in cold_d1 / 2 only.
     - **A dark block stands in the sky during the flight** (miss_1 mi_l10, flight): large, with straight edges, the clouds darker inside it. It is not merging
       (nothing merged there), and it stays with `rt_skip_overwritten_transfers`, both direct resolves and the unscaled storage loads all off (fl_all_off1 / 2). After the cut to the
       city it is gone. Not known: whether the console shows it (compare first), whether the PC does (go.py `flight`).
+    - **Occlusion queries and merged bands** (question of the SDK session; read, not counted): the campaign's Direct3D has them (packet C0005B00 only in sub_824D32B0; Issue =
+      sub_824D3B48, used by the object pass sub_82180A68; GetData = sub_824D3CF0). It keeps one result slot per band (query + 24, count at + 144) and GetData adds
+      them up, so a query stays right when band 1 counts the whole height and the others 0. In play there were most likely none: a query's end waits for the whole graphics card, and the longest
+      such wait in a frame was 0.017 ms in Training and 0.28 ms in the first mission (`gpu_fence_us`; no proof: after an error host queries go off silently). The [bands]
+      line now ends with "occlusion events N, draws skipped inside a query N" (not run yet).

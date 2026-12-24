@@ -41,14 +41,26 @@
 +1200  log view fire done
 +3000  log fire over
 +0     press RS 150
-+1500  log view scope
-+0     snap to_scope_on
++3500  log view scope 2x
++0     snap to_scope2_on
 +300   set vulkan_merge_bands false
-+800   snap to_scope_off
++800   snap to_scope2_off
 +300   set vulkan_merge_bands true
-+1200  log view scope done
++1200  log view scope2 done
 +0     press RS 150
-+1200  log scope over
++3500  log view scope 4x
++0     snap to_scope4_on
++300   set vulkan_merge_bands false
++800   snap to_scope4_off
++300   set vulkan_merge_bands true
++1200  log view scope4 done
++0     press RS 150
++3000  log scope over
++0     snap to_noscope_on
++300   set vulkan_merge_bands false
++800   snap to_noscope_off
++300   set vulkan_merge_bands true
++1200  log view noscope done
 +0     stick L 0 -1 700
 +900   look 4091 0
 +300   stick L 0 1 4500
@@ -75,19 +87,12 @@
 +300   set vulkan_merge_bands true
 +1200  log view visionwalk done
 +0     press X 150
-+2500  log vision once more
++2500  log vision over
 +0     snap to_vision2_on
 +300   set vulkan_merge_bands false
 +800   snap to_vision2_off
 +300   set vulkan_merge_bands true
 +1200  log view vision2 done
-+0     press X 150
-+2500  log vision over
-+0     snap to_vision3_on
-+300   set vulkan_merge_bands false
-+800   snap to_vision3_off
-+300   set vulkan_merge_bands true
-+1200  log view vision3 done
 +0     press BACK 150
 +3000  log view map
 +0     snap to_map_on

@@ -32,10 +32,10 @@ the pictures). In this order; once through at most 68 minutes, three more series
 twice (watts with merged bands off / on in turn inside one run), and coldon's sweep once for the length of the freezes. If the RTX 4090 shows no strip in kerb: kerb on the Deck first. With the SDK session's counting build: how many
 occlusion queries does a mission make (PLAYBOOK G9)?
 
-**Result, night of 2026-12-24, Steam Deck (NOTES 75):** merged bands save 5 W in play (14.8-15.1 -> 9.4-9.8 W walking, 60 FPS both ways), no fault seen, every kind of view merges. The first
-real mission runs, reached by a script for the first time. **Worst thing found: shaders built in play freeze that mission 41 times on the first visit, up to 13.6 s;** the material hook (NOTES 69) is the
-fix, not run yet. New: a dark block in the sky of the first flight, not from our switches; compare with the console first.
-**Needs the new Linux build (v3, skip1):** kerb (if the RTX 4090 shows no strip); **first of all the material hook: cold_d1's sweep and `deck_mission.txt` on a fresh cache, against cold_d1 / cold_d2 / miss_1;**
+**Result, night of 2026-12-24, Steam Deck (NOTES 75, checked by a reviewer):** merged bands save about 5 W in open views (walking 14.9 -> 9.5 W, 60 FPS both ways), 1 to 2 W where the view is short; no fault seen, the kerb is still open.
+The first real mission runs, reached by a script for the first time. **Worst thing found: on the first visit shaders built in play freeze it 30 times for about 72 s, up to 13.6 s, most of it in the intro;** the material hook (NOTES 69) is the
+fix, not run yet. New: a dark block in the sky of the first flight, not from merging nor from the four switches tried; compare with the console first.
+**Needs the new Linux build (v3, skip1):** kerb (if the RTX 4090 shows no strip); **first of all the material hook, off / on in the same package, each with an empty store: `deck_mission.txt` and `camp_sweep2.txt`;**
 whether passing over buffers saves anything; the port's pause menu on the Deck; the gain of the v3 build itself, against tonight's figures.
 
 **Dropped:** loads_a (its three lines are at the end of
