@@ -1268,7 +1268,7 @@ void RunPauseMenu(PPCContext& ctx, uint8_t* base) {
     g_own.opened = false;
   } else {
     const uint32_t offered = g_pause_offered;
-    if (g_own.opened && !open && now - g_own.picked_ms > 1500) {
+    if (g_own.opened && !open && g_pause_list_ms - g_own.picked_ms > 1500) {
       g_own.opened = false;  // the pick changed nothing: never a pause without a menu
     }
     if (!g_own.opened || (open && offered != g_own.offered)) {
@@ -1405,7 +1405,7 @@ void PointAtMenuRows(PPCContext& ctx, uint8_t* base) {
   static float last_u = -1.0f, last_v = -1.0f;
   static uint32_t last_clicks = 0;
   float u = 0.0f, v = 0.0f;
-  if (!REXCVAR_GET(graw_campaign_mouse_rows) || !graw::PointerInMenu(&u, &v)) {
+  if (!REXCVAR_GET(graw_campaign_mouse_rows) || g_pause_menu_up || !graw::PointerInMenu(&u, &v)) {
     graw::SetPointerOnRow(graw::PointerRow::kUnknown);
     last_u = last_v = -1.0f;  // where the pointer is when the next menu opens is no move
     return;
@@ -1430,13 +1430,14 @@ void PointAtMenuRows(PPCContext& ctx, uint8_t* base) {
   const uint32_t clicks = graw::MenuClicks();
   const bool clicked = clicks != last_clicks;
   last_clicks = clicks;
+  // On pages without rows too, or the next page would take a move made there for one of its own.
+  const bool moved = u != last_u || v != last_v;
+  if (!graw::MenuClickPlaying() || clicked) last_u = u, last_v = v;
   // Pages whose focus is on something else than these rows: the click is the A it always was.
   if (std::none_of(rows.begin(), rows.end(), [&](const MenuRow& r) { return r.page == page && r.widget == focus; })) {
     graw::SetPointerOnRow(graw::PointerRow::kUnknown);
     return;
   }
-  const bool moved = u != last_u || v != last_v;
-  if (!graw::MenuClickPlaying() || clicked) last_u = u, last_v = v;
   // A row's bounds hold its glow too, so neighbours can overlap: the one whose middle is nearest.
   const MenuRow* hit = nullptr;
   for (const MenuRow& r : rows) {
@@ -1490,7 +1491,7 @@ REX_HOOK_RAW(sub_8216E7B0) {
     REXLOG_INFO("[graw] PC SETTINGS: the page closes (a B press)");
   }
   RunPauseMenu(ctx, base);
-  if (!g_pause_menu_up) PointAtMenuRows(ctx, base);
+  PointAtMenuRows(ctx, base);
   g_in_poll = true;
   __imp__sub_8216E7B0(ctx, base);
   g_in_poll = false;

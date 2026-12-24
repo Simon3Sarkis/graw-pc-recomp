@@ -7,5 +7,6 @@
 +800   press A 150
 +6000  press A 150
 32000  stick L 0 1 3000
-+3500  log phase: start ok
++3500  snap st_play
++500   log phase: start ok
 +200   quit

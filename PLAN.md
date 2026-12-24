@@ -12,19 +12,19 @@ mission's material shaders built while it loads (`graw_prepare_material_shaders`
 (`vulkan_merge_bands_pass_over`, off); "Exit game", No no longer closes the game; the review's corrections (NOTES 71).
 
 **PC runs, all through `python work/runs/go.py run KEY...`** (`list` says what each decides and when it has passed; it judges the log itself; then look at
-the pictures). In this order, about 25 minutes for the first seven:
+the pictures). In this order; once through at most 74 minutes, three more series of starts 24:
 
 | Run | Decides | Minutes at most |
 |---|---|---|
-| start | does it run hidden and reach the mission; else stop | 3 |
+| start | does it run hidden and reach the mission; else stop | 5 |
 | exitno | "Exit game", No: a fault players have now, so it goes to main first | 3 |
 | fe | rows of the front end, a click on Campaign, the hidden switch in the next program | 4 |
 | mmp | rows of the menu in a match, help text | 4 |
 | rows | `graw_campaign_mouse_rows` on by default | 4 |
 | pause | `graw_pause_menu` on by default | 5 |
 | bcheck | keep or drop passing over buffers; are they ever wrong | 4 |
-| avg1, avg3 | merged bands: the same picture? Is the kerb edge rounding (at 3x a third as wide)? | 4 + 5 |
-| coldoff, coldon, coldneed | the material hook, and `vulkan_offline_draw_needed_only`, on or off | 6 + 6 + 6 |
+| avg1, avg1c, avg3 | merged bands: the same picture? Is the kerb edge rounding (at 3x a third as wide as in avg1c)? No strip in avg1: the other two are left out | 4 + 4 + 6 |
+| coldoff, coldon, coldneed | the material hook, and `vulkan_offline_draw_needed_only`, on or off; alone | 6 + 6 + 6 |
 | starts (four times) | "Unlocked" as the PC's default: 20 more starts without a hang | 8 each |
 | bands | merged bands' frame times on the PC; alone | 5 |
 
@@ -35,7 +35,7 @@ twice (watts with merged bands off / on in turn inside one run), and coldon's sw
 bands); sk_a and cold_a / cold_b on the Deck (the PC answers them).
 
 **Decided by these:** merged bands on by default only after avg1, avg3, a fuller sweep (coldon's way with the switch on) and the two Deck runs; Forza 3 and
-GRAW 2 wait for avg1 and avg3. "No shader builds in play" holds only for what the recorded tours drew, until coldon is right.
+GRAW 2 wait for avg1 to avg3. "No shader builds in play" holds only for what the recorded tours drew, until coldon is right.
 **Then:** push what has run, the SDK first (its session merges it into the shared one); the HUD font (NOTES 72) and the campaign's HUD at the sides (NOTES 73), both
 read through and ready to write.
 

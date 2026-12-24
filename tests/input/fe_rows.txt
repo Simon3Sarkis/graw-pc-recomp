@@ -2,7 +2,10 @@
 # the hand-over to graw_campaign, which gets fe_next.txt (--graw_launched_input_script). NOTES 59, 69.
 0      set graw_log_menu_mouse true
 0      log boot
-18000  log pressing START until the main menu (Campaign highlight at 450,175)
+14000  pointer 0.370 0.560
++200   log a click before the menu: Campaign must be lit when it opens
++0     key LMB 100
++3800  log pressing START until the main menu (Campaign highlight at 450,175)
 +0     pressuntil START 2500 450 175 59 41 10 24 40000
 +1500  snap fr_menu
 +300   pointer 0.370 0.240

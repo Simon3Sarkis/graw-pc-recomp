@@ -18,7 +18,8 @@
 +230   snap av_off_05
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over false
-+700   snap av_on_00
++500   set debug_log_bands 1
++200   snap av_on_00
 +230   snap av_on_01
 +230   snap av_on_02
 +230   snap av_on_03
@@ -26,7 +27,8 @@
 +230   snap av_on_05
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over true
-+700   snap av_sk_00
++500   set debug_log_bands 1
++200   snap av_sk_00
 +230   snap av_sk_01
 +230   snap av_sk_02
 +230   snap av_sk_03
@@ -42,7 +44,8 @@
 +230   snap av_off_15
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over false
-+700   snap av_on_10
++500   set debug_log_bands 1
++200   snap av_on_10
 +230   snap av_on_11
 +230   snap av_on_12
 +230   snap av_on_13
@@ -50,7 +53,8 @@
 +230   snap av_on_15
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over true
-+700   snap av_sk_10
++500   set debug_log_bands 1
++200   snap av_sk_10
 +230   snap av_sk_11
 +230   snap av_sk_12
 +230   snap av_sk_13
@@ -66,7 +70,8 @@
 +230   snap av_off_25
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over false
-+700   snap av_on_20
++500   set debug_log_bands 1
++200   snap av_on_20
 +230   snap av_on_21
 +230   snap av_on_22
 +230   snap av_on_23
@@ -74,7 +79,8 @@
 +230   snap av_on_25
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over true
-+700   snap av_sk_20
++500   set debug_log_bands 1
++200   snap av_sk_20
 +230   snap av_sk_21
 +230   snap av_sk_22
 +230   snap av_sk_23
@@ -90,7 +96,8 @@
 +230   snap av_off_35
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over false
-+700   snap av_on_30
++500   set debug_log_bands 1
++200   snap av_on_30
 +230   snap av_on_31
 +230   snap av_on_32
 +230   snap av_on_33
@@ -98,7 +105,8 @@
 +230   snap av_on_35
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over true
-+700   snap av_sk_30
++500   set debug_log_bands 1
++200   snap av_sk_30
 +230   snap av_sk_31
 +230   snap av_sk_32
 +230   snap av_sk_33
@@ -114,7 +122,8 @@
 +230   snap av_off_45
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over false
-+700   snap av_on_40
++500   set debug_log_bands 1
++200   snap av_on_40
 +230   snap av_on_41
 +230   snap av_on_42
 +230   snap av_on_43
@@ -122,7 +131,8 @@
 +230   snap av_on_45
 +300   set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over true
-+700   snap av_sk_40
++500   set debug_log_bands 1
++200   snap av_sk_40
 +230   snap av_sk_41
 +230   snap av_sk_42
 +230   snap av_sk_43

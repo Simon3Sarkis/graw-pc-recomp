@@ -113,8 +113,16 @@ inline void PointAtRows(PPCContext& ctx, uint8_t* base, GuestCall choose_row, Gu
   static float last_x = -1.0f, last_y = -1.0f;
   float px = 0.0f, py = 0.0f;
   const bool in_menu = PointerInMenu(&px, &py);
+  // A click settles the row under the pointer, also when a menu opened under a resting mouse; until its press of A is
+  // over, the pointer moves nothing. Kept up to date on pages without rows too, or the next page would take what was
+  // done there for a click or a move of its own.
+  static uint32_t last_clicks = 0;
+  const uint32_t clicks = MenuClicks();
+  const bool clicked = std::exchange(last_clicks, clicks) != clicks, held = MenuClickPlaying() && !clicked;
   if (!in_menu) last_x = last_y = -1.0f;  // where the pointer is when the next menu opens is no move
   if (in_menu && last_x < 0.0f) last_x = px, last_y = py;
+  const bool moved = clicked || (!held && (px != last_x || py != last_y));
+  if (in_menu && !held) last_x = px, last_y = py;
   const uint32_t page = in_menu ? TopPage(base) : 0;
   uint32_t item = page ? U32(base, page + 0x28) : 0;
   if (!GuestPointer(item)) {
@@ -122,13 +130,6 @@ inline void PointAtRows(PPCContext& ctx, uint8_t* base, GuestCall choose_row, Gu
     return;
   }
   const float x = px * 1280.0f, y = py * 720.0f;
-  static uint32_t last_clicks = 0;
-  // A click settles the row under the pointer, also when a menu opened under a resting mouse; until its press of A is
-  // over, the pointer moves nothing.
-  const uint32_t clicks = MenuClicks();
-  const bool clicked = std::exchange(last_clicks, clicks) != clicks, held = MenuClickPlaying() && !clicked;
-  const bool moved = clicked || (!held && (px != last_x || py != last_y));
-  if (!held) last_x = px, last_y = py;
   if (set_focus) {
     const uint32_t at = ItemAt(base, page, button_vt, x, y);
     if (at && at != item && moved) {

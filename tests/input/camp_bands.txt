@@ -6,91 +6,104 @@
 +600   press UP 120
 +800   press A 150
 +6000  press A 150
-44000  log phase: stand
+44000  snap bd_stand
++500   log phase: stand
 +0     set vulkan_merge_bands false
 +0     set vulkan_merge_bands_pass_over false
-+0     log phase: stand_off
++0     log phase: stand_off1
 +5000  log -
 +0     set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over false
-+0     log phase: stand_on
-+5000  log -
++0     log phase: stand_on1
++500   set debug_log_bands 1
++4500  log -
 +0     set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over true
-+0     log phase: stand_sk
-+5000  log -
++0     log phase: stand_sk1
++500   set debug_log_bands 1
++4500  log -
 +0     set vulkan_merge_bands false
 +0     set vulkan_merge_bands_pass_over false
-+0     log phase: stand_off
++0     log phase: stand_off2
 +5000  log -
 +0     set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over false
-+0     log phase: stand_on
-+5000  log -
++0     log phase: stand_on2
++500   set debug_log_bands 1
++4500  log -
 +0     set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over true
-+0     log phase: stand_sk
-+5000  log -
++0     log phase: stand_sk2
++500   set debug_log_bands 1
++4500  log -
 +0     set vulkan_merge_bands false
 +0     set vulkan_merge_bands_pass_over false
-+0     log phase: stand_off
++0     log phase: stand_off3
 +5000  log -
 +0     set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over false
-+0     log phase: stand_on
-+5000  log -
++0     log phase: stand_on3
++500   set debug_log_bands 1
++4500  log -
 +0     set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over true
-+0     log phase: stand_sk
-+5000  log -
++0     log phase: stand_sk3
++500   set debug_log_bands 1
++4500  log -
 +0     set vulkan_merge_bands false
 +0     set vulkan_merge_bands_pass_over false
-+0     log phase: stand_off
++0     log phase: stand_off4
 +5000  log -
 +0     set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over false
-+0     log phase: stand_on
-+5000  log -
++0     log phase: stand_on4
++500   set debug_log_bands 1
++4500  log -
 +0     set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over true
-+0     log phase: stand_sk
-+5000  log -
++0     log phase: stand_sk4
++500   set debug_log_bands 1
++4500  log -
 +0     log phase: walks
 +0     set vulkan_merge_bands false
 +0     set vulkan_merge_bands_pass_over false
-+0     log phase: walk_off
++0     log phase: walk_off1
 +0     stick L 0 1 2500
 +2700  stick L 0 -1 2500
 +2800  log -
 +0     set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over false
-+0     log phase: walk_on
++0     log phase: walk_on1
 +0     stick L 0 1 2500
-+2700  stick L 0 -1 2500
++500   set debug_log_bands 1
++2200  stick L 0 -1 2500
 +2800  log -
 +0     set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over true
-+0     log phase: walk_sk
++0     log phase: walk_sk1
 +0     stick L 0 1 2500
-+2700  stick L 0 -1 2500
++500   set debug_log_bands 1
++2200  stick L 0 -1 2500
 +2800  log -
 +0     set vulkan_merge_bands false
 +0     set vulkan_merge_bands_pass_over false
-+0     log phase: walk_off
++0     log phase: walk_off2
 +0     stick L 0 1 2500
 +2700  stick L 0 -1 2500
 +2800  log -
 +0     set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over false
-+0     log phase: walk_on
++0     log phase: walk_on2
 +0     stick L 0 1 2500
-+2700  stick L 0 -1 2500
++500   set debug_log_bands 1
++2200  stick L 0 -1 2500
 +2800  log -
 +0     set vulkan_merge_bands true
 +0     set vulkan_merge_bands_pass_over true
-+0     log phase: walk_sk
++0     log phase: walk_sk2
 +0     stick L 0 1 2500
-+2700  stick L 0 -1 2500
++500   set debug_log_bands 1
++2200  stick L 0 -1 2500
 +2800  log -
 +0     log phase: end
 +0     set debug_log_resolves_remaining 400

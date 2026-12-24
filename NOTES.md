@@ -1877,6 +1877,10 @@ New rule in pick_missed: a lis/addi pointer followed by `add` is a byte-offset s
       takes Enter and Space from the menus; a key held by a test stays down when a visible window has lost the focus.
     - A mouse button held as a menu opened (aiming, then Esc) counted as a press in it and closed it again, and the click that left a menu went on as
       a shot: old faults of `graw_menu_mouse`, corrected too.
+    - **The corrections and the test runs then had a review of their own:** 14 findings, 13 real, one that can't be told from reading, and 3 more from the second readers.
+      Nothing that crashes or hangs. A click or a move on a page without rows counted on the next page. And the runs: merged bands were never
+      checked to be merged, `bands` would have logged 5 MB of title menu and lost the mission, `starts` passed without a mission, a freeze would
+      have sent coldoff and coldon different ways. **To remember:** every check has to fail when the thing it tests didn't happen.
     - **Not a fault:** the rows' states set twice a frame in Training: the pads are read before the script runs, never in between.
 
 72. **2026-12-23 - The HUD font can be read from the player's files (by reading; decoder in Python, nothing in the port yet).**
